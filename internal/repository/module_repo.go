@@ -35,6 +35,11 @@ func (r *ModuleRepository) SyncModule(mod module.Module, envReady bool, customNa
 		descKey = customDescKey
 	}
 
+	rt := strings.TrimSpace(meta.Runtime)
+	if rt == "" {
+		rt = "builtin"
+	}
+
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var existing model.Module
 		err := tx.Where("id = ?", meta.ID).First(&existing).Error
@@ -43,6 +48,7 @@ func (r *ModuleRepository) SyncModule(mod module.Module, envReady bool, customNa
 				"id":              meta.ID,
 				"kind":            meta.Kind,
 				"source":          meta.Source,
+				"runtime":         rt,
 				"name_key":        nameKey,
 				"description_key": descKey,
 				"version":         meta.Version,
@@ -58,6 +64,7 @@ func (r *ModuleRepository) SyncModule(mod module.Module, envReady bool, customNa
 			if err := tx.Model(&model.Module{}).Where("id = ?", meta.ID).Updates(map[string]any{
 				"kind":            meta.Kind,
 				"source":          meta.Source,
+				"runtime":         rt,
 				"name_key":        nameKey,
 				"description_key": descKey,
 				"version":         meta.Version,
@@ -116,34 +123,36 @@ func (r *ModuleRepository) SyncModule(mod module.Module, envReady bool, customNa
 			}
 		}
 
-		for _, t := range tasks {
-			taskNameKey := fmt.Sprintf("module.%s.task.%s.name", meta.ID, t.Key)
-			taskDescKey := fmt.Sprintf("module.%s.task.%s.desc", meta.ID, t.Key)
-			var job model.ScheduleJob
-			if err := tx.Where("module_id = ? AND task_key = ?", meta.ID, t.Key).First(&job).Error; err != nil {
-				cronExpr := t.DefaultCron
-				if cronExpr == "" {
-					cronExpr = "0 */2 * * *"
+		if meta.Kind != module.KindPush {
+			for _, t := range tasks {
+				taskNameKey := fmt.Sprintf("module.%s.task.%s.name", meta.ID, t.Key)
+				taskDescKey := fmt.Sprintf("module.%s.task.%s.desc", meta.ID, t.Key)
+				var job model.ScheduleJob
+				if err := tx.Where("module_id = ? AND task_key = ?", meta.ID, t.Key).First(&job).Error; err != nil {
+					cronExpr := t.DefaultCron
+					if cronExpr == "" {
+						cronExpr = "0 */2 * * *"
+					}
+					job = model.ScheduleJob{
+						ModuleID:       meta.ID,
+						TaskKey:        t.Key,
+						NameKey:        taskNameKey,
+						DescriptionKey: taskDescKey,
+						CronExpr:       cronExpr,
+						Enabled:        t.DefaultEnabled,
+						LastStatus:     "idle",
+						CreatedAt:      now,
+						UpdatedAt:      now,
+					}
+					if err := tx.Create(&job).Error; err != nil {
+						return err
+					}
+				} else {
+					_ = tx.Model(&model.ScheduleJob{}).Where("id = ?", job.ID).Updates(map[string]any{
+						"name_key":        taskNameKey,
+						"description_key": taskDescKey,
+					}).Error
 				}
-				job = model.ScheduleJob{
-					ModuleID:       meta.ID,
-					TaskKey:        t.Key,
-					NameKey:        taskNameKey,
-					DescriptionKey: taskDescKey,
-					CronExpr:       cronExpr,
-					Enabled:        t.DefaultEnabled,
-					LastStatus:     "idle",
-					CreatedAt:      now,
-					UpdatedAt:      now,
-				}
-				if err := tx.Create(&job).Error; err != nil {
-					return err
-				}
-			} else {
-				_ = tx.Model(&model.ScheduleJob{}).Where("id = ?", job.ID).Updates(map[string]any{
-					"name_key":        taskNameKey,
-					"description_key": taskDescKey,
-				}).Error
 			}
 		}
 
@@ -373,6 +382,12 @@ func NewMemoryConfigAccessor(schema []module.ConfigFieldSpec, overrides map[stri
 			row.ScalarValue = coerceScalarString(rawVal)
 		}
 		base.rows[s.Key] = row
+	}
+	if rawVal, ok := overrides["test_recipient"]; ok {
+		base.rows["test_recipient"] = model.ModuleConfig{
+			ConfigKey:   "test_recipient",
+			ScalarValue: coerceScalarString(rawVal),
+		}
 	}
 	return base
 }

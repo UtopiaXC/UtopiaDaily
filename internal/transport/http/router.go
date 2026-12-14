@@ -28,8 +28,11 @@ type RouterDependencies struct {
 	Push           *PushController
 	Schedule       *ScheduleController
 	Newspaper      *NewspaperController
+	Theme          *ThemeController
+	Store          *StoreController
 	Classification *ClassificationController
 	Data           *DataController
+	MCP            *MCPController
 
 	DashboardFS fs.FS
 	NewspaperFS fs.FS
@@ -63,6 +66,9 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 		newspaperGroup := api.Group("/newspaper")
 		{
 			newspaperGroup.GET("/latest", deps.Newspaper.Latest)
+			if deps.Theme != nil {
+				newspaperGroup.GET("/themes", deps.Theme.PublicNewspaperThemes)
+			}
 		}
 
 		authGroup := api.Group("/auth")
@@ -93,6 +99,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 		dash.Use(security.RequireAuth())
 		{
 			dash.GET("/layout/menu", deps.Dashboard.LayoutMenu)
+			dash.GET("/system/runtimes", deps.Common.Runtimes)
 
 			overviewGroup := dash.Group("")
 			overviewGroup.Use(security.RequirePermission(database.PermSystemStatusView))
@@ -121,6 +128,10 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			{
 				feCfgView.GET("", deps.Config.ListFrontendConfigs)
 				feCfgView.GET("/modules", deps.Newspaper.ListModuleConfigs)
+				if deps.Theme != nil {
+					feCfgView.GET("/themes", deps.Theme.ListNewspaperThemes)
+					feCfgView.GET("/themes/:id", deps.Theme.GetDetail)
+				}
 			}
 
 			feCfgEdit := dash.Group("/frontend-config")
@@ -129,6 +140,13 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				feCfgEdit.PUT("", deps.Config.UpdateFrontendConfigsBatch)
 				feCfgEdit.PUT("/modules", deps.Newspaper.SaveModuleConfigs)
 				feCfgEdit.PUT("/:key", deps.Config.UpdateFrontendConfig)
+				if deps.Theme != nil {
+					feCfgEdit.POST("/themes/reload", deps.Theme.Reload)
+					feCfgEdit.PUT("/themes/:id/config", deps.Theme.SaveConfig)
+					feCfgEdit.POST("/themes/:id/enable", deps.Theme.Enable)
+					feCfgEdit.POST("/themes/:id/disable", deps.Theme.Disable)
+					feCfgEdit.POST("/themes/:id/default", deps.Theme.SetDefaultNewspaper)
+				}
 			}
 
 			umView := dash.Group("/user-manager")
@@ -181,6 +199,11 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				pushView.GET("/modules", deps.Push.ListModules)
 				pushView.GET("/modules/:id", deps.Push.Detail)
 				pushView.GET("/logs", deps.Push.ListLogs)
+				if deps.Theme != nil {
+					pushView.GET("/themes", deps.Theme.ListPushThemes)
+					pushView.GET("/themes/:id", deps.Theme.GetDetail)
+					pushView.POST("/themes/:id/preview", deps.Theme.PreviewPush)
+				}
 			}
 
 			pushEdit := dash.Group("/push")
@@ -192,7 +215,13 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				pushEdit.POST("/modules/:id/prepare-env", deps.Push.PrepareEnv)
 				pushEdit.POST("/modules/:id/config", deps.Push.SaveConfig)
 				pushEdit.POST("/modules/:id/test", deps.Push.TestConfig)
-				pushEdit.POST("/modules/:id/tasks/:task/run", deps.Push.RunTask)
+				if deps.Theme != nil {
+					pushEdit.POST("/themes/reload", deps.Theme.Reload)
+					pushEdit.PUT("/themes/:id/config", deps.Theme.SaveConfig)
+					pushEdit.POST("/themes/:id/enable", deps.Theme.Enable)
+					pushEdit.POST("/themes/:id/disable", deps.Theme.Disable)
+					pushEdit.POST("/themes/:id/default", deps.Theme.SetDefaultPush)
+				}
 			}
 
 			schedView := dash.Group("/schedule")
@@ -270,8 +299,47 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			{
 				userPush.GET("", deps.Push.ListUserSubscriptions)
 				userPush.POST("", deps.Push.UpsertUserSubscription)
+				userPush.PUT("/:id", deps.Push.UpdateUserSubscription)
 				userPush.DELETE("/:id", deps.Push.DeleteUserSubscription)
+				userPush.POST("/:id/run", deps.Push.RunUserSubscription)
 				userPush.POST("/test", deps.Push.TestUserPush)
+			}
+
+			if deps.Store != nil {
+				storeView := dash.Group("/store")
+				storeView.Use(security.RequirePermission(database.PermStoreView))
+				{
+					storeView.GET("/repositories", deps.Store.ListRepositories)
+					storeView.GET("/catalog", deps.Store.ListCatalog)
+					storeView.GET("/installations", deps.Store.ListInstallations)
+				}
+
+				storeManage := dash.Group("/store")
+				storeManage.Use(security.RequirePermission(database.PermStoreManage))
+				{
+					storeManage.POST("/repositories", deps.Store.CreateRepository)
+					storeManage.PUT("/repositories/:id", deps.Store.UpdateRepository)
+					storeManage.DELETE("/repositories/:id", deps.Store.DeleteRepository)
+					storeManage.POST("/repositories/:id/refresh", deps.Store.RefreshRepository)
+					storeManage.POST("/install", deps.Store.Install)
+					storeManage.POST("/uninstall", deps.Store.Uninstall)
+				}
+			}
+
+			if deps.MCP != nil {
+				mcpView := dash.Group("/mcp")
+				mcpView.Use(security.RequirePermission(database.PermMCPView))
+				{
+					mcpView.GET("", deps.MCP.GetOverview)
+				}
+				mcpEdit := dash.Group("/mcp")
+				mcpEdit.Use(security.RequirePermission(database.PermMCPEdit))
+				{
+					mcpEdit.POST("/settings", deps.MCP.SaveSettings)
+					mcpEdit.POST("/tokens", deps.MCP.CreateToken)
+					mcpEdit.POST("/tokens/:id/toggle", deps.MCP.ToggleToken)
+					mcpEdit.DELETE("/tokens/:id", deps.MCP.DeleteToken)
+				}
 			}
 		}
 	}
@@ -285,6 +353,14 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 	r.GET("/", func(c *gin.Context) {
 		serveStaticFS(c, deps.NewspaperFS, "index.html", true)
 	})
+	if deps.Theme != nil {
+		r.GET("/themes/newspaper/:id", deps.Theme.ServeNewspaperThemeAsset)
+		r.GET("/themes/newspaper/:id/*filepath", deps.Theme.ServeNewspaperThemeAsset)
+	}
+	if deps.MCP != nil {
+		r.GET("/mcp", deps.MCP.HandleProtocolGet)
+		r.POST("/mcp", deps.MCP.HandleProtocolPost)
+	}
 
 	r.NoRoute(func(c *gin.Context) {
 		reqPath := c.Request.URL.Path

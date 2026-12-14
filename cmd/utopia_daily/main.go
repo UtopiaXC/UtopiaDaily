@@ -18,6 +18,7 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/event"
 	basei18n "github.com/UtopiaXC/UtopiaDaily/internal/i18n"
 	"github.com/UtopiaXC/UtopiaDaily/internal/logger"
+	"github.com/UtopiaXC/UtopiaDaily/internal/mcp"
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/registry"
 	pkgi18n "github.com/UtopiaXC/UtopiaDaily/internal/pkg/i18n"
@@ -26,6 +27,7 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/scheduler"
 	"github.com/UtopiaXC/UtopiaDaily/internal/security"
 	"github.com/UtopiaXC/UtopiaDaily/internal/service"
+	"github.com/UtopiaXC/UtopiaDaily/internal/theme"
 	transport "github.com/UtopiaXC/UtopiaDaily/internal/transport/http"
 	"github.com/UtopiaXC/UtopiaDaily/web"
 )
@@ -70,6 +72,9 @@ func main() {
 	pushRepo := repository.NewPushRepository(db)
 	clsRepo := repository.NewClassificationRepository(db)
 	newsRepo := repository.NewNewspaperRepository(db)
+	themeRepo := repository.NewThemeRepository(db)
+	storeRepo := repository.NewStoreRepository(db)
+	mcpRepo := repository.NewMCPRepository(db)
 
 	if lvl, err := cfgRepo.Get("log_level"); err == nil && lvl != "" {
 		logger.SetLevel(lvl)
@@ -99,25 +104,38 @@ func main() {
 
 	pluginRunner := runner.NewLocalPluginRunner(120 * time.Second)
 	modRegistry := registry.NewRegistry(cfg.Storage.PluginsDir, pluginRunner, i18nAssembler)
+	themeRegistry := theme.NewRegistry(cfg.Storage.ThemesDir, i18nAssembler)
 	classifier := classification.NewNoopClassifier()
 
 	authSvc := service.NewAuthService(userRepo, roleRepo, cfgRepo, jwtMgr, captchaProvider, attemptsTracker, bus, cfg)
 	cfgSvc := service.NewConfigService(cfgRepo, userRepo, scraperRepo, i18nAssembler, classifier, bus, cfg)
+	themeSvc := service.NewThemeService(themeRegistry, themeRepo, cfgRepo, bus)
+	cfgSvc.AttachThemeService(themeSvc)
 	userSvc := service.NewUserService(userRepo, roleRepo, bus)
 	clsSvc := service.NewClassificationService(clsRepo, cfgRepo, modRepo, bus, cfg)
 	cfgSvc.AttachClassificationService(clsSvc)
 	scraperSvc := service.NewScraperService(modRegistry, modRepo, scraperRepo, cfgRepo, classifier, bus)
 	scraperSvc.AttachClassificationService(clsSvc)
 	pushSvc := service.NewPushService(modRegistry, modRepo, pushRepo, scraperRepo, cfgRepo, userRepo, bus)
+	pushSvc.AttachThemeService(themeSvc)
+	pushSvc.AttachClassificationRepository(clsRepo)
 	dispatcher := service.NewTaskDispatcher(scraperSvc, pushSvc)
 	schedSvc := service.NewScheduleService(modRepo, dispatcher)
 	newsSvc := service.NewNewspaperService(scraperRepo, newsRepo, modRepo, cfgSvc)
+	newsSvc.AttachClassificationRepository(clsRepo)
 	dataSvc := service.NewDataService(scraperRepo, clsRepo, clsSvc)
+	storeSvc := service.NewStoreService(storeRepo, modRepo, themeRepo, scraperSvc, themeSvc, cfg, bus)
+	mcpServer := mcp.NewServer(scraperRepo, clsRepo, modRepo, cfgRepo)
+	mcpSvc := service.NewMCPService(mcpRepo, cfgRepo, mcpServer)
 
 	clsSvc.Start()
 
 	if err := scraperSvc.SyncAllModules(); err != nil {
 		slog.Error("Initial module sync failed", "error", err)
+		os.Exit(1)
+	}
+	if err := themeSvc.SyncAllThemes(); err != nil {
+		slog.Error("Initial theme sync failed", "error", err)
 		os.Exit(1)
 	}
 
@@ -156,11 +174,14 @@ func main() {
 		Config:         transport.NewConfigController(cfgSvc),
 		User:           transport.NewUserController(userSvc),
 		Scraper:        transport.NewScraperController(scraperSvc),
-		Push:           transport.NewPushController(pushSvc, scraperSvc),
+		Push:           transport.NewPushController(pushSvc, scraperSvc, themeSvc),
 		Schedule:       transport.NewScheduleController(schedSvc),
 		Newspaper:      transport.NewNewspaperController(newsSvc, cfgSvc),
+		Theme:          transport.NewThemeController(themeSvc, cfgSvc),
+		Store:          transport.NewStoreController(storeSvc),
 		Classification: transport.NewClassificationController(clsSvc),
 		Data:           transport.NewDataController(dataSvc, clsSvc),
+		MCP:            transport.NewMCPController(mcpSvc),
 		DashboardFS:    dashFS,
 		NewspaperFS:    newsFS,
 	})

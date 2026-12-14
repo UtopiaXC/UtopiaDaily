@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
@@ -16,6 +18,30 @@ type JobExecutor interface {
 }
 
 var cronParser = cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)
+
+func ScheduleToCron(timeOfDay, frequency string) (string, bool) {
+	parts := strings.Split(strings.TrimSpace(timeOfDay), ":")
+	if len(parts) != 2 {
+		return "", false
+	}
+	hour, errH := strconv.Atoi(parts[0])
+	min, errM := strconv.Atoi(parts[1])
+	if errH != nil || errM != nil || hour < 0 || hour > 23 || min < 0 || min > 59 {
+		return "", false
+	}
+	dow := "*"
+	switch strings.ToLower(strings.TrimSpace(frequency)) {
+	case "", "daily":
+		dow = "*"
+	case "weekdays":
+		dow = "1-5"
+	case "weekends":
+		dow = "0,6"
+	default:
+		return "", false
+	}
+	return fmt.Sprintf("%d %d * * %s", min, hour, dow), true
+}
 
 func ValidateCron(expr string) error {
 	_, err := cronParser.Parse(expr)
@@ -123,6 +149,34 @@ func (s *Scheduler) rebuildLocked() error {
 				continue
 			}
 			subID := sub.ID
+			if len(sub.Schedules) > 0 {
+				for _, sc := range sub.Schedules {
+					cronExpr, ok := ScheduleToCron(sc.TimeOfDay, sc.Frequency)
+					if !ok {
+						slog.Warn("Invalid user push schedule skipped", "subscription_id", subID, "time", sc.TimeOfDay, "freq", sc.Frequency)
+						continue
+					}
+					key := fmt.Sprintf("sub:%d:sched:%d", subID, sc.ID)
+					_, addErr := s.c.AddFunc(cronExpr, func() {
+						s.runGuarded(key, func() {
+							if s.executor == nil {
+								return
+							}
+							if err := s.executor.ExecuteUserSubscription(context.Background(), subID); err != nil {
+								slog.Error("Scheduled user push failed", "subscription_id", subID, "error", err)
+							}
+						})
+					})
+					if addErr != nil {
+						slog.Warn("Invalid schedule cron skipped", "subscription_id", subID, "cron", cronExpr, "error", addErr)
+					}
+				}
+				continue
+			}
+
+			if strings.TrimSpace(sub.CronExpr) == "" {
+				continue
+			}
 			key := fmt.Sprintf("sub:%d", subID)
 			_, addErr := s.c.AddFunc(sub.CronExpr, func() {
 				s.runGuarded(key, func() {

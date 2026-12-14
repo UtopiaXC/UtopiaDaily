@@ -1,5 +1,5 @@
 <template>
-  <div class="modern-shell">
+  <div class="modern-shell" :style="controlsStyle">
     <header class="modern-topbar">
       <div class="modern-topbar-inner">
         <div class="modern-brand">
@@ -12,32 +12,27 @@
         </div>
 
         <div class="modern-controls">
-          <div v-if="config.allow_theme_switch" class="modern-theme-switch" role="group" :aria-label="t('newspaper.theme_label', 'Theme')">
+          <div v-if="config.allow_theme_switch && themeOptions.length > 1" class="modern-theme-switch" role="group" :aria-label="t('newspaper.theme_label', 'Theme')">
             <button
-              v-for="mode in ['classic', 'modern', 'feed']"
-              :key="mode"
+              v-for="th in themeOptions"
+              :key="th.theme_id"
               type="button"
               class="modern-seg-btn"
-              :class="{ active: activeTheme === mode }"
-              @click="$emit('switch-theme', mode)"
+              :class="{ active: activeTheme === th.theme_id }"
+              @click="$emit('switch-theme', th.theme_id)"
             >
-              {{ t('newspaper.theme.' + mode, mode) }}
+              {{ t(th.name, th.theme_id) }}
             </button>
           </div>
 
-          <select
-            v-if="languages.length > 0"
-            :value="currentLocale"
-            class="modern-select"
-            aria-label="Language"
-            @change="$emit('change-locale', $event.target.value)"
-          >
-            <option v-for="lang in languages" :key="lang.code" :value="lang.code">
-              {{ lang.name }}
-            </option>
-          </select>
+          <LocaleDropdown
+            :languages="languages"
+            :current-locale="currentLocale"
+            variant="modern"
+            @change="$emit('change-locale', $event)"
+          />
 
-          <a href="/dashboard" class="modern-dash-btn">
+          <a v-if="showDashboardLink" href="/dashboard" class="modern-dash-btn">
             <svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
             </svg>
@@ -233,6 +228,7 @@
 </template>
 
 <script>
+import LocaleDropdown from '../components/LocaleDropdown.vue'
 import {
   sanitizeHttpUrl,
   renderMarkdown,
@@ -241,11 +237,15 @@ import {
   isHtmlArticle,
   imageAttachments,
   shouldShowSummary,
-  formatDateTime
+  formatDateTime,
+  normalizeThemeOptions,
+  buildThemeControlVars,
+  shouldShowDashboardLink
 } from '../utils/render.js'
 
 export default {
   name: 'ThemeModern',
+  components: { LocaleDropdown },
   props: {
     mastheadTitle: String,
     mastheadSubtitle: String,
@@ -260,12 +260,29 @@ export default {
     languages: Array,
     currentLocale: String,
     activeTheme: String,
+    availableThemes: { type: Array, default: () => [] },
+    themeConfig: { type: Object, default: () => ({}) },
     loading: Boolean,
     error: String,
     browserLocaleTag: String,
     t: Function
   },
   emits: ['select-source', 'change-locale', 'switch-theme', 'retry'],
+  computed: {
+    themeOptions() {
+      return normalizeThemeOptions(this.availableThemes)
+    },
+    controlsStyle() {
+      return buildThemeControlVars(this.themeConfig, {
+        accent: '#2563eb',
+        controlsBg: '#f8fafc',
+        controlsText: '#0f172a'
+      })
+    },
+    showDashboardLink() {
+      return shouldShowDashboardLink(this.themeConfig)
+    }
+  },
   methods: {
     isHtml: isHtmlArticle,
     attachments: imageAttachments,

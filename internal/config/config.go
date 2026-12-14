@@ -46,6 +46,7 @@ type DatabaseConfig struct {
 type StorageConfig struct {
 	CacheDir   string `yaml:"cache_dir"`
 	PluginsDir string `yaml:"plugins_dir"`
+	ThemesDir  string `yaml:"themes_dir"`
 }
 
 type SecurityConfig struct {
@@ -99,6 +100,7 @@ func DefaultConfig() *Config {
 		Storage: StorageConfig{
 			CacheDir:   "cache",
 			PluginsDir: "plugins",
+			ThemesDir:  "themes",
 		},
 		Security: SecurityConfig{
 			JWTSecret:         "",
@@ -201,6 +203,9 @@ func EnsureDirectories(cfg *Config) {
 		"plugins",
 		"plugins/scrapers",
 		"plugins/push",
+		"themes",
+		"themes/newspaper",
+		"themes/push",
 	}
 	if cfg != nil {
 		if cfg.Database.Driver == "sqlite" || cfg.Database.Driver == "sqlite3" || cfg.Database.Driver == "" {
@@ -220,6 +225,13 @@ func EnsureDirectories(cfg *Config) {
 				cfg.Storage.PluginsDir,
 				filepath.Join(cfg.Storage.PluginsDir, "scrapers"),
 				filepath.Join(cfg.Storage.PluginsDir, "push"),
+			)
+		}
+		if cfg.Storage.ThemesDir != "" {
+			dirs = append(dirs,
+				cfg.Storage.ThemesDir,
+				filepath.Join(cfg.Storage.ThemesDir, "newspaper"),
+				filepath.Join(cfg.Storage.ThemesDir, "push"),
 			)
 		}
 		if cfg.Logging.Dir != "" {
@@ -274,5 +286,8 @@ func applyEnvOverrides(cfg *Config) {
 	}
 	if v := os.Getenv("UDAILY_CACHE_DIR"); v != "" {
 		cfg.Storage.CacheDir = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("UDAILY_THEMES_DIR"); v != "" {
+		cfg.Storage.ThemesDir = strings.TrimSpace(v)
 	}
 }

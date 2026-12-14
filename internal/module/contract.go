@@ -21,6 +21,7 @@ type Metadata struct {
 	ID       string `json:"id"`
 	Kind     string `json:"kind"`
 	Source   string `json:"source"`
+	Runtime  string `json:"runtime,omitempty"`
 	Version  string `json:"version"`
 	Author   string `json:"author"`
 	EntryDir string `json:"entry_dir,omitempty"`
@@ -69,10 +70,19 @@ type ScrapedItem struct {
 	Quotation   *ScrapedQuotation
 }
 
+type RenderedPush struct {
+	Subject  string `json:"subject"`
+	HTML     string `json:"html,omitempty"`
+	Markdown string `json:"markdown,omitempty"`
+	Text     string `json:"text,omitempty"`
+}
+
 type PushPayload struct {
 	Title     string                 `json:"title"`
 	Recipient string                 `json:"recipient"`
+	ThemeID   string                 `json:"theme_id,omitempty"`
 	Articles  []mailer.DigestArticle `json:"articles"`
+	Rendered  *RenderedPush          `json:"rendered,omitempty"`
 }
 
 type TestResult struct {

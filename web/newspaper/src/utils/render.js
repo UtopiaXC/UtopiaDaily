@@ -219,3 +219,37 @@ export function formatDateTime(iso, browserLocaleTag) {
   }
 }
 
+const FALLBACK_THEME_OPTIONS = [
+  { theme_id: 'classic', name: 'newspaper.theme.classic' },
+  { theme_id: 'modern', name: 'newspaper.theme.modern' },
+  { theme_id: 'feed', name: 'newspaper.theme.feed' }
+]
+
+export function normalizeThemeOptions(availableThemes) {
+  if (Array.isArray(availableThemes) && availableThemes.length > 0) {
+    return availableThemes
+  }
+  return FALLBACK_THEME_OPTIONS
+}
+
+export function buildThemeControlVars(themeConfig, defaults = {}) {
+  const cfg = themeConfig || {}
+  const str = (key, fb) => {
+    const val = typeof cfg[key] === 'string' ? cfg[key].trim() : ''
+    return val || fb
+  }
+  return {
+    '--ud-accent': str('accent_color', defaults.accent || '#111827'),
+    '--ud-controls-bg': str('controls_bg', defaults.controlsBg || '#ffffff'),
+    '--ud-controls-text': str('controls_text', defaults.controlsText || '#111827')
+  }
+}
+
+export function shouldShowDashboardLink(themeConfig) {
+  const raw = themeConfig?.show_dashboard_link
+  if (raw === false || String(raw).toLowerCase() === 'false') {
+    return false
+  }
+  return true
+}
+

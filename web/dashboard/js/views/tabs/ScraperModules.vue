@@ -4,17 +4,28 @@
             class="ui-surface flex flex-col"
             :class="selectedModule ? 'hidden md:flex md:w-72 lg:w-80 flex-shrink-0' : 'w-full flex-1 md:w-72 lg:w-80 md:flex-none'"
         >
-            <div class="ui-surface-header px-4 py-3 flex justify-between items-center">
+            <div class="ui-surface-header px-4 py-3 flex justify-between items-center gap-2">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('scraper.modules') }}</h3>
-                <button
-                    v-if="canEdit"
-                    @click="reloadModules"
-                    :disabled="reloading"
-                    class="ui-btn-secondary py-1 px-2.5 text-xs"
-                >
-                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': reloading }">refresh</span>
-                    <span>{{ t('scraper.reload_modules') }}</span>
-                </button>
+                <div class="flex items-center gap-1.5">
+                    <button
+                        v-if="canViewStore"
+                        @click="storeOpen = true"
+                        class="ui-btn-secondary py-1 px-2 text-xs text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                        :title="t('store.title')"
+                    >
+                        <span class="material-icons text-[15px]">storefront</span>
+                        <span>{{ t('store.button') }}</span>
+                    </button>
+                    <button
+                        v-if="canEdit"
+                        @click="reloadModules"
+                        :disabled="reloading"
+                        class="ui-btn-secondary py-1 px-2.5 text-xs"
+                    >
+                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': reloading }">refresh</span>
+                        <span>{{ t('scraper.reload_modules') }}</span>
+                    </button>
+                </div>
             </div>
 
             <div class="flex-1 overflow-y-auto p-2 space-y-1.5">
@@ -54,6 +65,12 @@
                                 : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'"
                         >
                             {{ mod.is_enable ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
+                        </span>
+                        <span
+                            v-if="mod.runtime && mod.runtime !== 'builtin'"
+                            class="text-[10px] px-1.5 py-0.5 rounded border font-mono font-medium bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                        >
+                            {{ t('scraper.runtime.' + mod.runtime, mod.runtime) }}
                         </span>
                         <span
                             v-if="mod.source === 'external'"
@@ -108,6 +125,10 @@
                         <span class="flex items-center gap-1">
                             <span class="material-icons text-[14px]">extension</span>
                             <span>{{ t('scraper.source.' + selectedModule.source, selectedModule.source) }}</span>
+                        </span>
+                        <span v-if="selectedModule.runtime" class="flex items-center gap-1">
+                            <span class="material-icons text-[14px]">terminal</span>
+                            <span class="font-mono">{{ t('scraper.runtime.' + selectedModule.runtime, selectedModule.runtime) }}</span>
                         </span>
                     </div>
 
@@ -589,6 +610,15 @@
             :t="t"
             @close="outputModal.show = false"
         />
+
+        <StoreModal
+            :show="storeOpen"
+            :kinds="['scraper']"
+            :current-user="currentUser"
+            :t="t"
+            @close="storeOpen = false"
+            @changed="fetchModules"
+        />
     </div>
 </template>
 
@@ -598,6 +628,7 @@ import http, { formatAPIError } from '../../utils/http.js';
 import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
+import StoreModal from '../../components/StoreModal.vue';
 
 function defaultClsConfig() {
     return {
@@ -617,7 +648,7 @@ function defaultClsConfig() {
 }
 
 export default {
-    components: { CustomSelect, ConfirmModal, InfoModal },
+    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal },
     props: ['t', 'currentUser', 'subtab'],
     emits: ['update:subtab'],
     inject: ['showToast'],
@@ -638,6 +669,7 @@ export default {
             runningTask: '',
             externalConfirm: { show: false },
             outputModal: { show: false, title: '', message: '' },
+            storeOpen: false,
 
             clsConfig: defaultClsConfig(),
             clsProfiles: [],
@@ -659,6 +691,10 @@ export default {
         canEdit() {
             const perms = this.currentUser?.permissions || [];
             return this.currentUser?.role_name === 'admin' || perms.includes('scraper.edit');
+        },
+        canViewStore() {
+            const perms = this.currentUser?.permissions || [];
+            return this.currentUser?.role_name === 'admin' || perms.includes('store.view');
         },
         canViewClassification() {
             const perms = this.currentUser?.permissions || [];

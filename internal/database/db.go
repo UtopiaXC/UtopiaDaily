@@ -77,7 +77,10 @@ func AutoMigrate(db *gorm.DB) error {
 	if db.Migrator().HasTable(&model.Tag{}) && !db.Migrator().HasColumn(&model.Tag{}, "group_id") {
 		_ = db.Migrator().DropTable(&model.ScraperResultTag{}, &model.TagKeyword{}, &model.Tag{})
 	}
-	return db.AutoMigrate(
+	if db.Migrator().HasTable(&model.UserPushSubscription{}) && db.Migrator().HasIndex(&model.UserPushSubscription{}, "idx_user_push_mod") {
+		_ = db.Migrator().DropIndex(&model.UserPushSubscription{}, "idx_user_push_mod")
+	}
+	if err := db.AutoMigrate(
 		&model.Permission{},
 		&model.Role{},
 		&model.RolePermission{},
@@ -100,10 +103,26 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.ModuleClassificationConfig{},
 		&model.ClassificationTask{},
 		&model.NewspaperModuleConfig{},
+		&model.NewspaperModuleTag{},
 		&model.UserPushSubscription{},
+		&model.UserPushSchedule{},
 		&model.UserPushSource{},
+		&model.UserPushSourceTag{},
 		&model.PushDeliveryLog{},
-	)
+		&model.Theme{},
+		&model.ThemeConfig{},
+		&model.ThemeChannelCompatibility{},
+		&model.StoreRepository{},
+		&model.StoreInstallation{},
+		&model.MCPToken{},
+	); err != nil {
+		return err
+	}
+	// Clean up any legacy module-level schedule jobs belonging to push channels
+	if db.Migrator().HasTable(&model.ScheduleJob{}) && db.Migrator().HasTable(&model.Module{}) {
+		_ = db.Exec("DELETE FROM schedule_jobs WHERE module_id IN (SELECT id FROM modules WHERE kind = ?)", model.ModuleKindPush).Error
+	}
+	return nil
 }
 
 func SeedDefaults(db *gorm.DB, cfg *config.Config) error {

@@ -56,6 +56,7 @@ type NewspaperService struct {
 	scraperRepo *repository.ScraperRepository
 	newsRepo    *repository.NewspaperRepository
 	modRepo     *repository.ModuleRepository
+	clsRepo     *repository.ClassificationRepository
 	cfgService  *ConfigService
 }
 
@@ -73,13 +74,27 @@ func NewNewspaperService(
 	}
 }
 
+func (s *NewspaperService) AttachClassificationRepository(clsRepo *repository.ClassificationRepository) {
+	s.clsRepo = clsRepo
+}
+
+func (s *NewspaperService) ListSourceClassificationMeta() []SourceClassificationMetaDTO {
+	var cfgRepo *repository.ConfigRepository
+	if s.cfgService != nil {
+		cfgRepo = s.cfgService.cfgRepo
+	}
+	return ResolveSourceClassificationMeta(s.modRepo, s.clsRepo, cfgRepo)
+}
+
 func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, error) {
 	cfg := s.cfgService.GetNewspaperConfig()
 
 	var rows []model.ScraperResult
+	summaryOnlyMap := make(map[string]bool)
 	if s.newsRepo != nil && s.modRepo != nil {
 		scrapers, _ := s.modRepo.ListByKind(model.ModuleKindScraper)
 		cfgMap, _ := s.newsRepo.GetModuleConfigMap()
+		tagMap, _ := s.newsRepo.GetModuleTagMap()
 
 		seenIDs := make(map[uint]bool)
 		hasExplicitScraper := len(scrapers) > 0
@@ -90,15 +105,22 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 				if hasRow && !mc.Visible {
 					continue
 				}
+				if hasRow && mc.SummaryOnly {
+					summaryOnlyMap[m.ID] = true
+				}
 				lookback := cfg.LookbackDays
 				if hasRow && mc.LookbackDaysOverride > 0 {
 					lookback = mc.LookbackDaysOverride
+				}
+				if lookback <= 0 {
+					lookback = 1
 				}
 				modLimit := cfg.MaxItems
 				if hasRow && mc.MaxItemsOverride > 0 {
 					modLimit = mc.MaxItemsOverride
 				}
-				modRows, err := s.scraperRepo.QueryByModule(m.ID, lookback, modLimit)
+				since := time.Now().AddDate(0, 0, -lookback)
+				modRows, err := s.scraperRepo.QueryForPushSource(since, modLimit, m.ID, tagMap[m.ID], mc.TagMatchMode)
 				if err != nil {
 					return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 				}
@@ -161,6 +183,13 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 			continue
 		}
 
+		content := r.Content
+		contentType := r.ContentType
+		summaryOnly := summaryOnlyMap[r.ModuleID]
+		if summaryOnly {
+			content = ""
+			contentType = "markdown"
+		}
 		dto := NewspaperArticleDTO{
 			ID:               r.ID,
 			ModuleID:         r.ModuleID,
@@ -169,8 +198,8 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 			Source:           r.Source,
 			Author:           r.Author,
 			FromURL:          r.FromURL,
-			Content:          r.Content,
-			ContentType:      r.ContentType,
+			Content:          content,
+			ContentType:      contentType,
 			RenderType:       r.RenderType,
 			DatetimeReleased: r.DatetimeReleased,
 		}
@@ -181,7 +210,7 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 				URL:     r.QuotationURL,
 			}
 		}
-		if len(r.Attachments) > 0 {
+		if !summaryOnly && len(r.Attachments) > 0 {
 			atts := make([]NewspaperAttachmentDTO, 0, len(r.Attachments))
 			for _, att := range r.Attachments {
 				atts = append(atts, NewspaperAttachmentDTO{

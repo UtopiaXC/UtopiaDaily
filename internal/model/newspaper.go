@@ -8,10 +8,23 @@ type NewspaperModuleConfig struct {
 	Visible              bool      `gorm:"default:true;not null" json:"visible"`
 	LookbackDaysOverride int       `gorm:"default:0;not null" json:"lookback_days_override"`
 	MaxItemsOverride     int       `gorm:"default:0;not null" json:"max_items_override"`
+	SummaryOnly          bool      `gorm:"default:false;not null" json:"summary_only"`
+	TagMatchMode         string    `gorm:"size:16;default:any;not null" json:"tag_match_mode"`
 	SortOrder            int       `gorm:"default:0;not null" json:"sort_order"`
 	UpdatedAt            time.Time `json:"updated_at"`
 }
 
 func (NewspaperModuleConfig) TableName() string {
 	return "newspaper_module_configs"
+}
+
+type NewspaperModuleTag struct {
+	ModuleID string  `gorm:"primaryKey;size:128" json:"module_id"`
+	Module   *Module `gorm:"foreignKey:ModuleID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+	TagID    uint    `gorm:"primaryKey" json:"tag_id"`
+	Tag      *Tag    `gorm:"foreignKey:TagID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+}
+
+func (NewspaperModuleTag) TableName() string {
+	return "newspaper_module_tags"
 }

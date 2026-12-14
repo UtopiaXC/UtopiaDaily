@@ -12,6 +12,7 @@ import (
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/module"
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/runner"
+	"github.com/UtopiaXC/UtopiaDaily/internal/runtime"
 )
 
 type rawScrapedItem struct {
@@ -49,10 +50,15 @@ type baseAdapter struct {
 }
 
 func (a *baseAdapter) Meta() module.Metadata {
+	rt := a.manifest.Runtime
+	if rt == "" {
+		rt = runtime.RuntimePython
+	}
 	return module.Metadata{
 		ID:       a.manifest.ID,
 		Kind:     a.manifest.Kind,
 		Source:   module.SourceExternal,
+		Runtime:  rt,
 		Version:  a.manifest.Version,
 		Author:   a.manifest.Author,
 		EntryDir: a.dir,
@@ -72,7 +78,14 @@ func (a *baseAdapter) Locales() map[string]map[string]string {
 }
 
 func (a *baseAdapter) execute(ctx context.Context, taskID string, cfgMap map[string]any) (*runner.TaskOutput, error) {
-	cmd := ResolveCommand(a.dir, a.manifest.Command)
+	rt := a.manifest.Runtime
+	if rt == "" {
+		rt = runtime.RuntimePython
+	}
+	cmd, err := runtime.DefaultManager().ResolveCommand(rt, a.dir, a.manifest.Entry, a.manifest.Command)
+	if err != nil {
+		return nil, err
+	}
 	return a.runner.ExecutePlugin(ctx, a.dir, cmd, runner.TaskInput{
 		TaskID: taskID,
 		Config: cfgMap,
@@ -236,6 +249,12 @@ func (p *PushAdapter) Push(ctx context.Context, taskKey string, cfg module.Confi
 	cfgMap["recipient"] = payload.Recipient
 	cfgMap["title"] = payload.Title
 	cfgMap["articles"] = payload.Articles
+	if payload.ThemeID != "" {
+		cfgMap["theme_id"] = payload.ThemeID
+	}
+	if payload.Rendered != nil {
+		cfgMap["rendered"] = payload.Rendered
+	}
 
 	out, err := p.execute(ctx, taskKey, cfgMap)
 	if err != nil {

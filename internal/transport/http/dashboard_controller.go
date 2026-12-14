@@ -55,6 +55,7 @@ func (ctl *DashboardController) LayoutMenu(c *gin.Context) {
 		{id: "schedule", icon: "schedule", perm: database.PermScheduleView},
 		{id: "frontend_config", icon: "newspaper", perm: database.PermFrontendConfigView},
 		{id: "user_push", icon: "mark_email_unread", perm: database.PermUserPushSettings},
+		{id: "mcp", icon: "hub", perm: database.PermMCPView},
 	}
 
 	menu := make([]MenuItem, 0, len(candidates))

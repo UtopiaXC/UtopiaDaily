@@ -3,34 +3,66 @@ package model
 import "time"
 
 type UserPushSubscription struct {
-	ID            uint             `gorm:"primaryKey" json:"id"`
-	UserID        uint             `gorm:"not null;uniqueIndex:idx_user_push_mod" json:"user_id"`
-	User          *User            `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
-	PushModuleID  string           `gorm:"size:128;not null;uniqueIndex:idx_user_push_mod" json:"push_module_id"`
-	PushModule    *Module          `gorm:"foreignKey:PushModuleID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
-	Enabled       bool             `gorm:"default:false;not null" json:"enabled"`
-	Target        string           `gorm:"size:255" json:"target"`
-	CronExpr      string           `gorm:"size:64;default:0 8 * * *;not null" json:"cron_expr"`
-	DigestTitle   string           `gorm:"size:128" json:"digest_title"`
-	MaxItems      int              `gorm:"default:25;not null" json:"max_items"`
-	LookbackHours int              `gorm:"default:24;not null" json:"lookback_hours"`
-	LastPushedAt  *time.Time       `json:"last_pushed_at,omitempty"`
-	Sources       []UserPushSource `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"sources,omitempty"`
-	CreatedAt     time.Time        `json:"created_at"`
-	UpdatedAt     time.Time        `json:"updated_at"`
+	ID            uint               `gorm:"primaryKey" json:"id"`
+	UserID        uint               `gorm:"not null;index" json:"user_id"`
+	User          *User              `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+	Name          string             `gorm:"size:128;not null;default:''" json:"name"`
+	PushModuleID  string             `gorm:"size:128;not null;index" json:"push_module_id"`
+	PushModule    *Module            `gorm:"foreignKey:PushModuleID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+	ThemeID       *string            `gorm:"size:128;index" json:"theme_id,omitempty"`
+	Enabled       bool               `gorm:"default:false;not null" json:"enabled"`
+	Target        string             `gorm:"size:255" json:"target"`
+	CronExpr      string             `gorm:"size:64;default:'';not null" json:"cron_expr,omitempty"`
+	DigestTitle   string             `gorm:"size:128" json:"digest_title"`
+	MaxItems      int                `gorm:"default:25;not null" json:"max_items"`
+	LookbackHours int                `gorm:"default:24;not null" json:"lookback_hours"`
+	LastPushedAt  *time.Time         `json:"last_pushed_at,omitempty"`
+	Schedules     []UserPushSchedule `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"schedules,omitempty"`
+	Sources       []UserPushSource   `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"sources,omitempty"`
+	CreatedAt     time.Time          `json:"created_at"`
+	UpdatedAt     time.Time          `json:"updated_at"`
 }
 
 func (UserPushSubscription) TableName() string {
 	return "user_push_subscriptions"
 }
 
+type UserPushSchedule struct {
+	ID             uint                  `gorm:"primaryKey" json:"id"`
+	SubscriptionID uint                  `gorm:"not null;uniqueIndex:idx_push_sched_unique" json:"subscription_id"`
+	Subscription   *UserPushSubscription `gorm:"foreignKey:SubscriptionID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+	TimeOfDay      string                `gorm:"size:5;not null;uniqueIndex:idx_push_sched_unique" json:"time_of_day"`
+	Frequency      string                `gorm:"size:16;default:daily;not null;uniqueIndex:idx_push_sched_unique" json:"frequency"`
+}
+
+func (UserPushSchedule) TableName() string {
+	return "user_push_schedules"
+}
+
 type UserPushSource struct {
-	SubscriptionID  uint   `gorm:"primaryKey" json:"subscription_id"`
-	ScraperModuleID string `gorm:"primaryKey;size:128" json:"scraper_module_id"`
+	SubscriptionID        uint                `gorm:"primaryKey" json:"subscription_id"`
+	ScraperModuleID       string              `gorm:"primaryKey;size:128" json:"scraper_module_id"`
+	MaxItemsOverride      int                 `gorm:"default:0;not null" json:"max_items_override"`
+	LookbackHoursOverride int                 `gorm:"default:0;not null" json:"lookback_hours_override"`
+	SummaryOnly           bool                `gorm:"default:false;not null" json:"summary_only"`
+	TagMatchMode          string              `gorm:"size:16;default:any;not null" json:"tag_match_mode"`
+	Tags                  []UserPushSourceTag `gorm:"-" json:"tags,omitempty"`
 }
 
 func (UserPushSource) TableName() string {
 	return "user_push_sources"
+}
+
+type UserPushSourceTag struct {
+	SubscriptionID  uint                  `gorm:"primaryKey;not null" json:"subscription_id"`
+	Subscription    *UserPushSubscription `gorm:"foreignKey:SubscriptionID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+	ScraperModuleID string                `gorm:"primaryKey;size:128;not null" json:"scraper_module_id"`
+	TagID           uint                  `gorm:"primaryKey;not null" json:"tag_id"`
+	Tag             *Tag                  `gorm:"foreignKey:TagID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+}
+
+func (UserPushSourceTag) TableName() string {
+	return "user_push_source_tags"
 }
 
 type PushDeliveryLog struct {

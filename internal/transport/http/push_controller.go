@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
+	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/security"
 	"github.com/UtopiaXC/UtopiaDaily/internal/service"
 	"github.com/gin-gonic/gin"
@@ -13,12 +14,14 @@ import (
 type PushController struct {
 	pushSvc    *service.PushService
 	scraperSvc *service.ScraperService
+	themeSvc   *service.ThemeService
 }
 
-func NewPushController(pushSvc *service.PushService, scraperSvc *service.ScraperService) *PushController {
+func NewPushController(pushSvc *service.PushService, scraperSvc *service.ScraperService, themeSvc *service.ThemeService) *PushController {
 	return &PushController{
 		pushSvc:    pushSvc,
 		scraperSvc: scraperSvc,
+		themeSvc:   themeSvc,
 	}
 }
 
@@ -97,14 +100,6 @@ func (ctl *PushController) TestConfig(c *gin.Context) {
 	common.RespondSuccess(c, res)
 }
 
-func (ctl *PushController) RunTask(c *gin.Context) {
-	if err := ctl.pushSvc.ExecuteModulePushTask(c.Request.Context(), c.Param("id"), c.Param("task")); err != nil {
-		common.RespondFromError(c, err)
-		return
-	}
-	common.RespondSuccess(c, gin.H{"status": "ok"})
-}
-
 func (ctl *PushController) ListLogs(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "30"))
 	logs, err := ctl.pushSvc.ListDeliveryLogs(limit)
@@ -128,10 +123,19 @@ func (ctl *PushController) ListUserSubscriptions(c *gin.Context) {
 	}
 	pushMods, _ := ctl.pushSvc.ListModules()
 	scraperMods, _ := ctl.scraperSvc.ListModules()
+	recentLogs, _ := ctl.pushSvc.ListUserDeliveryLogs(user.ID, 20)
+	var pushThemes []service.ThemeSummaryView
+	if ctl.themeSvc != nil {
+		pushThemes, _ = ctl.themeSvc.ListThemes(model.ThemeKindPush, true)
+	}
 	common.RespondSuccess(c, gin.H{
-		"subscriptions":   subs,
-		"push_modules":    pushMods,
-		"scraper_modules": scraperMods,
+		"subscriptions":         subs,
+		"push_modules":          pushMods,
+		"scraper_modules":       scraperMods,
+		"push_themes":           pushThemes,
+		"source_classification": ctl.pushSvc.ListUserSourceClassificationMeta(),
+		"quotas":                ctl.pushSvc.GetUserPushQuotas(),
+		"recent_logs":           recentLogs,
 	})
 }
 
@@ -147,6 +151,30 @@ func (ctl *PushController) UpsertUserSubscription(c *gin.Context) {
 		return
 	}
 	res, err := ctl.pushSvc.UpsertUserSubscription(user.ID, req)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}
+
+func (ctl *PushController) UpdateUserSubscription(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	var req service.UserPushSubscriptionDTO
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	res, err := ctl.pushSvc.UpdateUserSubscription(user.ID, uint(id), req)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
@@ -172,21 +200,36 @@ func (ctl *PushController) DeleteUserSubscription(c *gin.Context) {
 	common.RespondSuccess(c, gin.H{"status": "ok"})
 }
 
+func (ctl *PushController) RunUserSubscription(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.pushSvc.RunUserSubscriptionByUser(c.Request.Context(), user, uint(id)); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
 func (ctl *PushController) TestUserPush(c *gin.Context) {
 	user, ok := security.CurrentUser(c)
 	if !ok {
 		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
 		return
 	}
-	var req struct {
-		PushModuleID string `json:"push_module_id"`
-		Target       string `json:"target"`
-	}
+	var req service.UserPushSubscriptionDTO
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	if _, err := ctl.pushSvc.TestUserSubscription(c.Request.Context(), user, req.PushModuleID, req.Target); err != nil {
+	if _, err := ctl.pushSvc.TestUserSubscription(c.Request.Context(), user, req); err != nil {
 		common.RespondFromError(c, err)
 		return
 	}

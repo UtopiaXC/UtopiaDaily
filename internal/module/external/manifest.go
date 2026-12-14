@@ -9,16 +9,19 @@ import (
 	"strings"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/module"
+	"github.com/UtopiaXC/UtopiaDaily/internal/runtime"
 )
 
 type Manifest struct {
 	ID          string                   `json:"id"`
 	Kind        string                   `json:"kind"`
+	Runtime     string                   `json:"runtime,omitempty"`
+	Entry       string                   `json:"entry,omitempty"`
 	Name        string                   `json:"name,omitempty"`
 	Description string                   `json:"description,omitempty"`
 	Version     string                   `json:"version"`
 	Author      string                   `json:"author"`
-	Command     []string                 `json:"command"`
+	Command     []string                 `json:"command,omitempty"`
 	Configs     []module.ConfigFieldSpec `json:"configs"`
 	Tasks       []module.TaskSpec        `json:"tasks"`
 }
@@ -42,9 +45,10 @@ func LoadPluginDir(dir string) (*Manifest, map[string]map[string]string, error) 
 	if m.Kind != module.KindScraper && m.Kind != module.KindPush {
 		return nil, nil, fmt.Errorf("invalid manifest kind: %s", m.Kind)
 	}
-	if len(m.Command) == 0 {
-		return nil, nil, errors.New("manifest missing command")
+	if len(m.Command) == 0 && strings.TrimSpace(m.Entry) == "" {
+		return nil, nil, errors.New("manifest missing command or entry")
 	}
+	m.Runtime = runtime.DefaultManager().InferRuntime(dir, m.Runtime, m.Entry, m.Command)
 	if m.Version == "" {
 		m.Version = module.DefaultVersion
 	}

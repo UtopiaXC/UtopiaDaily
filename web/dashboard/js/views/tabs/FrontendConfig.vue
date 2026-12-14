@@ -24,6 +24,60 @@
         </div>
 
         <div v-else class="p-5 space-y-5 overflow-y-auto flex-1">
+            <!-- Newspaper Theme Summary Card -->
+            <div class="ui-card">
+                <div class="ui-card-header flex-wrap gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">palette</span>
+                        <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider">
+                            {{ t('frontend_cfg.themes_title') }}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button
+                            v-if="canViewStore"
+                            @click="storeOpen = true"
+                            class="ui-btn-secondary text-xs py-1.5 px-3 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                        >
+                            <span class="material-icons text-[15px]">storefront</span>
+                            <span>{{ t('store.button') }}</span>
+                        </button>
+                        <button
+                            @click="studioOpen = true"
+                            class="ui-btn-primary text-xs py-1.5 px-3"
+                        >
+                            <span class="material-icons text-[15px]">auto_fix_high</span>
+                            <span>{{ t('frontend_cfg.open_studio') }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div v-if="activeThemeSummary" class="space-y-1 min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                {{ t('frontend_cfg.active_theme_label') }}
+                            </span>
+                            <span class="text-sm font-semibold text-slate-900 dark:text-white">
+                                {{ t(activeThemeSummary.name, activeThemeSummary.theme_id) }}
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-400">v{{ activeThemeSummary.version }}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-medium">
+                                {{ t('theme.default_badge') }}
+                            </span>
+                        </div>
+                        <p v-if="hasTranslation(activeThemeSummary.description)" class="text-xs text-slate-500 dark:text-slate-400">
+                            {{ t(activeThemeSummary.description) }}
+                        </p>
+                    </div>
+
+                    <div class="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                        {{ t('frontend_cfg.enabled_count') }}: {{ enabledThemeCount }} / {{ themes.length }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- General Display Settings -->
             <div class="ui-card">
                 <div class="ui-card-header">
                     <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider">
@@ -91,13 +145,12 @@
                 </div>
             </div>
 
+            <!-- Visible Sources & Overrides -->
             <div class="ui-card">
                 <div class="ui-card-header">
-                    <div>
-                        <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider block">
-                            {{ t('frontend_cfg.modules_title') }}
-                        </span>
-                    </div>
+                    <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider block">
+                        {{ t('frontend_cfg.modules_title') }}
+                    </span>
                     <button
                         v-if="canEdit"
                         @click="saveModules"
@@ -115,44 +168,88 @@
                     {{ t('frontend_cfg.modules_desc') }}
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-                        <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            <tr>
-                                <th class="px-4 py-2.5 text-left font-semibold">{{ t('frontend_cfg.col_module') }}</th>
-                                <th class="px-4 py-2.5 text-left font-semibold w-28">{{ t('frontend_cfg.col_visible') }}</th>
-                                <th class="px-4 py-2.5 text-left font-semibold w-44">{{ t('frontend_cfg.col_lookback') }}</th>
-                                <th class="px-4 py-2.5 text-left font-semibold w-44">{{ t('frontend_cfg.col_max_items') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
-                            <tr v-if="moduleConfigs.length === 0">
-                                <td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400">{{ t('common.no_data') }}</td>
-                            </tr>
-                            <tr v-for="mod in moduleConfigs" :key="mod.module_id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                                <td class="px-4 py-3">
+                <div class="p-4 space-y-2.5">
+                    <div v-if="moduleConfigs.length === 0" class="py-8 text-center text-xs text-slate-400">
+                        {{ t('common.no_data') }}
+                    </div>
+
+                    <div
+                        v-for="mod in moduleConfigs"
+                        :key="mod.module_id"
+                        class="rounded-lg border transition-colors"
+                        :class="mod.visible
+                            ? 'border-blue-300 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-950/15'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30'"
+                    >
+                        <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer min-w-0">
+                                <input
+                                    type="checkbox"
+                                    v-model="mod.visible"
+                                    :disabled="!canEdit"
+                                    class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                >
+                                <div class="min-w-0">
                                     <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="font-medium text-slate-900 dark:text-white">{{ t(mod.module_name, mod.module_id) }}</span>
+                                        <span class="text-sm font-medium text-slate-900 dark:text-white truncate">
+                                            {{ t(mod.module_name, mod.module_id) }}
+                                        </span>
                                         <span
                                             v-if="!mod.module_enabled"
                                             class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
                                         >
                                             {{ t('frontend_cfg.disabled_badge') }}
                                         </span>
-                                    </div>
-                                    <div class="text-[11px] font-mono text-slate-400 mt-0.5">{{ mod.module_id }}</div>
-                                </td>
-                                <td class="px-4 py-3">
-                                    <label class="inline-flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            v-model="mod.visible"
-                                            :disabled="!canEdit"
-                                            class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                        <span
+                                            v-if="mod.tag_ids && mod.tag_ids.length > 0"
+                                            class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 font-mono"
                                         >
+                                            {{ mod.tag_ids.length }}
+                                        </span>
+                                    </div>
+                                    <div class="text-[11px] font-mono text-slate-400">{{ mod.module_id }}</div>
+                                </div>
+                            </label>
+
+                            <div class="flex items-center gap-2">
+                                <span
+                                    v-if="clsMeta(mod.module_id)?.classification_enabled"
+                                    class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900"
+                                >
+                                    {{ clsMeta(mod.module_id).profile_name || t('user_push.cls_linked') }}
+                                </span>
+                                <div v-else class="relative group flex items-center gap-1">
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
+                                        {{ t('user_push.cls_disabled') }}
+                                    </span>
+                                    <span class="material-icons text-slate-400 text-[14px] cursor-help hover:text-blue-500">help_outline</span>
+                                    <div class="absolute right-0 bottom-full mb-1.5 w-56 p-2 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                        {{ t('user_push.cls_disabled_hint') }}
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    @click="toggleExpandSource(mod.module_id)"
+                                    class="p-1 rounded text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800 flex items-center gap-0.5 text-xs"
+                                >
+                                    <span>{{ t('frontend_cfg.source_detail') }}</span>
+                                    <span class="material-icons text-[16px]">
+                                        {{ expandedSources[mod.module_id] ? 'expand_less' : 'expand_more' }}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div
+                            v-if="expandedSources[mod.module_id]"
+                            class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 space-y-3 bg-white/70 dark:bg-slate-900/40"
+                        >
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                        {{ t('frontend_cfg.col_lookback') }}
                                     </label>
-                                </td>
-                                <td class="px-4 py-3">
                                     <input
                                         v-model="mod.lookback_days_override"
                                         type="number"
@@ -161,8 +258,12 @@
                                         :placeholder="t('frontend_cfg.use_global')"
                                         class="ui-input py-1.5 text-xs font-mono"
                                     >
-                                </td>
-                                <td class="px-4 py-3">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                        {{ t('frontend_cfg.col_max_items') }}
+                                    </label>
                                     <input
                                         v-model="mod.max_items_override"
                                         type="number"
@@ -171,43 +272,110 @@
                                         :placeholder="t('frontend_cfg.use_global')"
                                         class="ui-input py-1.5 text-xs font-mono"
                                     >
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                                </div>
+
+                                <div class="pb-1">
+                                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            v-model="mod.summary_only"
+                                            :disabled="!canEdit"
+                                            class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                        >
+                                        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            {{ t('frontend_cfg.source_summary_only') }}
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <SourceClassificationTagFilter
+                                :cls-meta="clsMeta(mod.module_id)"
+                                :tag-match-mode="mod.tag_match_mode"
+                                :tag-ids="mod.tag_ids"
+                                :disabled="!canEdit"
+                                :t="t"
+                                @update:tag-match-mode="val => mod.tag_match_mode = val"
+                                @update:tag-ids="val => mod.tag_ids = val"
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
+
+        <NewspaperThemeModal
+            :show="studioOpen"
+            :themes="themes"
+            :can-edit="canEdit"
+            :can-view-store="canViewStore"
+            :t="t"
+            @close="studioOpen = false"
+            @changed="fetchAll"
+            @open-store="storeOpen = true"
+        />
+
+        <StoreModal
+            :show="storeOpen"
+            :kinds="['newspaper_theme']"
+            :current-user="currentUser"
+            :t="t"
+            @close="storeOpen = false"
+            @changed="fetchAll"
+        />
     </div>
 </template>
 
 <script>
 import http, { formatAPIError } from '../../utils/http.js';
 import CustomSelect from '../../components/CustomSelect.vue';
+import NewspaperThemeModal from '../../components/NewspaperThemeModal.vue';
+import StoreModal from '../../components/StoreModal.vue';
+import SourceClassificationTagFilter from '../../components/SourceClassificationTagFilter.vue';
 
 export default {
-    components: { CustomSelect },
+    components: { CustomSelect, NewspaperThemeModal, StoreModal, SourceClassificationTagFilter },
     props: ['t', 'currentUser'],
     inject: ['showToast'],
     data() {
         return {
             configs: [],
             moduleConfigs: [],
+            sourceClassification: [],
+            expandedSources: {},
+            themes: [],
             loading: false,
             savingGeneral: false,
-            savingModules: false
+            savingModules: false,
+            studioOpen: false,
+            storeOpen: false
         };
     },
     computed: {
+        activeThemeSummary() {
+            return (this.themes || []).find(th => th.is_default) || (this.themes || [])[0] || null;
+        },
+        enabledThemeCount() {
+            return (this.themes || []).filter(th => th.enabled).length;
+        },
         canEdit() {
             const perms = this.currentUser?.permissions || [];
             return this.currentUser?.role_name === 'admin' || perms.includes('frontend.config.edit');
+        },
+        canViewStore() {
+            const perms = this.currentUser?.permissions || [];
+            return this.currentUser?.role_name === 'admin' || perms.includes('store.view');
         }
     },
     mounted() {
         this.fetchAll();
     },
     methods: {
+        hasTranslation(key) {
+            if (!key) return false;
+            const v = this.t(key, '');
+            return Boolean(v && v !== key);
+        },
         formatOptions(options) {
             return (options || []).map(opt => {
                 if (typeof opt === 'object' && opt !== null) {
@@ -222,18 +390,26 @@ export default {
         async fetchAll() {
             this.loading = true;
             try {
-                const [cfgRes, modRes] = await Promise.all([
+                const [cfgRes, modRes, themeRes] = await Promise.all([
                     http.get('/api/dashboard/frontend-config'),
-                    http.get('/api/dashboard/frontend-config/modules')
+                    http.get('/api/dashboard/frontend-config/modules'),
+                    http.get('/api/dashboard/frontend-config/themes').catch(() => ({ data: [] }))
                 ]);
                 this.configs = (cfgRes.data || [])
                     .map(c => ({ ...c, value: c.value ?? '' }))
                     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-                this.moduleConfigs = (modRes.data || []).map(m => ({
+                const modPayload = modRes.data || {};
+                const modList = Array.isArray(modPayload) ? modPayload : (modPayload.modules || []);
+                this.sourceClassification = Array.isArray(modPayload.source_classification) ? modPayload.source_classification : [];
+                this.moduleConfigs = modList.map(m => ({
                     ...m,
                     lookback_days_override: m.lookback_days_override > 0 ? m.lookback_days_override : '',
-                    max_items_override: m.max_items_override > 0 ? m.max_items_override : ''
+                    max_items_override: m.max_items_override > 0 ? m.max_items_override : '',
+                    summary_only: Boolean(m.summary_only),
+                    tag_match_mode: m.tag_match_mode || 'any',
+                    tag_ids: Array.isArray(m.tag_ids) ? m.tag_ids : []
                 }));
+                this.themes = themeRes.data || [];
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
@@ -250,11 +426,21 @@ export default {
             try {
                 await http.put('/api/dashboard/frontend-config', { configs: payload });
                 this.showToast(this.t('common.saved_success'), 'success');
+                await this.fetchAll();
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.savingGeneral = false;
             }
+        },
+        clsMeta(moduleId) {
+            return (this.sourceClassification || []).find(m => m.module_id === moduleId) || null;
+        },
+        toggleExpandSource(moduleId) {
+            this.expandedSources = {
+                ...this.expandedSources,
+                [moduleId]: !this.expandedSources[moduleId]
+            };
         },
         async saveModules() {
             const items = this.moduleConfigs.map((m, idx) => ({
@@ -262,6 +448,9 @@ export default {
                 visible: Boolean(m.visible),
                 lookback_days_override: Math.max(0, parseInt(m.lookback_days_override, 10) || 0),
                 max_items_override: Math.max(0, parseInt(m.max_items_override, 10) || 0),
+                summary_only: Boolean(m.summary_only),
+                tag_match_mode: m.tag_match_mode === 'all' ? 'all' : 'any',
+                tag_ids: Array.isArray(m.tag_ids) ? m.tag_ids : [],
                 sort_order: typeof m.sort_order === 'number' ? m.sort_order : idx
             }));
             this.savingModules = true;

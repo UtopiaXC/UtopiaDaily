@@ -5,6 +5,7 @@ import (
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/i18n"
+	"github.com/UtopiaXC/UtopiaDaily/internal/runtime"
 	"github.com/UtopiaXC/UtopiaDaily/internal/service"
 	"github.com/gin-gonic/gin"
 )
@@ -43,4 +44,8 @@ func (ctl *CommonController) Locales(c *gin.Context) {
 func (ctl *CommonController) Bundle(c *gin.Context) {
 	locale := c.Param("locale")
 	common.RespondSuccess(c, ctl.i18nMgr.Bundle(locale))
+}
+
+func (ctl *CommonController) Runtimes(c *gin.Context) {
+	common.RespondSuccess(c, runtime.DefaultManager().DetectAll(c.Request.Context()))
 }

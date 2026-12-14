@@ -1,0 +1,158 @@
+package http
+
+import (
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/common"
+	"github.com/UtopiaXC/UtopiaDaily/internal/mcp"
+	"github.com/UtopiaXC/UtopiaDaily/internal/security"
+	"github.com/UtopiaXC/UtopiaDaily/internal/service"
+	"github.com/gin-gonic/gin"
+)
+
+type MCPController struct {
+	svc *service.MCPService
+}
+
+func NewMCPController(svc *service.MCPService) *MCPController {
+	return &MCPController{svc: svc}
+}
+
+func extractMCPBearerToken(c *gin.Context) string {
+	auth := strings.TrimSpace(c.GetHeader("Authorization"))
+	if len(auth) > 7 && strings.EqualFold(auth[:7], "Bearer ") {
+		return strings.TrimSpace(auth[7:])
+	}
+	if xTok := strings.TrimSpace(c.GetHeader("X-MCP-Token")); xTok != "" {
+		return xTok
+	}
+	return strings.TrimSpace(c.Query("token"))
+}
+
+func (ctl *MCPController) HandleProtocolGet(c *gin.Context) {
+	st := ctl.svc.GetSettings()
+	c.JSON(http.StatusOK, gin.H{
+		"name":            "utopia-daily-mcp",
+		"protocolVersion": mcp.ProtocolVersion,
+		"transport":       "streamable-http",
+		"endpoint":        "/mcp",
+		"enabled":         st.Enabled,
+		"require_auth":    st.RequireAuth,
+	})
+}
+
+func (ctl *MCPController) HandleProtocolPost(c *gin.Context) {
+	st := ctl.svc.GetSettings()
+	if !st.Enabled {
+		c.JSON(http.StatusServiceUnavailable, mcp.Response{
+			JSONRPC: "2.0",
+			Error:   &mcp.RPCError{Code: -32000, Message: "MCP server is disabled"},
+		})
+		return
+	}
+	if st.RequireAuth {
+		if err := ctl.svc.AuthenticateRequest(extractMCPBearerToken(c)); err != nil {
+			c.JSON(http.StatusUnauthorized, mcp.Response{
+				JSONRPC: "2.0",
+				Error:   &mcp.RPCError{Code: -32001, Message: "unauthorized MCP token"},
+			})
+			return
+		}
+	}
+
+	body, err := io.ReadAll(io.LimitReader(c.Request.Body, 2<<20))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, mcp.Response{
+			JSONRPC: "2.0",
+			Error:   &mcp.RPCError{Code: -32700, Message: "failed to read request body"},
+		})
+		return
+	}
+
+	resp, isNotif := ctl.svc.HandleRequest(c.Request.Context(), body)
+	if isNotif {
+		c.Status(http.StatusAccepted)
+		return
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+func (ctl *MCPController) GetOverview(c *gin.Context) {
+	overview, err := ctl.svc.GetOverview()
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, overview)
+}
+
+func (ctl *MCPController) SaveSettings(c *gin.Context) {
+	var req service.SaveMCPSettingsInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	res, err := ctl.svc.SaveSettings(req)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}
+
+func (ctl *MCPController) CreateToken(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	res, err := ctl.svc.CreateToken(user.ID, req.Name)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}
+
+func (ctl *MCPController) ToggleToken(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	var req struct {
+		IsEnabled bool `json:"is_enabled"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.svc.ToggleToken(uint(id), req.IsEnabled); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *MCPController) DeleteToken(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.svc.DeleteToken(uint(id)); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}

@@ -1,46 +1,44 @@
 <template>
-  <div class="paper-container">
+  <div class="paper-container" :style="controlsStyle">
     <header class="paper-header">
-      <div class="top-actions">
-        <div v-if="config.allow_theme_switch" class="theme-switcher" role="group" :aria-label="t('newspaper.theme_label', 'Theme')">
-          <button
-            v-for="mode in ['classic', 'modern', 'feed']"
-            :key="mode"
-            type="button"
-            class="theme-pill"
-            :class="{ active: activeTheme === mode }"
-            @click="$emit('switch-theme', mode)"
-          >
-            {{ t('newspaper.theme.' + mode, mode) }}
-          </button>
+      <div class="classic-edition-bar">
+        <span class="classic-edition-date">{{ formattedCurrentDate }}</span>
+        <div class="top-actions">
+          <div v-if="config.allow_theme_switch && themeOptions.length > 1" class="theme-switcher" role="group" :aria-label="t('newspaper.theme_label', 'Theme')">
+            <button
+              v-for="th in themeOptions"
+              :key="th.theme_id"
+              type="button"
+              class="theme-pill"
+              :class="{ active: activeTheme === th.theme_id }"
+              @click="$emit('switch-theme', th.theme_id)"
+            >
+              {{ t(th.name, th.theme_id) }}
+            </button>
+          </div>
+
+          <LocaleDropdown
+            :languages="languages"
+            :current-locale="currentLocale"
+            variant="classic"
+            @change="$emit('change-locale', $event)"
+          />
+
+          <a v-if="showDashboardLink" href="/dashboard" class="dashboard-btn">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
+            </svg>
+            <span>{{ t('newspaper.dashboard_link', 'Dashboard') }}</span>
+          </a>
         </div>
-
-        <select
-          v-if="languages.length > 0"
-          :value="currentLocale"
-          class="locale-select"
-          aria-label="Language"
-          @change="$emit('change-locale', $event.target.value)"
-        >
-          <option v-for="lang in languages" :key="lang.code" :value="lang.code">
-            {{ lang.name }}
-          </option>
-        </select>
-
-        <a href="/dashboard" class="dashboard-btn">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
-          </svg>
-          <span>{{ t('newspaper.dashboard_link', 'Dashboard') }}</span>
-        </a>
       </div>
 
       <h1 class="masthead-title">{{ mastheadTitle }}</h1>
 
       <div class="date-bar">
-        <span>{{ formattedCurrentDate }}</span>
-        <span v-if="mastheadSubtitle">&middot; {{ mastheadSubtitle }}</span>
-        <span v-if="lastUpdatedText">&middot; {{ t('newspaper.updated_at', 'Updated') }} {{ lastUpdatedText }}</span>
+        <span v-if="mastheadSubtitle">{{ mastheadSubtitle }}</span>
+        <span v-if="mastheadSubtitle && lastUpdatedText">&middot;</span>
+        <span v-if="lastUpdatedText">{{ t('newspaper.updated_at', 'Updated') }} {{ lastUpdatedText }}</span>
       </div>
     </header>
 
@@ -231,6 +229,7 @@
 </template>
 
 <script>
+import LocaleDropdown from '../components/LocaleDropdown.vue'
 import {
   sanitizeHttpUrl,
   renderMarkdown,
@@ -239,11 +238,15 @@ import {
   isHtmlArticle,
   imageAttachments,
   shouldShowSummary,
-  formatDateTime
+  formatDateTime,
+  normalizeThemeOptions,
+  buildThemeControlVars,
+  shouldShowDashboardLink
 } from '../utils/render.js'
 
 export default {
   name: 'ThemeClassic',
+  components: { LocaleDropdown },
   props: {
     mastheadTitle: String,
     mastheadSubtitle: String,
@@ -258,12 +261,29 @@ export default {
     languages: Array,
     currentLocale: String,
     activeTheme: String,
+    availableThemes: { type: Array, default: () => [] },
+    themeConfig: { type: Object, default: () => ({}) },
     loading: Boolean,
     error: String,
     browserLocaleTag: String,
     t: Function
   },
   emits: ['select-source', 'change-locale', 'switch-theme', 'retry'],
+  computed: {
+    themeOptions() {
+      return normalizeThemeOptions(this.availableThemes)
+    },
+    controlsStyle() {
+      return buildThemeControlVars(this.themeConfig, {
+        accent: '#111827',
+        controlsBg: '#ffffff',
+        controlsText: '#111827'
+      })
+    },
+    showDashboardLink() {
+      return shouldShowDashboardLink(this.themeConfig)
+    }
+  },
   methods: {
     isHtml: isHtmlArticle,
     attachments: imageAttachments,

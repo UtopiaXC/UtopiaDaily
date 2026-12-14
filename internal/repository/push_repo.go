@@ -1,12 +1,27 @@
 package repository
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
+
+type PushSourceRuleInput struct {
+	ScraperModuleID       string
+	MaxItemsOverride      int
+	LookbackHoursOverride int
+	SummaryOnly           bool
+	TagMatchMode          string
+	TagIDs                []uint
+}
+
+type PushScheduleInput struct {
+	TimeOfDay string
+	Frequency string
+}
 
 type PushRepository struct {
 	db *gorm.DB
@@ -16,73 +31,198 @@ func NewPushRepository(db *gorm.DB) *PushRepository {
 	return &PushRepository{db: db}
 }
 
+func (r *PushRepository) populateSourceTags(subs []model.UserPushSubscription) {
+	if len(subs) == 0 {
+		return
+	}
+	subIDs := make([]uint, 0, len(subs))
+	for _, s := range subs {
+		subIDs = append(subIDs, s.ID)
+	}
+	var allTags []model.UserPushSourceTag
+	if err := r.db.Where("subscription_id IN ?", subIDs).Find(&allTags).Error; err != nil || len(allTags) == 0 {
+		return
+	}
+	byKey := make(map[string][]model.UserPushSourceTag)
+	for _, t := range allTags {
+		key := sourceTagKey(t.SubscriptionID, t.ScraperModuleID)
+		byKey[key] = append(byKey[key], t)
+	}
+	for i := range subs {
+		for j := range subs[i].Sources {
+			key := sourceTagKey(subs[i].ID, subs[i].Sources[j].ScraperModuleID)
+			subs[i].Sources[j].Tags = byKey[key]
+		}
+	}
+}
+
+func sourceTagKey(subID uint, modID string) string {
+	return fmt.Sprintf("%d:%s", subID, modID)
+}
+
+func (r *PushRepository) CountByUser(userID uint) (int64, error) {
+	var cnt int64
+	err := r.db.Model(&model.UserPushSubscription{}).Where("user_id = ?", userID).Count(&cnt).Error
+	return cnt, err
+}
+
 func (r *PushRepository) ListByUser(userID uint) ([]model.UserPushSubscription, error) {
 	var subs []model.UserPushSubscription
-	err := r.db.Preload("Sources").Where("user_id = ?", userID).Order("id ASC").Find(&subs).Error
+	err := r.db.Preload("Schedules", func(tx *gorm.DB) *gorm.DB {
+		return tx.Order("time_of_day ASC, id ASC")
+	}).Preload("Sources").Where("user_id = ?", userID).Order("id ASC").Find(&subs).Error
+	if err == nil {
+		r.populateSourceTags(subs)
+	}
 	return subs, err
 }
 
 func (r *PushRepository) GetByID(id uint) (*model.UserPushSubscription, error) {
 	var sub model.UserPushSubscription
-	if err := r.db.Preload("Sources").Where("id = ?", id).First(&sub).Error; err != nil {
+	if err := r.db.Preload("Schedules", func(tx *gorm.DB) *gorm.DB {
+		return tx.Order("time_of_day ASC, id ASC")
+	}).Preload("Sources").Where("id = ?", id).First(&sub).Error; err != nil {
 		return nil, err
 	}
-	return &sub, nil
+	tmp := []model.UserPushSubscription{sub}
+	r.populateSourceTags(tmp)
+	return &tmp[0], nil
+}
+
+func (r *PushRepository) GetByIDAndUser(userID, subID uint) (*model.UserPushSubscription, error) {
+	var sub model.UserPushSubscription
+	if err := r.db.Preload("Schedules", func(tx *gorm.DB) *gorm.DB {
+		return tx.Order("time_of_day ASC, id ASC")
+	}).Preload("Sources").Where("id = ? AND user_id = ?", subID, userID).First(&sub).Error; err != nil {
+		return nil, err
+	}
+	tmp := []model.UserPushSubscription{sub}
+	r.populateSourceTags(tmp)
+	return &tmp[0], nil
 }
 
 func (r *PushRepository) GetByUserAndModule(userID uint, pushModuleID string) (*model.UserPushSubscription, error) {
 	var sub model.UserPushSubscription
-	if err := r.db.Preload("Sources").Where("user_id = ? AND push_module_id = ?", userID, pushModuleID).First(&sub).Error; err != nil {
+	if err := r.db.Preload("Schedules").Preload("Sources").Where("user_id = ? AND push_module_id = ?", userID, pushModuleID).Order("id ASC").First(&sub).Error; err != nil {
 		return nil, err
 	}
-	return &sub, nil
+	tmp := []model.UserPushSubscription{sub}
+	r.populateSourceTags(tmp)
+	return &tmp[0], nil
 }
 
-func (r *PushRepository) UpsertSubscription(sub *model.UserPushSubscription, sourceModuleIDs []string) error {
+func (r *PushRepository) CreateSubscription(sub *model.UserPushSubscription, schedules []PushScheduleInput, sources []PushSourceRuleInput) error {
+	now := time.Now().UTC()
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		sub.ID = 0
+		sub.CreatedAt = now
+		sub.UpdatedAt = now
+		if err := tx.Create(sub).Error; err != nil {
+			return err
+		}
+		if err := replacePushSchedules(tx, sub.ID, schedules); err != nil {
+			return err
+		}
+		return replacePushSourceRules(tx, sub.ID, sources)
+	})
+}
+
+func (r *PushRepository) UpdateSubscription(userID uint, sub *model.UserPushSubscription, schedules []PushScheduleInput, sources []PushSourceRuleInput) error {
 	now := time.Now().UTC()
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var existing model.UserPushSubscription
-		err := tx.Where("user_id = ? AND push_module_id = ?", sub.UserID, sub.PushModuleID).First(&existing).Error
-		if err != nil {
-			sub.CreatedAt = now
-			sub.UpdatedAt = now
-			if err := tx.Create(sub).Error; err != nil {
-				return err
-			}
-		} else {
-			sub.ID = existing.ID
-			sub.CreatedAt = existing.CreatedAt
-			sub.UpdatedAt = now
-			if err := tx.Model(&existing).Updates(map[string]any{
-				"enabled":        sub.Enabled,
-				"target":         sub.Target,
-				"cron_expr":      sub.CronExpr,
-				"digest_title":   sub.DigestTitle,
-				"max_items":      sub.MaxItems,
-				"lookback_hours": sub.LookbackHours,
-				"updated_at":     now,
-			}).Error; err != nil {
-				return err
-			}
-		}
-
-		if err := tx.Where("subscription_id = ?", sub.ID).Delete(&model.UserPushSource{}).Error; err != nil {
+		if err := tx.Where("id = ? AND user_id = ?", sub.ID, userID).First(&existing).Error; err != nil {
 			return err
 		}
-		for _, modID := range sourceModuleIDs {
-			if modID == "" {
+		sub.UserID = userID
+		sub.CreatedAt = existing.CreatedAt
+		sub.UpdatedAt = now
+		if err := tx.Model(&existing).Updates(map[string]any{
+			"name":           sub.Name,
+			"push_module_id": sub.PushModuleID,
+			"theme_id":       sub.ThemeID,
+			"enabled":        sub.Enabled,
+			"target":         sub.Target,
+			"cron_expr":      sub.CronExpr,
+			"digest_title":   sub.DigestTitle,
+			"max_items":      sub.MaxItems,
+			"lookback_hours": sub.LookbackHours,
+			"updated_at":     now,
+		}).Error; err != nil {
+			return err
+		}
+		if err := replacePushSchedules(tx, existing.ID, schedules); err != nil {
+			return err
+		}
+		return replacePushSourceRules(tx, existing.ID, sources)
+	})
+}
+
+func replacePushSchedules(tx *gorm.DB, subID uint, schedules []PushScheduleInput) error {
+	if err := tx.Where("subscription_id = ?", subID).Delete(&model.UserPushSchedule{}).Error; err != nil {
+		return err
+	}
+	for _, sc := range schedules {
+		if sc.TimeOfDay == "" {
+			continue
+		}
+		freq := sc.Frequency
+		if freq == "" {
+			freq = "daily"
+		}
+		rec := model.UserPushSchedule{
+			SubscriptionID: subID,
+			TimeOfDay:      sc.TimeOfDay,
+			Frequency:      freq,
+		}
+		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&rec).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func replacePushSourceRules(tx *gorm.DB, subID uint, sources []PushSourceRuleInput) error {
+	if err := tx.Where("subscription_id = ?", subID).Delete(&model.UserPushSourceTag{}).Error; err != nil {
+		return err
+	}
+	if err := tx.Where("subscription_id = ?", subID).Delete(&model.UserPushSource{}).Error; err != nil {
+		return err
+	}
+	for _, src := range sources {
+		if src.ScraperModuleID == "" {
+			continue
+		}
+		matchMode := src.TagMatchMode
+		if matchMode != "all" {
+			matchMode = "any"
+		}
+		rec := model.UserPushSource{
+			SubscriptionID:        subID,
+			ScraperModuleID:       src.ScraperModuleID,
+			MaxItemsOverride:      src.MaxItemsOverride,
+			LookbackHoursOverride: src.LookbackHoursOverride,
+			SummaryOnly:           src.SummaryOnly,
+			TagMatchMode:          matchMode,
+		}
+		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&rec).Error; err != nil {
+			return err
+		}
+		for _, tid := range src.TagIDs {
+			if tid == 0 {
 				continue
 			}
-			src := model.UserPushSource{
-				SubscriptionID:  sub.ID,
-				ScraperModuleID: modID,
+			tagRec := model.UserPushSourceTag{
+				SubscriptionID:  subID,
+				ScraperModuleID: src.ScraperModuleID,
+				TagID:           tid,
 			}
-			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&src).Error; err != nil {
+			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&tagRec).Error; err != nil {
 				return err
 			}
 		}
-		return nil
-	})
+	}
+	return nil
 }
 
 func (r *PushRepository) DeleteSubscription(userID, subID uint) error {
@@ -91,7 +231,12 @@ func (r *PushRepository) DeleteSubscription(userID, subID uint) error {
 
 func (r *PushRepository) ListEnabledSubscriptions() ([]model.UserPushSubscription, error) {
 	var subs []model.UserPushSubscription
-	err := r.db.Preload("Sources").Preload("User").Where("enabled = ?", true).Order("id ASC").Find(&subs).Error
+	err := r.db.Preload("Schedules", func(tx *gorm.DB) *gorm.DB {
+		return tx.Order("time_of_day ASC, id ASC")
+	}).Preload("Sources").Preload("User").Where("enabled = ?", true).Order("id ASC").Find(&subs).Error
+	if err == nil {
+		r.populateSourceTags(subs)
+	}
 	return subs, err
 }
 
@@ -116,5 +261,14 @@ func (r *PushRepository) ListDeliveryLogs(limit int) ([]model.PushDeliveryLog, e
 	}
 	var logs []model.PushDeliveryLog
 	err := r.db.Order("created_at DESC, id DESC").Limit(limit).Find(&logs).Error
+	return logs, err
+}
+
+func (r *PushRepository) ListDeliveryLogsByUser(userID uint, limit int) ([]model.PushDeliveryLog, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	var logs []model.PushDeliveryLog
+	err := r.db.Where("user_id = ?", userID).Order("created_at DESC, id DESC").Limit(limit).Find(&logs).Error
 	return logs, err
 }

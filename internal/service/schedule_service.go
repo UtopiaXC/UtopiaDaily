@@ -44,8 +44,6 @@ func (d *TaskDispatcher) ExecuteModuleTask(ctx context.Context, kind, moduleID, 
 	case module.KindScraper:
 		_, err := d.scraperSvc.RunTask(ctx, moduleID, taskKey)
 		return err
-	case module.KindPush:
-		return d.pushSvc.ExecuteModulePushTask(ctx, moduleID, taskKey)
 	default:
 		return common.NewAPIError(http.StatusBadRequest, common.ErrScheduleTaskNotFound)
 	}

@@ -71,6 +71,7 @@ import PushModules from './tabs/PushModules.vue';
 import Schedule from './tabs/Schedule.vue';
 import FrontendConfig from './tabs/FrontendConfig.vue';
 import UserPushConfig from './tabs/UserPushConfig.vue';
+import MCPConfig from './tabs/MCPConfig.vue';
 import {
     parseDashboardPath,
     buildDashboardPath,
@@ -89,7 +90,8 @@ const TAB_COMPONENTS = {
     push_modules: 'PushModules',
     schedule: 'Schedule',
     frontend_config: 'FrontendConfig',
-    user_push: 'UserPushConfig'
+    user_push: 'UserPushConfig',
+    mcp: 'MCPConfig'
 };
 
 export default {
@@ -106,7 +108,8 @@ export default {
         PushModules,
         Schedule,
         FrontendConfig,
-        UserPushConfig
+        UserPushConfig,
+        MCPConfig
     },
     props: {
         serverName: String,

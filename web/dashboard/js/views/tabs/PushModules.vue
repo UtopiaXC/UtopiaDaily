@@ -1,32 +1,81 @@
 <template>
-    <div class="flex flex-col gap-5 h-full overflow-y-auto">
-        <div class="flex flex-col md:flex-row gap-4 md:gap-5">
-            <div
-                class="ui-surface flex flex-col"
-                :class="selectedModule ? 'hidden md:flex md:w-72 lg:w-80 flex-shrink-0' : 'w-full flex-1 md:w-72 lg:w-80 md:flex-none'"
-            >
-                <div class="ui-surface-header px-4 py-3 flex justify-between items-center">
-                    <h3 class="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('push.modules') }}</h3>
+    <div class="ui-surface flex flex-col h-full">
+        <div class="ui-surface-header pb-0">
+            <div class="flex flex-wrap justify-between items-center gap-3 pb-3">
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('push.modules') }}</h3>
+                <div class="flex items-center gap-2">
                     <button
-                        v-if="canEdit"
+                        v-if="canViewStore"
+                        @click="storeOpen = true"
+                        class="ui-btn-secondary text-xs py-1.5 px-3 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                    >
+                        <span class="material-icons text-[15px]">storefront</span>
+                        <span>{{ t('store.button') }}</span>
+                    </button>
+                    <button
+                        v-if="canEdit && activeView === 'channels'"
                         @click="reloadModules"
                         :disabled="reloading"
-                        class="ui-btn-secondary py-1 px-2.5 text-xs"
+                        class="ui-btn-secondary text-xs py-1.5 px-3"
                     >
                         <span class="material-icons text-[15px]" :class="{ 'animate-spin': reloading }">refresh</span>
                         <span>{{ t('scraper.reload_modules') }}</span>
                     </button>
                     <button
-                        v-else
-                        @click="fetchModules"
-                        class="p-1.5 text-slate-500 hover:text-blue-600 dark:text-slate-400 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
-                        :title="t('common.refresh')"
+                        v-else-if="activeView === 'logs'"
+                        @click="fetchLogs"
+                        class="ui-btn-secondary text-xs py-1.5 px-3"
                     >
-                        <span class="material-icons text-[16px]" :class="{ 'animate-spin': loadingList }">refresh</span>
+                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': loadingLogs }">refresh</span>
+                        <span>{{ t('common.refresh') }}</span>
                     </button>
                 </div>
+            </div>
 
-                <div class="flex-1 overflow-y-auto p-2 space-y-1.5">
+            <div class="flex gap-6 overflow-x-auto">
+                <button
+                    @click="activeView = 'channels'"
+                    :class="[
+                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
+                        activeView === 'channels'
+                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    ]"
+                >
+                    {{ t('push.tab.channels') }}
+                </button>
+                <button
+                    @click="switchToThemes"
+                    :class="[
+                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
+                        activeView === 'themes'
+                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    ]"
+                >
+                    {{ t('push.tab.themes') }}
+                </button>
+                <button
+                    @click="activeView = 'logs'"
+                    :class="[
+                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
+                        activeView === 'logs'
+                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    ]"
+                >
+                    {{ t('push.tab.logs') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Channels Master-Detail View -->
+        <div v-if="activeView === 'channels'" class="flex-1 overflow-hidden flex flex-col md:flex-row">
+            <div
+                class="border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col"
+                :class="selectedModule ? 'hidden md:flex md:w-72 lg:w-80 flex-shrink-0' : 'w-full flex-1 md:w-72 lg:w-80 md:flex-none'"
+            >
+                <div class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
                     <div v-if="loadingList" class="p-6 text-center text-slate-400 text-xs">
                         {{ t('common.loading') }}
                     </div>
@@ -57,6 +106,12 @@
                                 {{ t('scraper.source.' + mod.source, mod.source) }}
                             </span>
                             <span
+                                v-if="mod.runtime && mod.runtime !== 'builtin'"
+                                class="text-[10px] px-1.5 py-0.5 rounded border font-mono font-medium bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                            >
+                                {{ t('scraper.runtime.' + mod.runtime, mod.runtime) }}
+                            </span>
+                            <span
                                 class="text-[10px] px-1.5 py-0.5 rounded border font-medium"
                                 :class="mod.is_enable
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
@@ -79,10 +134,10 @@
             </div>
 
             <div
-                class="ui-surface flex flex-col overflow-hidden"
-                :class="selectedModule ? 'w-full flex-1' : 'hidden md:flex md:flex-1'"
+                class="flex-1 flex flex-col overflow-hidden"
+                :class="selectedModule ? 'w-full' : 'hidden md:flex'"
             >
-                <div v-if="selectedModule" class="flex flex-col">
+                <div v-if="selectedModule" class="flex flex-col h-full overflow-y-auto">
                     <div class="p-4 md:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40">
                         <div class="flex items-start gap-3 mb-3">
                             <button
@@ -118,6 +173,10 @@
                                 <span class="material-icons text-[14px]">extension</span>
                                 <span>{{ t('scraper.source.' + selectedModule.source, selectedModule.source) }}</span>
                             </span>
+                            <span v-if="selectedModule.runtime" class="flex items-center gap-1">
+                                <span class="material-icons text-[14px]">terminal</span>
+                                <span class="font-mono">{{ t('scraper.runtime.' + selectedModule.runtime, selectedModule.runtime) }}</span>
+                            </span>
                         </div>
 
                         <div v-if="canEdit" class="flex flex-wrap gap-2.5 justify-end">
@@ -152,180 +211,135 @@
                         </div>
                     </div>
 
-                    <div class="p-4 md:p-5 space-y-5">
+                    <div class="p-4 md:p-5">
                         <div v-if="loadingDetail" class="flex justify-center py-8">
                             <span class="material-icons animate-spin text-2xl text-blue-600">sync</span>
                         </div>
 
-                        <template v-else-if="moduleDetail">
-                            <div class="ui-card">
-                                <div class="ui-card-header">
-                                    <div class="flex items-center gap-2">
-                                        <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">tune</span>
-                                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                                            {{ t('scraper.config.settings') }}
-                                        </span>
-                                    </div>
-                                    <div v-if="canEdit" class="flex items-center gap-2">
-                                        <button
-                                            @click="testModule"
-                                            :disabled="testing"
-                                            class="ui-btn-secondary text-xs py-1.5 px-3"
-                                        >
-                                            <span class="material-icons text-[15px]" :class="{ 'animate-spin': testing }">
-                                                {{ testing ? 'sync' : 'wifi_tethering' }}
-                                            </span>
-                                            <span>{{ testing ? t('common.testing') : t('scraper.config.test') }}</span>
-                                        </button>
-                                        <button
-                                            @click="saveConfig"
-                                            :disabled="saving"
-                                            class="ui-btn-primary text-xs py-1.5 px-3"
-                                        >
-                                            <span class="material-icons text-[15px]" :class="{ 'animate-spin': saving }">
-                                                {{ saving ? 'sync' : 'save' }}
-                                            </span>
-                                            <span>{{ saving ? t('common.saving') : t('common.save') }}</span>
-                                        </button>
-                                    </div>
+                        <div v-else-if="moduleDetail" class="ui-card">
+                            <div class="ui-card-header">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">tune</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                        {{ t('scraper.config.settings') }}
+                                    </span>
                                 </div>
-
-                                <div class="p-4">
-                                    <div v-if="!moduleDetail.config || moduleDetail.config.length === 0" class="text-xs text-slate-400 py-4 text-center">
-                                        {{ t('push.no_config') }}
-                                    </div>
-
-                                    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div v-for="field in sortedConfigFields" :key="field.key" class="flex flex-col gap-1.5">
-                                            <div class="flex items-center gap-1.5">
-                                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                                    {{ t(field.description, field.key) }}
-                                                </label>
-                                                <div v-if="hasTranslation(field.hint)" class="relative group flex items-center">
-                                                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                                                        {{ t(field.hint) }}
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div v-if="field.type === 'array'" class="space-y-2">
-                                                <div class="flex flex-wrap gap-1.5">
-                                                    <span
-                                                        v-for="(item, idx) in (formValues[field.key] || [])"
-                                                        :key="idx"
-                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900"
-                                                    >
-                                                        <span>{{ item }}</span>
-                                                        <button
-                                                            v-if="canEdit && !isFieldDisabled(field)"
-                                                            type="button"
-                                                            @click="removeArrayItem(field.key, idx)"
-                                                            class="hover:text-rose-500 flex items-center"
-                                                        >
-                                                            <span class="material-icons text-[14px]">close</span>
-                                                        </button>
-                                                    </span>
-                                                </div>
-                                                <div v-if="canEdit && !isFieldDisabled(field)" class="flex gap-2">
-                                                    <input
-                                                        v-model="arrayDrafts[field.key]"
-                                                        @keyup.enter.prevent="addArrayItem(field.key)"
-                                                        type="text"
-                                                        :placeholder="t('scraper.array_placeholder')"
-                                                        class="ui-input flex-1 py-1.5"
-                                                    >
-                                                    <button
-                                                        type="button"
-                                                        @click="addArrayItem(field.key)"
-                                                        class="ui-btn-secondary py-1.5 px-3 text-xs"
-                                                    >
-                                                        <span class="material-icons text-[15px]">add</span>
-                                                        <span>{{ t('common.add') }}</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <CustomSelect
-                                                v-else-if="field.type === 'select'"
-                                                v-model="formValues[field.key]"
-                                                :options="field.options || []"
-                                                :disabled="!canEdit || isFieldDisabled(field)"
-                                            />
-
-                                            <CustomSelect
-                                                v-else-if="field.type === 'bool' || field.type === 'boolean'"
-                                                v-model="formValues[field.key]"
-                                                :options="[
-                                                    { label: t('common.true'), value: true },
-                                                    { label: t('common.false'), value: false }
-                                                ]"
-                                                :disabled="!canEdit || isFieldDisabled(field)"
-                                            />
-
-                                            <input
-                                                v-else-if="field.type === 'int'"
-                                                v-model="formValues[field.key]"
-                                                type="number"
-                                                :disabled="!canEdit || isFieldDisabled(field)"
-                                                class="ui-input"
-                                            >
-
-                                            <input
-                                                v-else
-                                                v-model="formValues[field.key]"
-                                                :type="field.secret || field.type === 'password' ? 'password' : 'text'"
-                                                :disabled="!canEdit || isFieldDisabled(field)"
-                                                class="ui-input"
-                                            >
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="ui-card">
-                                <div class="ui-card-header">
-                                    <div class="flex items-center gap-2">
-                                        <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">playlist_play</span>
-                                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                                            {{ t('scraper.config.tasks') }}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="divide-y divide-slate-200 dark:divide-slate-800">
-                                    <div
-                                        v-for="task in (moduleDetail.tasks || [])"
-                                        :key="task.task_key"
-                                        class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                                <div v-if="canEdit" class="flex items-center gap-2">
+                                    <button
+                                        @click="openTestModal"
+                                        :disabled="testing"
+                                        class="ui-btn-secondary text-xs py-1.5 px-3"
                                     >
-                                        <div>
-                                            <div class="flex items-center gap-2 flex-wrap">
-                                                <span class="font-medium text-sm text-slate-900 dark:text-white">
-                                                    {{ t(task.name, task.task_key) }}
-                                                </span>
-                                                <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                                    {{ task.cron_expr }}
+                                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': testing }">
+                                            {{ testing ? 'sync' : 'wifi_tethering' }}
+                                        </span>
+                                        <span>{{ testing ? t('common.testing') : t('scraper.config.test') }}</span>
+                                    </button>
+                                    <button
+                                        @click="saveConfig"
+                                        :disabled="saving"
+                                        class="ui-btn-primary text-xs py-1.5 px-3"
+                                    >
+                                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': saving }">
+                                            {{ saving ? 'sync' : 'save' }}
+                                        </span>
+                                        <span>{{ saving ? t('common.saving') : t('common.save') }}</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="p-4">
+                                <div v-if="!moduleDetail.config || moduleDetail.config.length === 0" class="text-xs text-slate-400 py-4 text-center">
+                                    {{ t('push.no_config') }}
+                                </div>
+
+                                <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div v-for="field in sortedConfigFields" :key="field.key" class="flex flex-col gap-1.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                                {{ t(field.description, field.key) }}
+                                            </label>
+                                            <div v-if="hasTranslation(field.hint)" class="relative group flex items-center">
+                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
+                                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                                    {{ t(field.hint) }}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div v-if="field.type === 'array'" class="space-y-2">
+                                            <div class="flex flex-wrap gap-1.5">
+                                                <span
+                                                    v-for="(item, idx) in (formValues[field.key] || [])"
+                                                    :key="idx"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900"
+                                                >
+                                                    <span>{{ item }}</span>
+                                                    <button
+                                                        v-if="canEdit && !isFieldDisabled(field)"
+                                                        type="button"
+                                                        @click="removeArrayItem(field.key, idx)"
+                                                        class="hover:text-rose-500 flex items-center"
+                                                    >
+                                                        <span class="material-icons text-[14px]">close</span>
+                                                    </button>
                                                 </span>
                                             </div>
-                                            <p v-if="hasTranslation(task.description)" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                                {{ t(task.description) }}
-                                            </p>
+                                            <div v-if="canEdit && !isFieldDisabled(field)" class="flex gap-2">
+                                                <input
+                                                    v-model="arrayDrafts[field.key]"
+                                                    @keyup.enter.prevent="addArrayItem(field.key)"
+                                                    type="text"
+                                                    :placeholder="t('scraper.array_placeholder')"
+                                                    class="ui-input flex-1 py-1.5"
+                                                >
+                                                <button
+                                                    type="button"
+                                                    @click="addArrayItem(field.key)"
+                                                    class="ui-btn-secondary py-1.5 px-3 text-xs"
+                                                >
+                                                    <span class="material-icons text-[15px]">add</span>
+                                                    <span>{{ t('common.add') }}</span>
+                                                </button>
+                                            </div>
                                         </div>
-                                        <button
-                                            v-if="canEdit"
-                                            @click="runTask(task.task_key)"
-                                            :disabled="runningTask === task.task_key"
-                                            class="ui-btn-secondary text-xs py-1.5 px-3 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60 flex-shrink-0"
+
+                                        <CustomSelect
+                                            v-else-if="field.type === 'select'"
+                                            v-model="formValues[field.key]"
+                                            :options="field.options || []"
+                                            :disabled="!canEdit || isFieldDisabled(field)"
+                                        />
+
+                                        <CustomSelect
+                                            v-else-if="field.type === 'bool' || field.type === 'boolean'"
+                                            v-model="formValues[field.key]"
+                                            :options="[
+                                                { label: t('common.true'), value: true },
+                                                { label: t('common.false'), value: false }
+                                            ]"
+                                            :disabled="!canEdit || isFieldDisabled(field)"
+                                        />
+
+                                        <input
+                                            v-else-if="field.type === 'int'"
+                                            v-model="formValues[field.key]"
+                                            type="number"
+                                            :disabled="!canEdit || isFieldDisabled(field)"
+                                            class="ui-input"
                                         >
-                                            <span class="material-icons text-[15px]" :class="{ 'animate-spin': runningTask === task.task_key }">
-                                                {{ runningTask === task.task_key ? 'sync' : 'send' }}
-                                            </span>
-                                            <span>{{ runningTask === task.task_key ? t('common.running') : t('scraper.run_task') }}</span>
-                                        </button>
+
+                                        <input
+                                            v-else
+                                            v-model="formValues[field.key]"
+                                            :type="field.secret || field.type === 'password' ? 'password' : 'text'"
+                                            :disabled="!canEdit || isFieldDisabled(field)"
+                                            class="ui-input"
+                                        >
                                     </div>
                                 </div>
                             </div>
-                        </template>
+                        </div>
                     </div>
                 </div>
 
@@ -336,70 +350,229 @@
             </div>
         </div>
 
-        <div class="ui-surface">
-            <div class="ui-surface-header flex justify-between items-center">
-                <div class="flex items-center gap-2">
-                    <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">history</span>
-                    <h3 class="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('push.logs') }}</h3>
+        <!-- Push Themes View -->
+        <div v-else-if="activeView === 'themes'" class="flex-1 overflow-hidden flex flex-col md:flex-row">
+            <div class="w-full md:w-72 lg:w-80 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col flex-shrink-0">
+                <div class="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ t('push.tab.themes') }}</span>
+                    <button
+                        v-if="canEdit"
+                        @click="reloadPushThemes"
+                        :disabled="reloadingThemes"
+                        class="ui-btn-secondary py-1 px-2 text-xs"
+                    >
+                        <span class="material-icons text-[14px]" :class="{ 'animate-spin': reloadingThemes }">refresh</span>
+                        <span>{{ t('theme.reload') }}</span>
+                    </button>
                 </div>
-                <button
-                    @click="fetchLogs"
-                    class="ui-btn-secondary py-1 px-2.5 text-xs"
-                    :title="t('common.refresh')"
-                >
-                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': loadingLogs }">refresh</span>
-                    <span>{{ t('common.refresh') }}</span>
-                </button>
+                <div class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+                    <div
+                        v-for="th in pushThemes"
+                        :key="th.theme_id"
+                        @click="selectPushTheme(th)"
+                        class="p-3 rounded-md cursor-pointer transition-colors border space-y-1.5"
+                        :class="selectedPushTheme && selectedPushTheme.theme_id === th.theme_id
+                            ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-transparent'"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-medium text-sm text-slate-900 dark:text-white truncate">{{ t(th.name, th.theme_id) }}</span>
+                            <span class="text-[11px] font-mono text-slate-400">{{ th.version }}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span
+                                class="text-[10px] px-1.5 py-0.5 rounded border font-medium uppercase"
+                                :class="th.source === 'external'
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900'
+                                    : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900'"
+                            >
+                                {{ t('theme.source.' + th.source, th.source) }}
+                            </span>
+                            <span v-if="th.is_default" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white font-medium">
+                                {{ t('theme.default_badge') }}
+                            </span>
+                            <span
+                                class="text-[10px] px-1.5 py-0.5 rounded border font-medium"
+                                :class="th.enabled
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
+                                    : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
+                            >
+                                {{ th.enabled ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-                    <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <tr>
-                            <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.time') }}</th>
-                            <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.module') }}</th>
-                            <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.recipient') }}</th>
-                            <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.items') }}</th>
-                            <th class="px-4 py-2.5 text-left font-semibold">{{ t('common.status') }}</th>
-                            <th class="px-4 py-2.5 text-right font-semibold">{{ t('events.details') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
-                        <tr v-if="logs.length === 0">
-                            <td colspan="6" class="px-4 py-6 text-center text-slate-400 text-xs">
-                                {{ t('push.logs_empty') }}
-                            </td>
-                        </tr>
-                        <tr v-for="log in logs" :key="log.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                            <td class="px-4 py-2.5 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ formatDate(log.created_at) }}</td>
-                            <td class="px-4 py-2.5 text-slate-800 dark:text-slate-200 font-mono text-xs">{{ log.push_module_id }}</td>
-                            <td class="px-4 py-2.5 text-slate-700 dark:text-slate-300 text-xs">{{ log.recipient }}</td>
-                            <td class="px-4 py-2.5 text-slate-600 dark:text-slate-400 text-xs font-mono">{{ log.item_count }}</td>
-                            <td class="px-4 py-2.5">
-                                <span
-                                    class="px-2 py-0.5 text-[11px] font-medium rounded border"
-                                    :class="log.status === 'success'
-                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
-                                        : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'"
-                                >
-                                    {{ t('push.status.' + log.status, log.status) }}
-                                </span>
-                            </td>
-                            <td class="px-4 py-2.5 text-right">
-                                <button
-                                    v-if="log.details"
-                                    @click="openLogDetail(log)"
-                                    class="text-blue-600 dark:text-blue-400 hover:underline text-xs font-medium"
-                                >
-                                    {{ t('events.details') }}
+            <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                <template v-if="selectedPushTheme">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-semibold text-slate-900 dark:text-white">{{ t(selectedPushTheme.name, selectedPushTheme.theme_id) }}</h2>
+                            <p v-if="hasTranslation(selectedPushTheme.description)" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                {{ t(selectedPushTheme.description) }}
+                            </p>
+                        </div>
+                        <div v-if="canEdit" class="flex flex-wrap items-center gap-2">
+                            <button
+                                v-if="!selectedPushTheme.is_default"
+                                @click="togglePushThemeEnabled(selectedPushTheme)"
+                                class="ui-btn-secondary text-xs py-1.5 px-3"
+                            >
+                                {{ selectedPushTheme.enabled ? t('common.disable') : t('common.enable') }}
+                            </button>
+                            <button
+                                v-if="!selectedPushTheme.is_default"
+                                @click="setDefaultPushTheme(selectedPushTheme.theme_id)"
+                                class="ui-btn-secondary text-xs py-1.5 px-3 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                            >
+                                {{ t('theme.set_default') }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div v-if="pushThemeDetail && pushThemeDetail.config && pushThemeDetail.config.length > 0" class="ui-card">
+                        <div class="ui-card-header">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">{{ t('theme.configure') }}</span>
+                            <div v-if="canEdit" class="flex items-center gap-2">
+                                <button @click="previewActivePushTheme" class="ui-btn-secondary text-xs py-1 px-2.5">
+                                    {{ t('theme.preview') }}
                                 </button>
-                                <span v-else class="text-xs text-slate-400">-</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                                <button @click="savePushThemeConfig" :disabled="savingThemeCfg" class="ui-btn-primary text-xs py-1 px-2.5">
+                                    {{ savingThemeCfg ? t('common.saving') : t('common.save') }}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div v-for="field in pushThemeDetail.config" :key="field.key" class="flex flex-col gap-1.5">
+                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t(field.description, field.key) }}</label>
+                                <CustomSelect
+                                    v-if="field.type === 'bool' || field.type === 'boolean'"
+                                    v-model="pushThemeForm[field.key]"
+                                    :options="[{ label: t('common.true'), value: true }, { label: t('common.false'), value: false }]"
+                                    :disabled="!canEdit"
+                                />
+                                <input v-else v-model="pushThemeForm[field.key]" type="text" :disabled="!canEdit" class="ui-input">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ui-card overflow-hidden">
+                        <div class="ui-card-header">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">{{ t('theme.preview') }}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button
+                                    v-for="fmt in ['html', 'markdown', 'text']"
+                                    :key="fmt"
+                                    type="button"
+                                    @click="previewFormat = fmt"
+                                    class="px-2 py-0.5 rounded text-[11px] font-mono border uppercase"
+                                    :class="previewFormat === fmt
+                                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600'
+                                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                                >
+                                    {{ fmt }}
+                                </button>
+                            </div>
+                        </div>
+                        <div v-if="previewFormat === 'html'" class="bg-slate-100 dark:bg-slate-950 p-3">
+                            <iframe
+                                class="w-full h-[460px] rounded border border-slate-200 dark:border-slate-800 bg-white"
+                                sandbox=""
+                                :srcdoc="previewResult.html || ''"
+                            ></iframe>
+                        </div>
+                        <pre v-else class="p-4 text-xs font-mono text-slate-700 dark:text-slate-200 whitespace-pre-wrap overflow-x-auto max-h-[460px]">{{ previewFormat === 'markdown' ? previewResult.markdown : previewResult.text }}</pre>
+                    </div>
+                </template>
+                <div v-else class="h-full flex items-center justify-center text-xs text-slate-400">
+                    {{ t('common.no_data') }}
+                </div>
             </div>
         </div>
+
+        <!-- Delivery Logs View -->
+        <div v-else-if="activeView === 'logs'" class="flex-1 overflow-y-auto p-5">
+            <div class="ui-card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                        <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <tr>
+                                <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.time') }}</th>
+                                <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.module') }}</th>
+                                <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.recipient') }}</th>
+                                <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.items') }}</th>
+                                <th class="px-4 py-2.5 text-left font-semibold">{{ t('common.status') }}</th>
+                                <th class="px-4 py-2.5 text-right font-semibold">{{ t('events.details') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                            <tr v-if="logs.length === 0">
+                                <td colspan="6" class="px-4 py-6 text-center text-slate-400 text-xs">
+                                    {{ t('push.logs_empty') }}
+                                </td>
+                            </tr>
+                            <tr v-for="log in logs" :key="log.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <td class="px-4 py-2.5 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ formatDate(log.created_at) }}</td>
+                                <td class="px-4 py-2.5 text-slate-800 dark:text-slate-200 font-mono text-xs">{{ log.push_module_id }}</td>
+                                <td class="px-4 py-2.5 text-slate-700 dark:text-slate-300 text-xs">{{ log.recipient }}</td>
+                                <td class="px-4 py-2.5 text-slate-600 dark:text-slate-400 text-xs font-mono">{{ log.item_count }}</td>
+                                <td class="px-4 py-2.5">
+                                    <span
+                                        class="px-2 py-0.5 text-[11px] font-medium rounded border"
+                                        :class="log.status === 'success'
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
+                                            : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'"
+                                    >
+                                        {{ t('push.status.' + log.status, log.status) }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2.5 text-right">
+                                    <button
+                                        v-if="log.details"
+                                        @click="openLogDetail(log)"
+                                        class="text-blue-600 dark:text-blue-400 hover:underline text-xs font-medium"
+                                    >
+                                        {{ t('events.details') }}
+                                    </button>
+                                    <span v-else class="text-xs text-slate-400">-</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Channel Test Modal -->
+        <transition name="modal">
+            <div v-if="testModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+                <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-md p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('push.test_modal_title') }}</h3>
+                        <button @click="testModal.show = false" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
+                            <span class="material-icons text-[18px]">close</span>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('push.test_modal_hint') }}</p>
+                    <input
+                        v-model="testModal.recipient"
+                        type="text"
+                        :placeholder="t('push.test_target_placeholder')"
+                        class="ui-input text-xs"
+                    >
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button @click="testModal.show = false" class="ui-btn-secondary text-xs">{{ t('common.cancel') }}</button>
+                        <button @click="testModule" :disabled="testing" class="ui-btn-primary text-xs">
+                            <span class="material-icons text-[15px]" :class="{ 'animate-spin': testing }">
+                                {{ testing ? 'sync' : 'wifi_tethering' }}
+                            </span>
+                            <span>{{ testing ? t('common.testing') : t('scraper.config.test') }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </transition>
 
         <ConfirmModal
             :show="externalConfirm.show"
@@ -417,6 +590,15 @@
             :t="t"
             @close="detailModal.show = false"
         />
+
+        <StoreModal
+            :show="storeOpen"
+            :kinds="['push', 'push_theme']"
+            :current-user="currentUser"
+            :t="t"
+            @close="storeOpen = false"
+            @changed="onStoreChanged"
+        />
     </div>
 </template>
 
@@ -425,6 +607,7 @@ import http, { formatAPIError } from '../../utils/http.js';
 import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
+import StoreModal from '../../components/StoreModal.vue';
 
 const OVERRIDABLE_SMTP_KEYS = new Set([
     'smtp_host',
@@ -437,12 +620,13 @@ const OVERRIDABLE_SMTP_KEYS = new Set([
 ]);
 
 export default {
-    components: { CustomSelect, ConfirmModal, InfoModal },
+    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal },
     props: ['t', 'currentUser', 'subtab'],
     emits: ['update:subtab'],
     inject: ['showToast'],
     data() {
         return {
+            activeView: 'channels',
             modules: [],
             selectedModule: null,
             moduleDetail: null,
@@ -456,10 +640,19 @@ export default {
             enabling: false,
             saving: false,
             testing: false,
-            runningTask: '',
+            testModal: { show: false, recipient: '' },
             externalConfirm: { show: false },
             detailModal: { show: false, title: '', message: '' },
-            logs: []
+            logs: [],
+            pushThemes: [],
+            selectedPushTheme: null,
+            pushThemeDetail: null,
+            pushThemeForm: {},
+            reloadingThemes: false,
+            savingThemeCfg: false,
+            previewFormat: 'html',
+            previewResult: { html: '', markdown: '', text: '' },
+            storeOpen: false
         };
     },
     watch: {
@@ -485,6 +678,10 @@ export default {
             const perms = this.currentUser?.permissions || [];
             return this.currentUser?.role_name === 'admin' || perms.includes('push_module.edit');
         },
+        canViewStore() {
+            const perms = this.currentUser?.permissions || [];
+            return this.currentUser?.role_name === 'admin' || perms.includes('store.view');
+        },
         sortedConfigFields() {
             const cfg = this.moduleDetail?.config || [];
             return cfg.slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
@@ -505,6 +702,10 @@ export default {
                 return !this.formValues.override_smtp;
             }
             return false;
+        },
+        async onStoreChanged() {
+            await this.fetchModules();
+            await this.fetchPushThemes();
         },
         async fetchModules() {
             this.loadingList = true;
@@ -678,14 +879,25 @@ export default {
                 this.saving = false;
             }
         },
+        openTestModal() {
+            this.testModal = {
+                show: true,
+                recipient: this.currentUser?.email || ''
+            };
+        },
         async testModule() {
             if (!this.selectedModule) return;
             this.testing = true;
             try {
+                const payload = this.buildConfigPayload();
+                if (this.testModal.recipient && this.testModal.recipient.trim()) {
+                    payload.test_recipient = this.testModal.recipient.trim();
+                }
                 const res = await http.post(
                     `/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/test`,
-                    this.buildConfigPayload()
+                    payload
                 );
+                this.testModal.show = false;
                 const result = res.data || {};
                 const baseMsg = this.t(result.message_key, result.success ? this.t('module.test.passed') : this.t('module.test.failed'));
                 const msg = result.detail ? `${baseMsg}: ${result.detail}` : baseMsg;
@@ -694,22 +906,6 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.testing = false;
-            }
-        },
-        async runTask(taskKey) {
-            if (!this.selectedModule) return;
-            this.runningTask = taskKey;
-            try {
-                await http.post(
-                    `/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/tasks/${encodeURIComponent(taskKey)}/run`
-                );
-                this.showToast(this.t('scraper.task_started'), 'success');
-                await this.fetchLogs();
-            } catch (err) {
-                this.showToast(formatAPIError(err, this.t), 'error');
-                await this.fetchLogs();
-            } finally {
-                this.runningTask = '';
             }
         },
         async fetchLogs() {
@@ -721,6 +917,100 @@ export default {
                 // ignore transient fetch failure
             } finally {
                 this.loadingLogs = false;
+            }
+        },
+        async switchToThemes() {
+            this.activeView = 'themes';
+            await this.fetchPushThemes();
+        },
+        async fetchPushThemes() {
+            try {
+                const res = await http.get('/api/dashboard/push/themes');
+                this.pushThemes = res.data || [];
+                if (this.pushThemes.length > 0) {
+                    const current = this.selectedPushTheme
+                        ? this.pushThemes.find(th => th.theme_id === this.selectedPushTheme.theme_id)
+                        : null;
+                    await this.selectPushTheme(current || this.pushThemes[0]);
+                }
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async reloadPushThemes() {
+            this.reloadingThemes = true;
+            try {
+                await http.post('/api/dashboard/push/themes/reload');
+                await this.fetchPushThemes();
+                this.showToast(this.t('common.saved_success'), 'success');
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.reloadingThemes = false;
+            }
+        },
+        async selectPushTheme(th) {
+            this.selectedPushTheme = th;
+            try {
+                const res = await http.get(`/api/dashboard/push/themes/${encodeURIComponent(th.theme_id)}`);
+                this.pushThemeDetail = res.data;
+                const form = {};
+                (res.data?.config || []).forEach(f => {
+                    form[f.key] = (f.type === 'bool' || f.type === 'boolean')
+                        ? Boolean(f.value === true || f.value === 'true')
+                        : (f.value ?? '');
+                });
+                this.pushThemeForm = form;
+                await this.previewActivePushTheme();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async previewActivePushTheme() {
+            if (!this.selectedPushTheme) return;
+            try {
+                const res = await http.post(
+                    `/api/dashboard/push/themes/${encodeURIComponent(this.selectedPushTheme.theme_id)}/preview`,
+                    this.pushThemeForm
+                );
+                this.previewResult = res.data || {};
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async savePushThemeConfig() {
+            if (!this.selectedPushTheme) return;
+            this.savingThemeCfg = true;
+            try {
+                await http.put(
+                    `/api/dashboard/push/themes/${encodeURIComponent(this.selectedPushTheme.theme_id)}/config`,
+                    this.pushThemeForm
+                );
+                this.showToast(this.t('common.saved_success'), 'success');
+                await this.previewActivePushTheme();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.savingThemeCfg = false;
+            }
+        },
+        async togglePushThemeEnabled(th) {
+            const action = th.enabled ? 'disable' : 'enable';
+            try {
+                await http.post(`/api/dashboard/push/themes/${encodeURIComponent(th.theme_id)}/${action}`);
+                this.showToast(this.t('common.saved_success'), 'success');
+                await this.fetchPushThemes();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async setDefaultPushTheme(themeId) {
+            try {
+                await http.post(`/api/dashboard/push/themes/${encodeURIComponent(themeId)}/default`);
+                this.showToast(this.t('common.saved_success'), 'success');
+                await this.fetchPushThemes();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
             }
         },
         openLogDetail(log) {

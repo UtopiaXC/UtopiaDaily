@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.Subject}}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f1ea;font-family:Georgia,'Times New Roman',serif;color:#1c1917;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:28px 14px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#fffdf8;border:1px solid #d6d0c4;">
+        <tr>
+          <td style="padding:24px 28px 18px;border-bottom:3px double #1c1917;text-align:center;">
+            <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#78716c;margin-bottom:6px;font-family:Arial,sans-serif;">{{.SiteName}} · {{.GeneratedDate}}</div>
+            <h1 style="margin:0;font-size:24px;font-weight:700;color:#1c1917;">{{.DigestTitle}}</h1>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:18px 28px 28px;">
+            {{if eq (len .Articles) 0}}
+              <p style="font-size:14px;color:#78716c;text-align:center;padding:24px 0;">No articles available in this period.</p>
+            {{else}}
+              {{range $idx, $art := .Articles}}
+                <div style="padding:14px 0;border-bottom:1px solid #e7e2d8;">
+                  <div style="font-size:16px;font-weight:700;line-height:1.4;margin-bottom:5px;">
+                    {{if $art.ExternalURL}}
+                      <a href="{{$art.ExternalURL}}" target="_blank" rel="noopener noreferrer" style="color:{{index $.Config "accent_color"}};text-decoration:none;">{{stripMarkdown $art.Title}}</a>
+                    {{else}}
+                      <span>{{stripMarkdown $art.Title}}</span>
+                    {{end}}
+                  </div>
+                  <div style="font-size:11px;color:#78716c;font-family:Arial,sans-serif;margin-bottom:6px;">
+                    {{$art.SourceName}}{{if $art.Author}} · {{$art.Author}}{{end}}{{if $art.PublishedAt}} · {{$art.PublishedAt}}{{end}}
+                  </div>
+                  {{if gt (len $art.Tags) 0}}
+                    <div style="margin-bottom:6px;font-family:Arial,sans-serif;">
+                      {{range $t := $art.Tags}}<span style="display:inline-block;padding:1px 6px;margin-right:4px;font-size:10px;background:#eceae4;color:#44403c;border-radius:3px;">#{{$t}}</span>{{end}}
+                    </div>
+                  {{end}}
+                  {{if $art.SummaryOnly}}
+                    {{if $art.Summary}}<div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Summary) 220}}</div>{{end}}
+                  {{else}}
+                    {{if and (index $.Config "show_summary") $art.Summary}}
+                      <div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Summary) 260}}</div>
+                    {{else if $art.Content}}
+                      <div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Content) 500}}</div>
+                    {{end}}
+                  {{end}}
+                </div>
+              {{end}}
+            {{end}}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:14px 28px;background:#f8f5ee;border-top:1px solid #e7e2d8;text-align:center;font-size:11px;color:#78716c;font-family:Arial,sans-serif;">
+            {{.SiteName}} · {{index .Config "footer_note"}}
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

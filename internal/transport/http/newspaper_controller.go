@@ -49,7 +49,10 @@ func (ctl *NewspaperController) ListModuleConfigs(c *gin.Context) {
 		common.RespondFromError(c, err)
 		return
 	}
-	common.RespondSuccess(c, items)
+	common.RespondSuccess(c, gin.H{
+		"modules":               items,
+		"source_classification": ctl.newsSvc.ListSourceClassificationMeta(),
+	})
 }
 
 func (ctl *NewspaperController) SaveModuleConfigs(c *gin.Context) {

@@ -88,6 +88,7 @@ type ConfigService struct {
 	i18nMgr     *i18n.Assembler
 	classifier  classification.Classifier
 	clsSvc      *ClassificationService
+	themeSvc    *ThemeService
 	bus         *event.Bus
 	baseCfg     *config.Config
 }
@@ -110,6 +111,10 @@ func NewConfigService(
 		bus:         bus,
 		baseCfg:     baseCfg,
 	}
+}
+
+func (s *ConfigService) AttachThemeService(themeSvc *ThemeService) {
+	s.themeSvc = themeSvc
 }
 
 func (s *ConfigService) GetDefaultLocale() string {
@@ -232,7 +237,7 @@ func (s *ConfigService) GetNewspaperConfig() NewspaperConfig {
 		maxItems = 100
 	}
 	theme := strings.ToLower(strings.TrimSpace(m["newspaper_theme"]))
-	if theme != "classic" && theme != "modern" && theme != "feed" {
+	if theme == "" {
 		theme = "classic"
 	}
 	sortMode := strings.ToLower(strings.TrimSpace(m["newspaper_sort"]))
@@ -286,6 +291,18 @@ func (s *ConfigService) ListSystemConfigs(allowedTabs map[string]bool) ([]System
 		opts := spec.Options
 		if spec.Key == "default_locale" && len(langOptions) > 0 {
 			opts = langOptions
+		}
+		if spec.Key == "newspaper_theme" && s.themeSvc != nil {
+			if themes, tErr := s.themeSvc.ListThemes(model.ThemeKindNewspaper, true); tErr == nil && len(themes) > 0 {
+				dyn := make([]config.OptionItem, 0, len(themes))
+				for _, th := range themes {
+					dyn = append(dyn, config.OptionItem{
+						Value:    th.ID,
+						LabelKey: th.Name,
+					})
+				}
+				opts = dyn
+			}
 		}
 		out = append(out, SystemConfigView{
 			Key:            spec.Key,
@@ -526,6 +543,12 @@ func validateConfigFieldValue(key, value string, spec config.SystemFieldSpec) er
 			return common.NewAPIError(http.StatusBadRequest, common.ErrConfigValidationFailed)
 		}
 	case "select":
+		if key == "newspaper_theme" {
+			if value == "" {
+				return common.NewAPIError(http.StatusBadRequest, common.ErrConfigValidationFailed)
+			}
+			return nil
+		}
 		if len(spec.Options) > 0 {
 			valid := false
 			for _, opt := range spec.Options {

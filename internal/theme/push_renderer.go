@@ -1,0 +1,174 @@
+package theme
+
+import (
+	"bytes"
+	"fmt"
+	htmltpl "html/template"
+	"os"
+	"path/filepath"
+	"strings"
+	texttpl "text/template"
+	"time"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/model"
+	"github.com/UtopiaXC/UtopiaDaily/internal/module"
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/mailer"
+	builtinpush "github.com/UtopiaXC/UtopiaDaily/internal/theme/builtin_push"
+)
+
+type PushRenderContext struct {
+	SiteName      string
+	DigestTitle   string
+	Subject       string
+	GeneratedDate string
+	Articles      []mailer.DigestArticle
+	Config        map[string]any
+}
+
+type PushRenderer struct {
+	reg *Registry
+}
+
+func NewPushRenderer(reg *Registry) *PushRenderer {
+	return &PushRenderer{reg: reg}
+}
+
+func (pr *PushRenderer) Render(themeID string, siteName, digestTitle string, articles []mailer.DigestArticle, overrides map[string]any) (*module.RenderedPush, error) {
+	if siteName == "" {
+		siteName = "Utopia Daily"
+	}
+	if digestTitle == "" {
+		digestTitle = "Daily Digest"
+	}
+	desc, ok := pr.reg.Get(themeID)
+	if !ok || desc.Kind != model.ThemeKindPush {
+		desc, ok = pr.reg.Get("push_classic")
+		if !ok {
+			subj, htmlBody, textBody := mailer.RenderNewsDigestEmail(siteName, digestTitle, articles)
+			return &module.RenderedPush{
+				Subject: subj,
+				HTML:    htmlBody,
+				Text:    textBody,
+			}, nil
+		}
+	}
+
+	cfgMap := make(map[string]any)
+	for _, spec := range desc.Configs {
+		switch spec.Type {
+		case "bool", "boolean":
+			cfgMap[spec.Key] = spec.DefaultValue == "true" || spec.DefaultValue == "1"
+		default:
+			cfgMap[spec.Key] = spec.DefaultValue
+		}
+	}
+	for k, v := range overrides {
+		if spec, found := findConfigSpec(desc.Configs, k); found && (spec.Type == "bool" || spec.Type == "boolean") {
+			str := strings.ToLower(strings.TrimSpace(fmt.Sprintf("%v", v)))
+			cfgMap[k] = str == "true" || str == "1"
+		} else {
+			cfgMap[k] = v
+		}
+	}
+
+	subject := fmt.Sprintf("[%s] %s", siteName, digestTitle)
+	ctx := PushRenderContext{
+		SiteName:      siteName,
+		DigestTitle:   digestTitle,
+		Subject:       subject,
+		GeneratedDate: time.Now().Format("2006-01-02"),
+		Articles:      articles,
+		Config:        cfgMap,
+	}
+
+	htmlStr, err := pr.renderFile(desc, "template.html", true, ctx)
+	if err != nil {
+		return nil, err
+	}
+	mdStr, _ := pr.renderFile(desc, "template.md", false, ctx)
+	txtStr, _ := pr.renderFile(desc, "template.txt", false, ctx)
+
+	return &module.RenderedPush{
+		Subject:  subject,
+		HTML:     htmlStr,
+		Markdown: mdStr,
+		Text:     txtStr,
+	}, nil
+}
+
+func (pr *PushRenderer) renderFile(desc Descriptor, filename string, isHTML bool, data PushRenderContext) (string, error) {
+	var raw []byte
+	var err error
+	if desc.Source == model.ThemeSourceBuiltin {
+		raw, err = builtinpush.FS.ReadFile(desc.ID + "/" + filename)
+	} else {
+		raw, err = os.ReadFile(filepath.Join(desc.Dir, filename))
+	}
+	if err != nil {
+		return "", err
+	}
+
+	var buf bytes.Buffer
+	if isHTML {
+		t, err := htmltpl.New(filename).Funcs(htmltpl.FuncMap{
+			"stripMarkdown": stripMarkdownSimple,
+			"truncate":      truncateStr,
+			"upper":         strings.ToUpper,
+			"add":           func(a, b int) int { return a + b },
+		}).Parse(string(raw))
+		if err != nil {
+			return "", err
+		}
+		if err := t.Execute(&buf, data); err != nil {
+			return "", err
+		}
+		return buf.String(), nil
+	}
+
+	t, err := texttpl.New(filename).Funcs(texttpl.FuncMap{
+		"stripMarkdown": stripMarkdownSimple,
+		"truncate":      truncateStr,
+		"upper":         strings.ToUpper,
+		"add":           func(a, b int) int { return a + b },
+	}).Parse(string(raw))
+	if err != nil {
+		return "", err
+	}
+	if err := t.Execute(&buf, data); err != nil {
+		return "", err
+	}
+	return buf.String(), nil
+}
+
+func findConfigSpec(specs []module.ConfigFieldSpec, key string) (module.ConfigFieldSpec, bool) {
+	for _, s := range specs {
+		if s.Key == key {
+			return s, true
+		}
+	}
+	return module.ConfigFieldSpec{}, false
+}
+
+func stripMarkdownSimple(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+	s = strings.ReplaceAll(s, "```", "")
+	s = strings.ReplaceAll(s, "**", "")
+	s = strings.ReplaceAll(s, "__", "")
+	s = strings.ReplaceAll(s, "~~", "")
+	s = strings.ReplaceAll(s, "`", "")
+	return strings.TrimSpace(s)
+}
+
+func truncateStr(s string, max int) string {
+	if max <= 0 {
+		return s
+	}
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	return string(runes[:max]) + "..."
+}

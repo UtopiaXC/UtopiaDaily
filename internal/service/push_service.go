@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,24 +13,69 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/event"
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module"
-	"github.com/UtopiaXC/UtopiaDaily/internal/module/external"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/registry"
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/mailer"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
+	"github.com/UtopiaXC/UtopiaDaily/internal/runtime"
 	"github.com/UtopiaXC/UtopiaDaily/internal/scheduler"
 )
 
+type PushScheduleDTO struct {
+	ID        uint   `json:"id,omitempty"`
+	TimeOfDay string `json:"time_of_day"`
+	Frequency string `json:"frequency"`
+}
+
+type PushSourceRuleDTO struct {
+	ScraperModuleID       string `json:"scraper_module_id"`
+	MaxItemsOverride      int    `json:"max_items_override"`
+	LookbackHoursOverride int    `json:"lookback_hours_override"`
+	SummaryOnly           bool   `json:"summary_only"`
+	TagMatchMode          string `json:"tag_match_mode"`
+	TagIDs                []uint `json:"tag_ids"`
+}
+
 type UserPushSubscriptionDTO struct {
-	ID            uint       `json:"id"`
-	PushModuleID  string     `json:"push_module_id"`
-	Enabled       bool       `json:"enabled"`
-	Target        string     `json:"target"`
-	CronExpr      string     `json:"cron_expr"`
-	DigestTitle   string     `json:"digest_title"`
-	MaxItems      int        `json:"max_items"`
-	LookbackHours int        `json:"lookback_hours"`
-	SourceIDs     []string   `json:"source_ids"`
-	LastPushedAt  *time.Time `json:"last_pushed_at,omitempty"`
+	ID            uint                `json:"id"`
+	Name          string              `json:"name"`
+	PushModuleID  string              `json:"push_module_id"`
+	ThemeID       string              `json:"theme_id,omitempty"`
+	Enabled       bool                `json:"enabled"`
+	Target        string              `json:"target"`
+	CronExpr      string              `json:"cron_expr,omitempty"`
+	Schedules     []PushScheduleDTO   `json:"schedules"`
+	DigestTitle   string              `json:"digest_title"`
+	MaxItems      int                 `json:"max_items"`
+	LookbackHours int                 `json:"lookback_hours"`
+	SourceIDs     []string            `json:"source_ids,omitempty"`
+	SourceRules   []PushSourceRuleDTO `json:"source_rules"`
+	LastPushedAt  *time.Time          `json:"last_pushed_at,omitempty"`
+}
+
+type UserPushQuotasDTO struct {
+	MaxTasks           int `json:"max_tasks"`
+	MaxSchedules       int `json:"max_schedules"`
+	MinIntervalMinutes int `json:"min_interval_minutes"`
+}
+
+type SourceTagOptionDTO struct {
+	ID   uint   `json:"id"`
+	Name string `json:"name"`
+}
+
+type SourceTagGroupDTO struct {
+	ID   uint                 `json:"id"`
+	Name string               `json:"name"`
+	Tags []SourceTagOptionDTO `json:"tags"`
+}
+
+type SourceClassificationMetaDTO struct {
+	ModuleID              string              `json:"module_id"`
+	ClassificationEnabled bool                `json:"classification_enabled"`
+	Provider              string              `json:"provider"`
+	ProfileID             uint                `json:"profile_id"`
+	ProfileName           string              `json:"profile_name,omitempty"`
+	Groups                []SourceTagGroupDTO `json:"groups"`
 }
 
 type PushService struct {
@@ -37,6 +85,8 @@ type PushService struct {
 	scraperRepo *repository.ScraperRepository
 	cfgRepo     *repository.ConfigRepository
 	userRepo    *repository.UserRepository
+	clsRepo     *repository.ClassificationRepository
+	themeSvc    *ThemeService
 	bus         *event.Bus
 	onReload    func()
 }
@@ -65,6 +115,14 @@ func (s *PushService) SetOnScheduleReload(fn func()) {
 	s.onReload = fn
 }
 
+func (s *PushService) AttachThemeService(ts *ThemeService) {
+	s.themeSvc = ts
+}
+
+func (s *PushService) AttachClassificationRepository(clsRepo *repository.ClassificationRepository) {
+	s.clsRepo = clsRepo
+}
+
 func (s *PushService) ListModules() ([]ModuleSummaryView, error) {
 	list, err := s.modRepo.ListByKind(module.KindPush)
 	if err != nil {
@@ -91,8 +149,7 @@ func (s *PushService) GetModuleDetail(id string) (*ModuleDetailView, error) {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
 	rows, _ := s.modRepo.GetConfigRows(id)
-	jobs, _ := s.modRepo.ListJobsByModule(id)
-	return buildModuleDetailView(modRec, contract, rows, jobs), nil
+	return buildModuleDetailView(modRec, contract, rows, nil), nil
 }
 
 func (s *PushService) EnableModule(ctx context.Context, id string) error {
@@ -125,80 +182,85 @@ func (s *PushService) TestConfig(ctx context.Context, id string, overrides map[s
 	return contract.TestConfig(ctx, acc), nil
 }
 
-func (s *PushService) ExecuteModulePushTask(ctx context.Context, id, taskKey string) error {
-	contract, ok := s.reg.GetPusher(id)
-	if !ok {
-		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+func (s *PushService) GetUserPushQuotas() UserPushQuotasDTO {
+	q := UserPushQuotasDTO{
+		MaxTasks:           5,
+		MaxSchedules:       4,
+		MinIntervalMinutes: 30,
 	}
-	modRec, err := s.modRepo.GetByID(id)
+	if s.cfgRepo == nil {
+		return q
+	}
+	m, err := s.cfgRepo.GetMap()
 	if err != nil {
-		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+		return q
 	}
-	if meta := contract.Meta(); meta.Source == module.SourceExternal && !modRec.EnvReady && external.HasRequirements(meta.EntryDir) {
-		if _, err := s.PrepareEnv(ctx, id); err != nil {
-			_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", err.Error())
-			return err
+	if n, err := strconv.Atoi(strings.TrimSpace(m["user_push_max_tasks"])); err == nil && n > 0 {
+		q.MaxTasks = n
+	}
+	if n, err := strconv.Atoi(strings.TrimSpace(m["user_push_max_schedules"])); err == nil && n > 0 {
+		q.MaxSchedules = n
+	}
+	if n, err := strconv.Atoi(strings.TrimSpace(m["user_push_min_interval_minutes"])); err == nil && n >= 0 {
+		q.MinIntervalMinutes = n
+	}
+	return q
+}
+
+func (s *PushService) ListUserSourceClassificationMeta() []SourceClassificationMetaDTO {
+	return ResolveSourceClassificationMeta(s.modRepo, s.clsRepo, s.cfgRepo)
+}
+
+func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
+	srcIDs := make([]string, 0, len(sub.Sources))
+	rules := make([]PushSourceRuleDTO, 0, len(sub.Sources))
+	for _, src := range sub.Sources {
+		srcIDs = append(srcIDs, src.ScraperModuleID)
+		tagIDs := make([]uint, 0, len(src.Tags))
+		for _, t := range src.Tags {
+			tagIDs = append(tagIDs, t.TagID)
 		}
-	}
-
-	rows, _ := s.modRepo.GetConfigRows(id)
-	sysMap, _ := s.cfgRepo.GetMap()
-	acc := repository.NewDBConfigAccessor(contract.ConfigSchema(), rows, sysMap)
-
-	recipient := strings.TrimSpace(acc.GetString("default_recipient"))
-	logRecipient := recipient
-	if logRecipient == "" {
-		logRecipient = "-"
-	}
-	maxItems := acc.GetInt("max_items", 20)
-	if maxItems <= 0 {
-		maxItems = 20
-	}
-	results, err := s.scraperRepo.QueryRecent(1, maxItems, nil)
-	if err == nil && len(results) == 0 {
-		results, _ = s.scraperRepo.QueryRecent(3, maxItems, nil)
-	}
-	articles := toDigestArticles(results)
-
-	payload := module.PushPayload{
-		Title:     acc.GetString("digest_title"),
-		Recipient: recipient,
-		Articles:  articles,
-	}
-
-	if err := contract.Push(ctx, taskKey, acc, payload); err != nil {
-		_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", err.Error())
-		_ = s.pushRepo.CreateDeliveryLog(&model.PushDeliveryLog{
-			PushModuleID: id,
-			Recipient:    logRecipient,
-			Status:       "failed",
-			ItemCount:    len(articles),
-			ErrorCode:    common.ErrPushDeliveryFailed,
-			Details:      err.Error(),
+		matchMode := src.TagMatchMode
+		if matchMode != "all" {
+			matchMode = "any"
+		}
+		rules = append(rules, PushSourceRuleDTO{
+			ScraperModuleID:       src.ScraperModuleID,
+			MaxItemsOverride:      src.MaxItemsOverride,
+			LookbackHoursOverride: src.LookbackHoursOverride,
+			SummaryOnly:           src.SummaryOnly,
+			TagMatchMode:          matchMode,
+			TagIDs:                tagIDs,
 		})
-		if s.bus != nil {
-			s.bus.Emit(model.EventLevelCritical, model.EventCategoryPush, "event.push.failed", map[string]any{
-				"module":    id,
-				"recipient": logRecipient,
-			}, map[string]any{"error": err.Error()}, "push", id)
-		}
-		return common.NewAPIError(http.StatusBadGateway, common.ErrPushDeliveryFailed, map[string]any{"detail": err.Error()})
 	}
-
-	_ = s.modRepo.RecordScheduleRun(id, taskKey, "success", "")
-	_ = s.pushRepo.CreateDeliveryLog(&model.PushDeliveryLog{
-		PushModuleID: id,
-		Recipient:    logRecipient,
-		Status:       "success",
-		ItemCount:    len(articles),
-	})
-	if s.bus != nil {
-		s.bus.Emit(model.EventLevelNormal, model.EventCategoryPush, "event.push.delivered", map[string]any{
-			"module":    id,
-			"recipient": logRecipient,
-		}, map[string]any{"item_count": len(articles)}, "push", id)
+	schedules := make([]PushScheduleDTO, 0, len(sub.Schedules))
+	for _, sc := range sub.Schedules {
+		schedules = append(schedules, PushScheduleDTO{
+			ID:        sc.ID,
+			TimeOfDay: sc.TimeOfDay,
+			Frequency: sc.Frequency,
+		})
 	}
-	return nil
+	themeID := ""
+	if sub.ThemeID != nil {
+		themeID = *sub.ThemeID
+	}
+	return UserPushSubscriptionDTO{
+		ID:            sub.ID,
+		Name:          sub.Name,
+		PushModuleID:  sub.PushModuleID,
+		ThemeID:       themeID,
+		Enabled:       sub.Enabled,
+		Target:        sub.Target,
+		CronExpr:      sub.CronExpr,
+		Schedules:     schedules,
+		DigestTitle:   sub.DigestTitle,
+		MaxItems:      sub.MaxItems,
+		LookbackHours: sub.LookbackHours,
+		SourceIDs:     srcIDs,
+		SourceRules:   rules,
+		LastPushedAt:  sub.LastPushedAt,
+	}
 }
 
 func (s *PushService) ListUserSubscriptions(userID uint) ([]UserPushSubscriptionDTO, error) {
@@ -208,38 +270,185 @@ func (s *PushService) ListUserSubscriptions(userID uint) ([]UserPushSubscription
 	}
 	out := make([]UserPushSubscriptionDTO, 0, len(subs))
 	for _, sub := range subs {
-		srcIDs := make([]string, 0, len(sub.Sources))
-		for _, src := range sub.Sources {
-			srcIDs = append(srcIDs, src.ScraperModuleID)
-		}
-		out = append(out, UserPushSubscriptionDTO{
-			ID:            sub.ID,
-			PushModuleID:  sub.PushModuleID,
-			Enabled:       sub.Enabled,
-			Target:        sub.Target,
-			CronExpr:      sub.CronExpr,
-			DigestTitle:   sub.DigestTitle,
-			MaxItems:      sub.MaxItems,
-			LookbackHours: sub.LookbackHours,
-			SourceIDs:     srcIDs,
-			LastPushedAt:  sub.LastPushedAt,
-		})
+		out = append(out, toSubscriptionDTO(sub))
 	}
 	return out, nil
 }
 
-func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscriptionDTO) (UserPushSubscriptionDTO, error) {
+func parseTimeOfDayMinutes(raw string) (int, string, error) {
+	parts := strings.Split(strings.TrimSpace(raw), ":")
+	if len(parts) != 2 {
+		return 0, "", fmt.Errorf("invalid time format: %s", raw)
+	}
+	h, errH := strconv.Atoi(parts[0])
+	m, errM := strconv.Atoi(parts[1])
+	if errH != nil || errM != nil || h < 0 || h > 23 || m < 0 || m > 59 {
+		return 0, "", fmt.Errorf("invalid time of day: %s", raw)
+	}
+	norm := fmt.Sprintf("%02d:%02d", h, m)
+	return h*60 + m, norm, nil
+}
+
+func (s *PushService) validateAndBuildSchedules(raw []PushScheduleDTO, quotas UserPushQuotasDTO) ([]repository.PushScheduleInput, error) {
+	if quotas.MaxSchedules > 0 && len(raw) > quotas.MaxSchedules {
+		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{
+			"detail": fmt.Sprintf("maximum %d schedules allowed per task", quotas.MaxSchedules),
+		})
+	}
+	type schedPoint struct {
+		mins int
+		freq string
+		norm string
+	}
+	seen := make(map[string]bool)
+	points := make([]schedPoint, 0, len(raw))
+	out := make([]repository.PushScheduleInput, 0, len(raw))
+
+	for _, sc := range raw {
+		mins, norm, err := parseTimeOfDayMinutes(sc.TimeOfDay)
+		if err != nil {
+			return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{"detail": err.Error()})
+		}
+		freq := strings.ToLower(strings.TrimSpace(sc.Frequency))
+		if freq == "" {
+			freq = "daily"
+		}
+		if freq != "daily" && freq != "weekdays" && freq != "weekends" {
+			return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{"detail": "invalid schedule frequency"})
+		}
+		key := norm + "|" + freq
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		points = append(points, schedPoint{mins: mins, freq: freq, norm: norm})
+		out = append(out, repository.PushScheduleInput{
+			TimeOfDay: norm,
+			Frequency: freq,
+		})
+	}
+
+	if quotas.MinIntervalMinutes > 0 && len(points) > 1 {
+		for i := 0; i < len(points); i++ {
+			for j := i + 1; j < len(points); j++ {
+				if !frequenciesOverlap(points[i].freq, points[j].freq) {
+					continue
+				}
+				diff := points[i].mins - points[j].mins
+				if diff < 0 {
+					diff = -diff
+				}
+				if 1440-diff < diff {
+					diff = 1440 - diff
+				}
+				if diff < quotas.MinIntervalMinutes {
+					return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{
+						"detail": fmt.Sprintf("schedule interval must be at least %d minutes", quotas.MinIntervalMinutes),
+					})
+				}
+			}
+		}
+	}
+
+	return out, nil
+}
+
+func frequenciesOverlap(a, b string) bool {
+	if a == "daily" || b == "daily" {
+		return true
+	}
+	return a == b
+}
+
+func normalizeSourceRules(dto UserPushSubscriptionDTO) []repository.PushSourceRuleInput {
+	if len(dto.SourceRules) > 0 {
+		seen := make(map[string]bool)
+		out := make([]repository.PushSourceRuleInput, 0, len(dto.SourceRules))
+		for _, r := range dto.SourceRules {
+			id := strings.TrimSpace(r.ScraperModuleID)
+			if id == "" || seen[id] {
+				continue
+			}
+			seen[id] = true
+			matchMode := strings.ToLower(strings.TrimSpace(r.TagMatchMode))
+			if matchMode != "all" {
+				matchMode = "any"
+			}
+			maxOvr := r.MaxItemsOverride
+			if maxOvr < 0 {
+				maxOvr = 0
+			}
+			lbOvr := r.LookbackHoursOverride
+			if lbOvr < 0 {
+				lbOvr = 0
+			}
+			out = append(out, repository.PushSourceRuleInput{
+				ScraperModuleID:       id,
+				MaxItemsOverride:      maxOvr,
+				LookbackHoursOverride: lbOvr,
+				SummaryOnly:           r.SummaryOnly,
+				TagMatchMode:          matchMode,
+				TagIDs:                dedupUintSlice(r.TagIDs),
+			})
+		}
+		return out
+	}
+
+	seen := make(map[string]bool)
+	out := make([]repository.PushSourceRuleInput, 0, len(dto.SourceIDs))
+	for _, id := range dto.SourceIDs {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, repository.PushSourceRuleInput{
+			ScraperModuleID: id,
+			TagMatchMode:    "any",
+		})
+	}
+	return out
+}
+
+func dedupUintSlice(in []uint) []uint {
+	if len(in) == 0 {
+		return nil
+	}
+	seen := make(map[uint]bool, len(in))
+	out := make([]uint, 0, len(in))
+	for _, v := range in {
+		if v == 0 || seen[v] {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	return out
+}
+
+func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscriptionDTO) (*model.UserPushSubscription, []repository.PushScheduleInput, []repository.PushSourceRuleInput, error) {
 	modRec, err := s.modRepo.GetByID(dto.PushModuleID)
 	if err != nil || modRec.Kind != module.KindPush {
-		return UserPushSubscriptionDTO{}, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+		return nil, nil, nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
+
+	quotas := s.GetUserPushQuotas()
+	schedules, err := s.validateAndBuildSchedules(dto.Schedules, quotas)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
 	cronExpr := strings.TrimSpace(dto.CronExpr)
-	if cronExpr == "" {
-		cronExpr = "0 8 * * *"
+	if len(schedules) == 0 {
+		if cronExpr == "" {
+			schedules = []repository.PushScheduleInput{{TimeOfDay: "08:00", Frequency: "daily"}}
+		} else if err := scheduler.ValidateCron(cronExpr); err != nil {
+			return nil, nil, nil, common.NewAPIError(http.StatusBadRequest, common.ErrScheduleCronInvalid)
+		}
+	} else {
+		cronExpr = ""
 	}
-	if err := scheduler.ValidateCron(cronExpr); err != nil {
-		return UserPushSubscriptionDTO{}, common.NewAPIError(http.StatusBadRequest, common.ErrScheduleCronInvalid)
-	}
+
 	maxItems := dto.MaxItems
 	if maxItems <= 0 {
 		maxItems = 25
@@ -248,18 +457,55 @@ func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscripti
 	if lookbackHours <= 0 {
 		lookbackHours = 24
 	}
+	name := strings.TrimSpace(dto.Name)
+	digestTitle := strings.TrimSpace(dto.DigestTitle)
+	if name == "" {
+		if digestTitle != "" {
+			name = digestTitle
+		} else {
+			name = "Daily Digest"
+		}
+	}
+	var themePtr *string
+	if trimmedTheme := strings.TrimSpace(dto.ThemeID); trimmedTheme != "" {
+		themePtr = &trimmedTheme
+	}
 
 	sub := &model.UserPushSubscription{
+		ID:            dto.ID,
 		UserID:        userID,
+		Name:          name,
 		PushModuleID:  dto.PushModuleID,
+		ThemeID:       themePtr,
 		Enabled:       dto.Enabled,
 		Target:        strings.TrimSpace(dto.Target),
 		CronExpr:      cronExpr,
-		DigestTitle:   strings.TrimSpace(dto.DigestTitle),
+		DigestTitle:   digestTitle,
 		MaxItems:      maxItems,
 		LookbackHours: lookbackHours,
 	}
-	if err := s.pushRepo.UpsertSubscription(sub, dto.SourceIDs); err != nil {
+	sourceRules := normalizeSourceRules(dto)
+	return sub, schedules, sourceRules, nil
+}
+
+func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscriptionDTO) (UserPushSubscriptionDTO, error) {
+	if dto.ID > 0 {
+		return s.UpdateUserSubscription(userID, dto.ID, dto)
+	}
+	quotas := s.GetUserPushQuotas()
+	if quotas.MaxTasks > 0 {
+		if count, err := s.pushRepo.CountByUser(userID); err == nil && int(count) >= quotas.MaxTasks {
+			return UserPushSubscriptionDTO{}, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{
+				"detail": fmt.Sprintf("maximum %d push tasks allowed per user", quotas.MaxTasks),
+			})
+		}
+	}
+
+	sub, schedules, sourceRules, err := s.buildSubscriptionModel(userID, dto)
+	if err != nil {
+		return UserPushSubscriptionDTO{}, err
+	}
+	if err := s.pushRepo.CreateSubscription(sub, schedules, sourceRules); err != nil {
 		return UserPushSubscriptionDTO{}, common.SanitizeDBError(err)
 	}
 	if s.onReload != nil {
@@ -270,22 +516,26 @@ func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscripti
 	if err != nil {
 		return dto, nil
 	}
-	srcIDs := make([]string, 0, len(fresh.Sources))
-	for _, src := range fresh.Sources {
-		srcIDs = append(srcIDs, src.ScraperModuleID)
+	return toSubscriptionDTO(*fresh), nil
+}
+
+func (s *PushService) UpdateUserSubscription(userID, subID uint, dto UserPushSubscriptionDTO) (UserPushSubscriptionDTO, error) {
+	dto.ID = subID
+	sub, schedules, sourceRules, err := s.buildSubscriptionModel(userID, dto)
+	if err != nil {
+		return UserPushSubscriptionDTO{}, err
 	}
-	return UserPushSubscriptionDTO{
-		ID:            fresh.ID,
-		PushModuleID:  fresh.PushModuleID,
-		Enabled:       fresh.Enabled,
-		Target:        fresh.Target,
-		CronExpr:      fresh.CronExpr,
-		DigestTitle:   fresh.DigestTitle,
-		MaxItems:      fresh.MaxItems,
-		LookbackHours: fresh.LookbackHours,
-		SourceIDs:     srcIDs,
-		LastPushedAt:  fresh.LastPushedAt,
-	}, nil
+	if err := s.pushRepo.UpdateSubscription(userID, sub, schedules, sourceRules); err != nil {
+		return UserPushSubscriptionDTO{}, common.SanitizeDBError(err)
+	}
+	if s.onReload != nil {
+		s.onReload()
+	}
+	fresh, err := s.pushRepo.GetByIDAndUser(userID, subID)
+	if err != nil {
+		return dto, nil
+	}
+	return toSubscriptionDTO(*fresh), nil
 }
 
 func (s *PushService) DeleteUserSubscription(userID, subID uint) error {
@@ -310,19 +560,69 @@ func (s *PushService) ExecuteUserSubscription(ctx context.Context, subID uint) e
 	return s.deliverSubscription(ctx, user, sub)
 }
 
-func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User, pushModuleID, targetOverride string) (int, error) {
-	sub, err := s.pushRepo.GetByUserAndModule(user.ID, pushModuleID)
+func (s *PushService) RunUserSubscriptionByUser(ctx context.Context, user *model.User, subID uint) error {
+	sub, err := s.pushRepo.GetByIDAndUser(user.ID, subID)
 	if err != nil {
+		return common.NewAPIError(http.StatusNotFound, common.ErrSubscriptionNotFound)
+	}
+	return s.deliverSubscription(ctx, user, sub)
+}
+
+func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User, req UserPushSubscriptionDTO) (int, error) {
+	var sub *model.UserPushSubscription
+	if req.ID > 0 {
+		if existing, err := s.pushRepo.GetByIDAndUser(user.ID, req.ID); err == nil {
+			sub = existing
+		}
+	}
+	if sub == nil {
 		sub = &model.UserPushSubscription{
 			UserID:        user.ID,
-			PushModuleID:  pushModuleID,
+			PushModuleID:  req.PushModuleID,
 			MaxItems:      20,
 			LookbackHours: 48,
 			DigestTitle:   "Daily Digest",
 		}
 	}
-	if strings.TrimSpace(targetOverride) != "" {
-		sub.Target = strings.TrimSpace(targetOverride)
+	if strings.TrimSpace(req.PushModuleID) != "" {
+		sub.PushModuleID = strings.TrimSpace(req.PushModuleID)
+	}
+	if strings.TrimSpace(req.Target) != "" {
+		sub.Target = strings.TrimSpace(req.Target)
+	}
+	if strings.TrimSpace(req.DigestTitle) != "" {
+		sub.DigestTitle = strings.TrimSpace(req.DigestTitle)
+	}
+	if req.MaxItems > 0 {
+		sub.MaxItems = req.MaxItems
+	}
+	if req.LookbackHours > 0 {
+		sub.LookbackHours = req.LookbackHours
+	}
+	if strings.TrimSpace(req.ThemeID) != "" {
+		tid := strings.TrimSpace(req.ThemeID)
+		sub.ThemeID = &tid
+	}
+	rules := normalizeSourceRules(req)
+	if len(rules) > 0 || req.SourceRules != nil || req.SourceIDs != nil {
+		sub.Sources = make([]model.UserPushSource, 0, len(rules))
+		for _, r := range rules {
+			var tags []model.UserPushSourceTag
+			for _, tid := range r.TagIDs {
+				tags = append(tags, model.UserPushSourceTag{
+					ScraperModuleID: r.ScraperModuleID,
+					TagID:           tid,
+				})
+			}
+			sub.Sources = append(sub.Sources, model.UserPushSource{
+				ScraperModuleID:       r.ScraperModuleID,
+				MaxItemsOverride:      r.MaxItemsOverride,
+				LookbackHoursOverride: r.LookbackHoursOverride,
+				SummaryOnly:           r.SummaryOnly,
+				TagMatchMode:          r.TagMatchMode,
+				Tags:                  tags,
+			})
+		}
 	}
 	if err := s.deliverSubscription(ctx, user, sub); err != nil {
 		return 0, err
@@ -339,7 +639,7 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 	if err != nil || !modRec.Enabled {
 		return common.NewAPIError(http.StatusBadRequest, common.ErrModuleNotEnabled)
 	}
-	if meta := contract.Meta(); meta.Source == module.SourceExternal && !modRec.EnvReady && external.HasRequirements(meta.EntryDir) {
+	if meta := contract.Meta(); meta.Source == module.SourceExternal && !modRec.EnvReady && runtime.DefaultManager().HasDependencies(meta.Runtime, meta.EntryDir) {
 		if _, err := s.PrepareEnv(ctx, sub.PushModuleID); err != nil {
 			return err
 		}
@@ -353,25 +653,76 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 		return common.NewAPIError(http.StatusBadRequest, common.ErrUserEmailRequired)
 	}
 
-	lookback := sub.LookbackHours
-	if lookback <= 0 {
-		lookback = 24
+	defaultLookback := sub.LookbackHours
+	if defaultLookback <= 0 {
+		defaultLookback = 24
 	}
-	maxItems := sub.MaxItems
-	if maxItems <= 0 {
-		maxItems = 25
-	}
-	srcIDs := make([]string, 0, len(sub.Sources))
-	for _, src := range sub.Sources {
-		srcIDs = append(srcIDs, src.ScraperModuleID)
+	defaultMaxItems := sub.MaxItems
+	if defaultMaxItems <= 0 {
+		defaultMaxItems = 25
 	}
 
-	since := time.Now().UTC().Add(-time.Duration(lookback) * time.Hour)
-	results, err := s.scraperRepo.QuerySince(since, maxItems, srcIDs)
-	if err != nil {
-		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	type articleEntry struct {
+		result      model.ScraperResult
+		summaryOnly bool
 	}
-	articles := toDigestArticles(results)
+	var merged []articleEntry
+	seenID := make(map[uint]bool)
+
+	if len(sub.Sources) == 0 {
+		since := time.Now().UTC().Add(-time.Duration(defaultLookback) * time.Hour)
+		results, err := s.scraperRepo.QuerySince(since, defaultMaxItems, nil)
+		if err != nil {
+			return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+		}
+		for _, r := range results {
+			if !seenID[r.ID] {
+				seenID[r.ID] = true
+				merged = append(merged, articleEntry{result: r, summaryOnly: false})
+			}
+		}
+	} else {
+		for _, src := range sub.Sources {
+			lb := src.LookbackHoursOverride
+			if lb <= 0 {
+				lb = defaultLookback
+			}
+			lim := src.MaxItemsOverride
+			if lim <= 0 {
+				lim = defaultMaxItems
+			}
+			tagIDs := make([]uint, 0, len(src.Tags))
+			for _, t := range src.Tags {
+				tagIDs = append(tagIDs, t.TagID)
+			}
+			since := time.Now().UTC().Add(-time.Duration(lb) * time.Hour)
+			rows, err := s.scraperRepo.QueryForPushSource(since, lim, src.ScraperModuleID, tagIDs, src.TagMatchMode)
+			if err != nil {
+				return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+			}
+			for _, r := range rows {
+				if !seenID[r.ID] {
+					seenID[r.ID] = true
+					merged = append(merged, articleEntry{result: r, summaryOnly: src.SummaryOnly})
+				}
+			}
+		}
+	}
+
+	sort.Slice(merged, func(i, j int) bool {
+		if !merged[i].result.DatetimeReleased.Equal(merged[j].result.DatetimeReleased) {
+			return merged[i].result.DatetimeReleased.After(merged[j].result.DatetimeReleased)
+		}
+		return merged[i].result.ID > merged[j].result.ID
+	})
+	if len(merged) > defaultMaxItems {
+		merged = merged[:defaultMaxItems]
+	}
+
+	articles := make([]mailer.DigestArticle, 0, len(merged))
+	for _, entry := range merged {
+		articles = append(articles, toDigestArticle(entry.result, entry.summaryOnly))
+	}
 
 	rows, _ := s.modRepo.GetConfigRows(sub.PushModuleID)
 	sysMap, _ := s.cfgRepo.GetMap()
@@ -379,13 +730,29 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 
 	title := strings.TrimSpace(sub.DigestTitle)
 	if title == "" {
-		title = acc.GetString("digest_title")
+		title = "Daily Digest"
+	}
+
+	themeID := ""
+	if sub.ThemeID != nil {
+		themeID = strings.TrimSpace(*sub.ThemeID)
+	}
+	var rendered *module.RenderedPush
+	if s.themeSvc != nil {
+		siteName := sysMap["server_name"]
+		resolvedThemeID, r, rErr := s.themeSvc.RenderPushDigest(themeID, siteName, title, articles)
+		if rErr == nil && r != nil {
+			themeID = resolvedThemeID
+			rendered = r
+		}
 	}
 
 	payload := module.PushPayload{
 		Title:     title,
 		Recipient: target,
+		ThemeID:   themeID,
 		Articles:  articles,
+		Rendered:  rendered,
 	}
 
 	uid := user.ID
@@ -435,17 +802,34 @@ func (s *PushService) ListDeliveryLogs(limit int) ([]model.PushDeliveryLog, erro
 	return logs, nil
 }
 
-func toDigestArticles(results []model.ScraperResult) []mailer.DigestArticle {
-	articles := make([]mailer.DigestArticle, 0, len(results))
-	for _, r := range results {
-		articles = append(articles, mailer.DigestArticle{
-			Title:       r.Title,
-			Summary:     r.Summary,
-			SourceName:  r.Source,
-			Author:      r.Author,
-			ExternalURL: r.FromURL,
-			PublishedAt: r.DatetimeReleased.Format("2006-01-02 15:04"),
-		})
+func (s *PushService) ListUserDeliveryLogs(userID uint, limit int) ([]model.PushDeliveryLog, error) {
+	logs, err := s.pushRepo.ListDeliveryLogsByUser(userID, limit)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
-	return articles
+	return logs, nil
+}
+
+func toDigestArticle(r model.ScraperResult, summaryOnly bool) mailer.DigestArticle {
+	tags := make([]string, 0, len(r.ResultTags))
+	for _, rt := range r.ResultTags {
+		if rt.Tag != nil && rt.Tag.Name != "" {
+			tags = append(tags, rt.Tag.Name)
+		}
+	}
+	content := r.Content
+	if summaryOnly {
+		content = ""
+	}
+	return mailer.DigestArticle{
+		Title:       r.Title,
+		Summary:     r.Summary,
+		Content:     content,
+		SourceName:  r.Source,
+		Author:      r.Author,
+		ExternalURL: r.FromURL,
+		PublishedAt: r.DatetimeReleased.Format("2006-01-02 15:04"),
+		SummaryOnly: summaryOnly,
+		Tags:        tags,
+	}
 }

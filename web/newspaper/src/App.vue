@@ -15,6 +15,29 @@
     </div>
   </div>
 
+  <div v-else-if="isExternalActiveTheme" class="external-theme-shell">
+    <iframe
+      ref="themeFrame"
+      class="external-theme-frame"
+      sandbox="allow-scripts allow-popups"
+      :src="externalThemeUrl"
+      @load="onExternalFrameLoad"
+    ></iframe>
+
+    <div v-if="showHostDock" class="host-theme-dock">
+      <select
+        class="host-theme-select"
+        :value="activeTheme"
+        @change="switchTheme($event.target.value)"
+      >
+        <option v-for="th in availableThemes" :key="th.theme_id" :value="th.theme_id">
+          {{ t(th.name, th.theme_id) }}
+        </option>
+      </select>
+      <a href="/dashboard" class="host-dash-link">{{ t('newspaper.dashboard_link', 'Dashboard') }}</a>
+    </div>
+  </div>
+
   <div v-else class="newspaper-shell" :class="'theme-' + activeTheme">
     <component
       :is="activeThemeComponent"
@@ -31,6 +54,8 @@
       :languages="languages"
       :current-locale="currentLocale"
       :active-theme="activeTheme"
+      :available-themes="availableThemes"
+      :theme-config="activeThemeConfig"
       :loading="loading"
       :error="error"
       :browser-locale-tag="browserLocaleTag"
@@ -52,7 +77,7 @@ const ACCESS_KEY = 'utd_access_token'
 const REFRESH_KEY = 'utd_refresh_token'
 const USER_KEY = 'utd_user'
 const THEME_STORAGE_KEY = 'utd_newspaper_theme'
-const VALID_THEMES = new Set(['classic', 'modern', 'feed'])
+const BUILTIN_THEMES = new Set(['classic', 'modern', 'feed'])
 
 function getStoredToken(key) {
   return localStorage.getItem(key) || sessionStorage.getItem(key) || ''
@@ -104,6 +129,15 @@ export default {
         show_source_filter: true,
         allow_theme_switch: true
       },
+      availableThemes: [
+        { theme_id: 'classic', source: 'builtin', name: 'newspaper.theme.classic' },
+        { theme_id: 'modern', source: 'builtin', name: 'newspaper.theme.modern' },
+        { theme_id: 'feed', source: 'builtin', name: 'newspaper.theme.feed' }
+      ],
+      themeConfigs: {},
+      previewThemeParam: typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('preview_theme') || '').trim() : '',
+      previewConfigOverrides: {},
+      controlsMounted: false,
       themeOverride: '',
       languages: [],
       currentLocale: 'en_US',
@@ -115,14 +149,47 @@ export default {
     }
   },
   computed: {
+    validThemeSet() {
+      return new Set((this.availableThemes || []).map((th) => th.theme_id))
+    },
+    isPreviewMode() {
+      return Boolean(this.previewThemeParam)
+    },
     activeTheme() {
-      if (this.newsConfig.allow_theme_switch && VALID_THEMES.has(this.themeOverride)) {
+      if (this.previewThemeParam && (this.validThemeSet.has(this.previewThemeParam) || BUILTIN_THEMES.has(this.previewThemeParam))) {
+        return this.previewThemeParam
+      }
+      if (this.newsConfig.allow_theme_switch && this.themeOverride && this.validThemeSet.has(this.themeOverride)) {
         return this.themeOverride
       }
-      if (VALID_THEMES.has(this.newsConfig.theme)) {
+      if (this.newsConfig.theme && this.validThemeSet.has(this.newsConfig.theme)) {
         return this.newsConfig.theme
       }
       return 'classic'
+    },
+    activeThemeConfig() {
+      return {
+        ...(this.themeConfigs[this.activeTheme] || {}),
+        ...(this.previewConfigOverrides[this.activeTheme] || {})
+      }
+    },
+    showHostDock() {
+      if (this.isPreviewMode || this.controlsMounted || this.activeThemeDescriptor?.owns_controls) {
+        return false
+      }
+      return Boolean(this.newsConfig.allow_theme_switch && this.availableThemes.length > 1)
+    },
+    activeThemeDescriptor() {
+      return (this.availableThemes || []).find((th) => th.theme_id === this.activeTheme) || null
+    },
+    isExternalActiveTheme() {
+      const desc = this.activeThemeDescriptor
+      return Boolean(desc && desc.source === 'external' && !BUILTIN_THEMES.has(desc.theme_id))
+    },
+    externalThemeUrl() {
+      if (!this.isExternalActiveTheme) return ''
+      const entry = (this.activeThemeDescriptor?.entry || 'index.html').replace(/^\/+/, '')
+      return `/themes/newspaper/${encodeURIComponent(this.activeTheme)}/${entry}`
     },
     activeThemeComponent() {
       if (this.activeTheme === 'modern') return 'ThemeModern'
@@ -194,17 +261,135 @@ export default {
     }
   },
   async created() {
+    window.addEventListener('message', this.onThemeMessage)
     const savedTheme = (localStorage.getItem(THEME_STORAGE_KEY) || '').toLowerCase()
-    if (VALID_THEMES.has(savedTheme)) {
+    if (savedTheme) {
       this.themeOverride = savedTheme
     }
-    await Promise.all([this.fetchSiteInfo(), this.fetchLocales()])
+    await Promise.all([this.fetchSiteInfo(), this.fetchLocales(), this.fetchThemes()])
     this.resolveInitialLocale()
     await Promise.all([this.loadMessages(this.currentLocale), this.fetchNews()])
+  },
+  unmounted() {
+    window.removeEventListener('message', this.onThemeMessage)
+  },
+  watch: {
+    activeTheme() {
+      this.controlsMounted = false
+    }
   },
   methods: {
     t(key, fallback) {
       return this.messages[key] || fallback || key
+    },
+    buildBridgePayload() {
+      return {
+        mastheadTitle: this.mastheadTitle,
+        mastheadSubtitle: this.mastheadSubtitle,
+        footerPublisher: this.footerPublisher,
+        formattedCurrentDate: this.formattedCurrentDate,
+        lastUpdatedText: this.lastUpdatedText,
+        news: this.newsList,
+        groupedNews: this.groupedNews,
+        sources: this.sources,
+        selectedSource: this.selectedSource,
+        config: this.newsConfig,
+        themeConfig: this.activeThemeConfig,
+        themes: this.availableThemes,
+        availableThemes: this.availableThemes,
+        dashboardUrl: '/dashboard',
+        isPreviewMode: this.isPreviewMode,
+        activeTheme: this.activeTheme,
+        languages: this.languages,
+        currentLocale: this.currentLocale,
+        messages: this.messages,
+        siteInfo: this.siteInfo,
+        loading: this.loading,
+        error: this.error
+      }
+    },
+    postToThemeFrame(type) {
+      const frame = this.$refs.themeFrame
+      if (!frame || !frame.contentWindow) return
+      frame.contentWindow.postMessage({ type, payload: this.buildBridgePayload() }, '*')
+    },
+    onExternalFrameLoad() {
+      this.postToThemeFrame('utopia:init')
+    },
+    onThemeMessage(event) {
+      const msg = event.data
+      if (!msg || typeof msg !== 'object') return
+      if (msg.type === 'utopia:preview-config') {
+        const targetId = String(msg.theme_id || this.activeTheme || '').trim()
+        if (targetId && msg.config && typeof msg.config === 'object') {
+          this.previewConfigOverrides = {
+            ...this.previewConfigOverrides,
+            [targetId]: { ...msg.config }
+          }
+          this.postToThemeFrame('utopia:update')
+        }
+        return
+      }
+      const frame = this.$refs.themeFrame
+      if (!frame || event.source !== frame.contentWindow) return
+      switch (msg.type) {
+        case 'utopia:ready':
+          this.postToThemeFrame('utopia:init')
+          break
+        case 'utopia:controls-mounted':
+          this.controlsMounted = msg.payload !== false
+          break
+        case 'utopia:open-dashboard':
+          if (!this.isPreviewMode) {
+            window.location.href = '/dashboard'
+          }
+          break
+        case 'utopia:select-source':
+          this.selectSource(String(msg.payload || ''))
+          break
+        case 'utopia:change-locale':
+          this.changeLocale(String(msg.payload || 'en_US'))
+          break
+        case 'utopia:switch-theme':
+          this.switchTheme(String(msg.payload || 'classic'))
+          break
+        case 'utopia:retry':
+          this.fetchNews()
+          break
+      }
+    },
+    async fetchWithAuthRefresh(url) {
+      const doReq = () => {
+        const headers = {}
+        const token = getStoredToken(ACCESS_KEY)
+        if (token) headers.Authorization = `Bearer ${token}`
+        return fetch(url, { headers })
+      }
+      let res = await doReq()
+      if (res.status === 401) {
+        const refreshed = await this.tryRefreshAccessToken()
+        if (refreshed) {
+          res = await doReq()
+        }
+      }
+      return res
+    },
+    async fetchThemes() {
+      try {
+        const url = this.isPreviewMode ? '/api/newspaper/themes?include_disabled=1' : '/api/newspaper/themes'
+        const res = await this.fetchWithAuthRefresh(url)
+        if (res.ok) {
+          const data = await res.json()
+          if (Array.isArray(data.themes) && data.themes.length > 0) {
+            this.availableThemes = data.themes
+          }
+          if (data.theme_configs && typeof data.theme_configs === 'object') {
+            this.themeConfigs = data.theme_configs
+          }
+        }
+      } catch {
+        // fallback to builtin themes
+      }
     },
     async fetchSiteInfo() {
       try {
@@ -258,6 +443,7 @@ export default {
         const res = await fetch(`/api/common/i18n/${encodeURIComponent(target)}`)
         if (res.ok) {
           this.messages = await res.json()
+          this.postToThemeFrame('utopia:update')
         }
       } catch {
         // keep current messages
@@ -269,9 +455,10 @@ export default {
       await this.loadMessages(locale)
     },
     switchTheme(mode) {
-      if (!VALID_THEMES.has(mode)) return
+      if (!this.validThemeSet.has(mode)) return
       this.themeOverride = mode
       localStorage.setItem(THEME_STORAGE_KEY, mode)
+      this.postToThemeFrame('utopia:update')
     },
     async selectSource(source) {
       if (this.selectedSource === source && !this.error) return
@@ -296,14 +483,6 @@ export default {
         return false
       }
     },
-    async requestLatestOnce(query) {
-      const headers = {}
-      const token = getStoredToken(ACCESS_KEY)
-      if (token) {
-        headers.Authorization = `Bearer ${token}`
-      }
-      return fetch(`/api/newspaper/latest${query}`, { headers })
-    },
     async fetchNews() {
       this.loading = true
       this.error = ''
@@ -315,17 +494,11 @@ export default {
           ? `?source=${encodeURIComponent(this.selectedSource)}`
           : ''
 
-        let res = await this.requestLatestOnce(query)
+        const res = await this.fetchWithAuthRefresh(`/api/newspaper/latest${query}`)
         if (res.status === 401) {
-          const refreshed = await this.tryRefreshAccessToken()
-          if (refreshed) {
-            res = await this.requestLatestOnce(query)
-          }
-          if (res.status === 401) {
-            clearStoredAuth()
-            window.location.replace('/dashboard?redirect=/')
-            return
-          }
+          clearStoredAuth()
+          window.location.replace('/dashboard?redirect=/')
+          return
         }
 
         if (res.status === 403) {
@@ -367,6 +540,7 @@ export default {
         this.error = err?.message || this.t('newspaper.load_error', 'Failed to load articles')
       } finally {
         this.loading = false
+        this.postToThemeFrame('utopia:update')
       }
     },
     async signOutAndRedirect() {

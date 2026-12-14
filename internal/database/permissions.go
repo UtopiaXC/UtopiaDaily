@@ -22,6 +22,10 @@ const (
 	PermDataEdit           = "data.edit"
 	PermClassificationView = "classification.view"
 	PermClassificationEdit = "classification.edit"
+	PermStoreView          = "store.view"
+	PermStoreManage        = "store.manage"
+	PermMCPView            = "mcp.view"
+	PermMCPEdit            = "mcp.edit"
 )
 
 func AllPermissions() []string {
@@ -45,6 +49,10 @@ func AllPermissions() []string {
 		PermDataEdit,
 		PermClassificationView,
 		PermClassificationEdit,
+		PermStoreView,
+		PermStoreManage,
+		PermMCPView,
+		PermMCPEdit,
 	}
 }
 

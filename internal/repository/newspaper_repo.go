@@ -2,6 +2,7 @@ package repository
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
@@ -15,6 +16,9 @@ type NewspaperModuleConfigDTO struct {
 	Visible              bool   `json:"visible"`
 	LookbackDaysOverride int    `json:"lookback_days_override"`
 	MaxItemsOverride     int    `json:"max_items_override"`
+	SummaryOnly          bool   `json:"summary_only"`
+	TagMatchMode         string `json:"tag_match_mode"`
+	TagIDs               []uint `json:"tag_ids"`
 	SortOrder            int    `json:"sort_order"`
 }
 
@@ -23,6 +27,9 @@ type NewspaperModuleConfigInput struct {
 	Visible              bool   `json:"visible"`
 	LookbackDaysOverride int    `json:"lookback_days_override"`
 	MaxItemsOverride     int    `json:"max_items_override"`
+	SummaryOnly          bool   `json:"summary_only"`
+	TagMatchMode         string `json:"tag_match_mode"`
+	TagIDs               []uint `json:"tag_ids"`
 	SortOrder            int    `json:"sort_order"`
 }
 
@@ -47,22 +54,48 @@ func (r *NewspaperRepository) ListModuleConfigs() ([]NewspaperModuleConfigDTO, e
 	for _, c := range cfgRows {
 		cfgMap[c.ModuleID] = c
 	}
+	tagMap, err := r.GetModuleTagMap()
+	if err != nil {
+		return nil, err
+	}
 
 	out := make([]NewspaperModuleConfigDTO, 0, len(modules))
 	for _, m := range modules {
+		tagIDs := tagMap[m.ID]
+		if tagIDs == nil {
+			tagIDs = []uint{}
+		}
 		dto := NewspaperModuleConfigDTO{
 			ModuleID:      m.ID,
 			ModuleName:    m.NameKey,
 			ModuleEnabled: m.Enabled,
 			Visible:       true,
+			TagMatchMode:  "any",
+			TagIDs:        tagIDs,
 		}
 		if c, ok := cfgMap[m.ID]; ok {
 			dto.Visible = c.Visible
 			dto.LookbackDaysOverride = c.LookbackDaysOverride
 			dto.MaxItemsOverride = c.MaxItemsOverride
+			dto.SummaryOnly = c.SummaryOnly
+			if strings.ToLower(strings.TrimSpace(c.TagMatchMode)) == "all" {
+				dto.TagMatchMode = "all"
+			}
 			dto.SortOrder = c.SortOrder
 		}
 		out = append(out, dto)
+	}
+	return out, nil
+}
+
+func (r *NewspaperRepository) GetModuleTagMap() (map[string][]uint, error) {
+	var rows []model.NewspaperModuleTag
+	if err := r.db.Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make(map[string][]uint)
+	for _, row := range rows {
+		out[row.ModuleID] = append(out[row.ModuleID], row.TagID)
 	}
 	return out, nil
 }
@@ -94,12 +127,18 @@ func (r *NewspaperRepository) SaveModuleConfigs(items []NewspaperModuleConfigInp
 			if maxItems < 0 {
 				maxItems = 0
 			}
+			mode := strings.ToLower(strings.TrimSpace(it.TagMatchMode))
+			if mode != "all" {
+				mode = "any"
+			}
 			var existing model.NewspaperModuleConfig
 			err := tx.Where("module_id = ?", it.ModuleID).First(&existing).Error
 			values := map[string]any{
 				"visible":                it.Visible,
 				"lookback_days_override": lookback,
 				"max_items_override":     maxItems,
+				"summary_only":           it.SummaryOnly,
+				"tag_match_mode":         mode,
 				"sort_order":             it.SortOrder,
 				"updated_at":             now,
 			}
@@ -113,6 +152,22 @@ func (r *NewspaperRepository) SaveModuleConfigs(items []NewspaperModuleConfigInp
 				}
 			} else {
 				if err := tx.Model(&model.NewspaperModuleConfig{}).Where("module_id = ?", it.ModuleID).Updates(values).Error; err != nil {
+					return err
+				}
+			}
+			if err := tx.Where("module_id = ?", it.ModuleID).Delete(&model.NewspaperModuleTag{}).Error; err != nil {
+				return err
+			}
+			seenTags := make(map[uint]bool, len(it.TagIDs))
+			for _, tid := range it.TagIDs {
+				if tid == 0 || seenTags[tid] {
+					continue
+				}
+				seenTags[tid] = true
+				if err := tx.Create(&model.NewspaperModuleTag{
+					ModuleID: it.ModuleID,
+					TagID:    tid,
+				}).Error; err != nil {
 					return err
 				}
 			}

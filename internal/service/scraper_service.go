@@ -11,10 +11,10 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/event"
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module"
-	"github.com/UtopiaXC/UtopiaDaily/internal/module/external"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/registry"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/scrapers"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
+	"github.com/UtopiaXC/UtopiaDaily/internal/runtime"
 )
 
 type ModuleFieldView struct {
@@ -45,6 +45,7 @@ type ModuleSummaryView struct {
 	ID              string    `json:"module_id"`
 	Kind            string    `json:"kind"`
 	Source          string    `json:"source"`
+	Runtime         string    `json:"runtime"`
 	Name            string    `json:"name"`
 	Description     string    `json:"description"`
 	Version         string    `json:"version"`
@@ -60,6 +61,7 @@ type ModuleDetailView struct {
 	ID              string            `json:"module_id"`
 	Kind            string            `json:"kind"`
 	Source          string            `json:"source"`
+	Runtime         string            `json:"runtime"`
 	Name            string            `json:"name"`
 	Description     string            `json:"description"`
 	Version         string            `json:"version"`
@@ -112,12 +114,13 @@ func (s *ScraperService) SyncAllModules() error {
 	if err := s.reg.ReloadAll(); err != nil {
 		return err
 	}
+	rtMgr := runtime.DefaultManager()
 	for _, m := range s.reg.AllModules() {
 		meta := m.Meta()
 		envReady := true
 		if meta.Source == module.SourceExternal && meta.EntryDir != "" {
-			if external.HasRequirements(meta.EntryDir) {
-				envReady = external.IsVenvReady(meta.EntryDir)
+			if rtMgr.HasDependencies(meta.Runtime, meta.EntryDir) {
+				envReady = rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)
 			}
 		}
 		if err := s.modRepo.SyncModule(m, envReady, "", ""); err != nil {
@@ -196,7 +199,7 @@ func (s *ScraperService) RunTask(ctx context.Context, id, taskKey string) (int, 
 	if err != nil {
 		return 0, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
-	if meta := contract.Meta(); meta.Source == module.SourceExternal && !modRec.EnvReady && external.HasRequirements(meta.EntryDir) {
+	if meta := contract.Meta(); meta.Source == module.SourceExternal && !modRec.EnvReady && runtime.DefaultManager().HasDependencies(meta.Runtime, meta.EntryDir) {
 		if _, err := s.PrepareEnv(ctx, id); err != nil {
 			_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", err.Error())
 			return 0, err
@@ -359,14 +362,22 @@ func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []
 	}
 
 	hasReq := false
+	rt := modRec.Runtime
+	if rt == "" {
+		rt = runtime.RuntimeBuiltin
+	}
 	if meta := contract.Meta(); meta.Source == module.SourceExternal && meta.EntryDir != "" {
-		hasReq = external.HasRequirements(meta.EntryDir)
+		if meta.Runtime != "" {
+			rt = meta.Runtime
+		}
+		hasReq = runtime.DefaultManager().HasDependencies(rt, meta.EntryDir)
 	}
 
 	return &ModuleDetailView{
 		ID:              modRec.ID,
 		Kind:            modRec.Kind,
 		Source:          modRec.Source,
+		Runtime:         rt,
 		Name:            modRec.NameKey,
 		Description:     modRec.DescriptionKey,
 		Version:         modRec.Version,
@@ -380,19 +391,28 @@ func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []
 }
 
 func buildModuleSummaryList(reg *registry.Registry, list []model.Module) []ModuleSummaryView {
+	rtMgr := runtime.DefaultManager()
 	out := make([]ModuleSummaryView, 0, len(list))
 	for _, m := range list {
 		hasReq := false
+		rt := m.Runtime
+		if rt == "" {
+			rt = runtime.RuntimeBuiltin
+		}
 		if contract, ok := reg.GetModule(m.ID); ok {
 			meta := contract.Meta()
+			if meta.Runtime != "" {
+				rt = meta.Runtime
+			}
 			if meta.Source == module.SourceExternal && meta.EntryDir != "" {
-				hasReq = external.HasRequirements(meta.EntryDir)
+				hasReq = rtMgr.HasDependencies(rt, meta.EntryDir)
 			}
 		}
 		out = append(out, ModuleSummaryView{
 			ID:              m.ID,
 			Kind:            m.Kind,
 			Source:          m.Source,
+			Runtime:         rt,
 			Name:            m.NameKey,
 			Description:     m.DescriptionKey,
 			Version:         m.Version,
@@ -416,12 +436,13 @@ func reloadAllModulesCommon(
 	if err := reg.ReloadAll(); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrOperationFailed)
 	}
+	rtMgr := runtime.DefaultManager()
 	for _, m := range reg.AllModules() {
 		meta := m.Meta()
 		envReady := true
 		if meta.Source == module.SourceExternal && meta.EntryDir != "" {
-			if external.HasRequirements(meta.EntryDir) {
-				envReady = external.IsVenvReady(meta.EntryDir)
+			if rtMgr.HasDependencies(meta.Runtime, meta.EntryDir) {
+				envReady = rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)
 			}
 		}
 		if err := modRepo.SyncModule(m, envReady, "", ""); err != nil {
@@ -455,12 +476,13 @@ func prepareEnvCommon(
 	if meta.Source != module.SourceExternal || meta.EntryDir == "" {
 		return "", nil
 	}
-	out, err := external.SetupVenv(ctx, meta.EntryDir)
+	out, err := runtime.DefaultManager().PrepareEnv(ctx, meta.Runtime, meta.EntryDir, nil)
 	if err != nil {
 		_ = modRepo.SetEnvReady(id, false)
 		if bus != nil {
 			bus.Emit(model.EventLevelCritical, model.EventCategoryModule, "event.module.venv_failed", map[string]any{
-				"module": id,
+				"module":  id,
+				"runtime": meta.Runtime,
 			}, map[string]any{"detail": err.Error(), "output": out}, "module", id)
 		}
 		return out, common.NewAPIError(http.StatusInternalServerError, common.ErrPluginDependencyFailed, map[string]any{"detail": err.Error()})
@@ -468,7 +490,8 @@ func prepareEnvCommon(
 	_ = modRepo.SetEnvReady(id, true)
 	if bus != nil {
 		bus.Emit(model.EventLevelNormal, model.EventCategoryModule, "event.module.venv_ready", map[string]any{
-			"module": id,
+			"module":  id,
+			"runtime": meta.Runtime,
 		}, nil, "module", id)
 	}
 	return out, nil
@@ -491,13 +514,15 @@ func enableModuleCommon(
 		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
 	meta := contract.Meta()
+	rtMgr := runtime.DefaultManager()
 	if meta.Source == module.SourceExternal && meta.EntryDir != "" {
-		if external.HasRequirements(meta.EntryDir) && !external.IsVenvReady(meta.EntryDir) {
-			if _, err := external.SetupVenv(ctx, meta.EntryDir); err != nil {
+		if rtMgr.HasDependencies(meta.Runtime, meta.EntryDir) && !rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir) {
+			if _, err := rtMgr.PrepareEnv(ctx, meta.Runtime, meta.EntryDir, nil); err != nil {
 				_ = modRepo.SetEnvReady(id, false)
 				if bus != nil {
 					bus.Emit(model.EventLevelCritical, model.EventCategoryModule, "event.module.venv_failed", map[string]any{
-						"module": id,
+						"module":  id,
+						"runtime": meta.Runtime,
 					}, map[string]any{"detail": err.Error()}, "module", id)
 				}
 				return common.NewAPIError(http.StatusInternalServerError, common.ErrPluginDependencyFailed, map[string]any{"detail": err.Error()})
@@ -505,7 +530,8 @@ func enableModuleCommon(
 			_ = modRepo.SetEnvReady(id, true)
 			if bus != nil {
 				bus.Emit(model.EventLevelNormal, model.EventCategoryModule, "event.module.venv_ready", map[string]any{
-					"module": id,
+					"module":  id,
+					"runtime": meta.Runtime,
 				}, nil, "module", id)
 			}
 		}

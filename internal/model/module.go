@@ -14,6 +14,7 @@ type Module struct {
 	ID             string    `gorm:"primaryKey;size:128" json:"module_id"`
 	Kind           string    `gorm:"size:32;not null;index" json:"kind"`
 	Source         string    `gorm:"size:32;not null;index" json:"source"`
+	Runtime        string    `gorm:"size:32;default:builtin;not null" json:"runtime"`
 	NameKey        string    `gorm:"size:128;not null" json:"name"`
 	DescriptionKey string    `gorm:"size:255" json:"description"`
 	Version        string    `gorm:"size:32;not null" json:"version"`

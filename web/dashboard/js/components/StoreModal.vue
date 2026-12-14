@@ -1,0 +1,422 @@
+<template>
+    <transition name="modal">
+        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+            <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+                <!-- Modal Header -->
+                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="material-icons text-blue-600 dark:text-blue-400 text-[20px]">storefront</span>
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('store.title') }}</h3>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button
+                            v-if="canManage"
+                            type="button"
+                            @click="managingSources = !managingSources"
+                            class="ui-btn-secondary text-xs py-1 px-2.5"
+                            :class="managingSources ? 'border-blue-400 text-blue-600 dark:text-blue-400' : ''"
+                        >
+                            <span class="material-icons text-[15px]">{{ managingSources ? 'apps' : 'dns' }}</span>
+                            <span>{{ managingSources ? t('store.back_catalog') : t('store.manage_sources') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="refreshAll"
+                            :disabled="loading"
+                            class="ui-btn-secondary text-xs py-1 px-2.5"
+                        >
+                            <span class="material-icons text-[15px]" :class="{ 'animate-spin': loading }">refresh</span>
+                            <span>{{ t('common.refresh') }}</span>
+                        </button>
+                        <button @click="$emit('close')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
+                            <span class="material-icons text-[18px]">close</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sources Manager Subview -->
+                <div v-if="managingSources" class="p-5 overflow-y-auto flex-1 space-y-5">
+                    <form v-if="canManage" @submit.prevent="addRepository" class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 space-y-3">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                            {{ t('store.add_source') }}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                            <div class="sm:col-span-3">
+                                <input v-model="newRepo.name" type="text" :placeholder="t('store.source_name')" class="ui-input text-xs py-1.5">
+                            </div>
+                            <div class="sm:col-span-6">
+                                <input v-model="newRepo.url" type="text" :placeholder="t('store.source_url')" class="ui-input font-mono text-xs py-1.5">
+                            </div>
+                            <div class="sm:col-span-1">
+                                <input v-model.number="newRepo.priority" type="number" min="1" :placeholder="t('store.source_priority')" class="ui-input font-mono text-xs py-1.5">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <button type="submit" :disabled="savingRepo" class="ui-btn-primary text-xs py-1.5 w-full justify-center">
+                                    <span class="material-icons text-[15px]">add</span>
+                                    <span>{{ t('common.add') }}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="space-y-2.5">
+                        <div v-if="repositories.length === 0" class="py-8 text-center text-xs text-slate-400">
+                            {{ t('store.no_sources') }}
+                        </div>
+                        <div
+                            v-for="repo in repositories"
+                            :key="repo.id"
+                            class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                            <div class="min-w-0 space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm font-semibold text-slate-900 dark:text-white">{{ repo.name }}</span>
+                                    <span
+                                        class="text-[10px] px-1.5 py-0.5 rounded border font-medium"
+                                        :class="repo.enabled
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
+                                            : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
+                                    >
+                                        {{ repo.enabled ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
+                                    </span>
+                                    <span class="text-[11px] font-mono text-slate-400">#{{ repo.priority }}</span>
+                                </div>
+                                <div class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">{{ repo.url }}</div>
+                                <div v-if="repo.last_error" class="text-xs text-rose-600 dark:text-rose-400 break-all">{{ repo.last_error }}</div>
+                            </div>
+                            <div v-if="canManage" class="flex items-center gap-2 flex-shrink-0">
+                                <button @click="toggleRepoEnabled(repo)" class="ui-btn-secondary text-xs py-1 px-2.5">
+                                    {{ repo.enabled ? t('common.disable') : t('common.enable') }}
+                                </button>
+                                <button @click="refreshSingleRepo(repo.id)" class="ui-btn-secondary text-xs py-1 px-2.5">
+                                    {{ t('store.sync_source') }}
+                                </button>
+                                <button @click="deleteRepo(repo.id)" class="ui-btn-secondary text-xs py-1 px-2.5 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/60">
+                                    {{ t('common.delete') }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catalog View -->
+                <div v-else class="flex-1 overflow-hidden flex flex-col">
+                    <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-950/30">
+                        <div class="relative flex-1 min-w-[200px] max-w-sm">
+                            <span class="material-icons text-[16px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
+                            <input
+                                v-model="searchQuery"
+                                type="text"
+                                :placeholder="t('store.search_placeholder')"
+                                class="ui-input pl-8 py-1.5 text-xs"
+                            >
+                        </div>
+
+                        <div v-if="kinds.length > 1" class="flex flex-wrap gap-1.5">
+                            <button
+                                type="button"
+                                @click="kindFilter = 'all'"
+                                class="px-2.5 py-1 rounded text-xs font-medium border"
+                                :class="kindFilter === 'all'
+                                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600'
+                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                            >
+                                {{ t('common.all') }}
+                            </button>
+                            <button
+                                v-for="k in kinds"
+                                :key="k"
+                                type="button"
+                                @click="kindFilter = k"
+                                class="px-2.5 py-1 rounded text-xs font-medium border"
+                                :class="kindFilter === k
+                                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600'
+                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                            >
+                                {{ t('store.kind.' + k, k) }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-5 overflow-y-auto flex-1 space-y-4">
+                        <div v-if="repoErrors.length > 0" class="space-y-1.5">
+                            <div
+                                v-for="re in repoErrors"
+                                :key="re.repository_id"
+                                class="p-2.5 rounded-md border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-300"
+                            >
+                                {{ re.name }}: {{ re.error }}
+                            </div>
+                        </div>
+
+                        <div v-if="loading" class="py-12 text-center text-slate-400 text-xs">
+                            <span class="material-icons animate-spin text-2xl text-blue-600 mb-2 block">sync</span>
+                            <span>{{ t('common.loading') }}</span>
+                        </div>
+
+                        <div v-else-if="repositories.length === 0" class="py-12 text-center space-y-3">
+                            <span class="material-icons text-4xl text-slate-300 dark:text-slate-600">cloud_off</span>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('store.no_sources_hint') }}</p>
+                            <button v-if="canManage" @click="managingSources = true" class="ui-btn-primary text-xs">
+                                {{ t('store.manage_sources') }}
+                            </button>
+                        </div>
+
+                        <div v-else-if="filteredItems.length === 0" class="py-12 text-center text-xs text-slate-400">
+                            {{ t('store.empty_catalog') }}
+                        </div>
+
+                        <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                            <div
+                                v-for="item in filteredItems"
+                                :key="item.kind + ':' + item.id"
+                                class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30 flex flex-col justify-between gap-3"
+                            >
+                                <div class="space-y-2">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <h4 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ localizedItemName(item) }}</h4>
+                                            <div class="text-[11px] font-mono text-slate-400 truncate">{{ item.id }}</div>
+                                        </div>
+                                        <span class="text-[11px] font-mono text-slate-500 flex-shrink-0">v{{ item.version }}</span>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900">
+                                            {{ t('store.kind.' + item.kind, item.kind) }}
+                                        </span>
+                                        <span
+                                            v-if="item.runtime"
+                                            class="text-[10px] px-1.5 py-0.5 rounded border font-mono bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                                        >
+                                            {{ item.runtime }}
+                                        </span>
+                                        <span
+                                            v-if="item.installed"
+                                            class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900"
+                                        >
+                                            {{ t('store.installed') }}
+                                        </span>
+                                        <span
+                                            v-if="!item.compatible"
+                                            class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900"
+                                        >
+                                            {{ t('store.incompatible') }}
+                                        </span>
+                                    </div>
+
+                                    <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{{ localizedItemDesc(item) }}</p>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800">
+                                    <span class="text-[11px] text-slate-400 truncate">{{ item.author }} · {{ item.repository_name }}</span>
+
+                                    <div v-if="canManage" class="flex items-center gap-1.5 flex-shrink-0">
+                                        <button
+                                            v-if="item.installed"
+                                            @click="uninstallItem(item)"
+                                            :disabled="busyKey === itemKey(item)"
+                                            class="ui-btn-secondary text-xs py-1 px-2.5 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/60"
+                                        >
+                                            {{ t('store.uninstall') }}
+                                        </button>
+                                        <button
+                                            v-if="!item.installed || item.update_available"
+                                            @click="installItem(item)"
+                                            :disabled="busyKey === itemKey(item) || !item.compatible"
+                                            class="ui-btn-primary text-xs py-1 px-3"
+                                        >
+                                            <span class="material-icons text-[14px]" :class="{ 'animate-spin': busyKey === itemKey(item) }">
+                                                {{ busyKey === itemKey(item) ? 'sync' : 'download' }}
+                                            </span>
+                                            <span>{{ item.update_available ? t('store.update') : t('store.install') }}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </transition>
+</template>
+
+<script>
+import http, { formatAPIError } from '../utils/http.js';
+
+export default {
+    props: {
+        show: Boolean,
+        kinds: { type: Array, default: () => [] },
+        currentUser: { type: Object, default: null },
+        currentLocale: { type: String, default: 'en_US' },
+        t: { type: Function, required: true }
+    },
+    emits: ['close', 'changed'],
+    inject: ['showToast'],
+    data() {
+        return {
+            loading: false,
+            managingSources: false,
+            savingRepo: false,
+            busyKey: '',
+            searchQuery: '',
+            kindFilter: 'all',
+            repositories: [],
+            items: [],
+            repoErrors: [],
+            newRepo: {
+                name: '',
+                url: '',
+                priority: 100
+            }
+        };
+    },
+    computed: {
+        canManage() {
+            const perms = this.currentUser?.permissions || [];
+            return this.currentUser?.role_name === 'admin' || perms.includes('store.manage');
+        },
+        filteredItems() {
+            const q = this.searchQuery.trim().toLowerCase();
+            return (this.items || []).filter(item => {
+                if (this.kindFilter !== 'all' && item.kind !== this.kindFilter) return false;
+                if (!q) return true;
+                const haystack = [
+                    item.id,
+                    item.name,
+                    item.description,
+                    item.author,
+                    ...(item.tags || [])
+                ].join(' ').toLowerCase();
+                return haystack.includes(q);
+            });
+        }
+    },
+    watch: {
+        show(val) {
+            if (val) {
+                this.managingSources = false;
+                this.kindFilter = 'all';
+                this.searchQuery = '';
+                this.refreshAll();
+            }
+        }
+    },
+    methods: {
+        itemKey(item) {
+            return `${item.kind}:${item.id}`;
+        },
+        localizedItemName(item) {
+            const loc = this.currentLocale || 'en_US';
+            return (item.name_i18n && item.name_i18n[loc]) || item.name || item.id;
+        },
+        localizedItemDesc(item) {
+            const loc = this.currentLocale || 'en_US';
+            return (item.description_i18n && item.description_i18n[loc]) || item.description || '';
+        },
+        async refreshAll() {
+            this.loading = true;
+            try {
+                const kindParam = (this.kinds || []).join(',');
+                const [repoRes, catRes] = await Promise.all([
+                    http.get('/api/dashboard/store/repositories'),
+                    http.get('/api/dashboard/store/catalog', { params: kindParam ? { kind: kindParam } : {} })
+                ]);
+                this.repositories = repoRes.data || [];
+                this.items = catRes.data?.items || [];
+                this.repoErrors = catRes.data?.repo_errors || [];
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.loading = false;
+            }
+        },
+        async addRepository() {
+            if (!this.newRepo.name.trim() || !this.newRepo.url.trim()) return;
+            this.savingRepo = true;
+            try {
+                await http.post('/api/dashboard/store/repositories', {
+                    name: this.newRepo.name.trim(),
+                    url: this.newRepo.url.trim(),
+                    priority: Number(this.newRepo.priority) || 100,
+                    enabled: true
+                });
+                this.newRepo = { name: '', url: '', priority: 100 };
+                this.showToast(this.t('common.saved_success'), 'success');
+                await this.refreshAll();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.savingRepo = false;
+            }
+        },
+        async toggleRepoEnabled(repo) {
+            try {
+                await http.put(`/api/dashboard/store/repositories/${repo.id}`, {
+                    name: repo.name,
+                    url: repo.url,
+                    priority: repo.priority,
+                    enabled: !repo.enabled
+                });
+                await this.refreshAll();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async refreshSingleRepo(id) {
+            try {
+                await http.post(`/api/dashboard/store/repositories/${id}/refresh`);
+                this.showToast(this.t('common.saved_success'), 'success');
+                await this.refreshAll();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async deleteRepo(id) {
+            try {
+                await http.delete(`/api/dashboard/store/repositories/${id}`);
+                this.showToast(this.t('common.saved_success'), 'success');
+                await this.refreshAll();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async installItem(item) {
+            this.busyKey = this.itemKey(item);
+            try {
+                await http.post('/api/dashboard/store/install', {
+                    repository_id: item.repository_id,
+                    package_id: item.id,
+                    kind: item.kind
+                });
+                this.showToast(this.t('store.install_success'), 'success');
+                await this.refreshAll();
+                this.$emit('changed');
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.busyKey = '';
+            }
+        },
+        async uninstallItem(item) {
+            this.busyKey = this.itemKey(item);
+            try {
+                await http.post('/api/dashboard/store/uninstall', {
+                    package_id: item.id,
+                    kind: item.kind
+                });
+                this.showToast(this.t('store.uninstall_success'), 'success');
+                await this.refreshAll();
+                this.$emit('changed');
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.busyKey = '';
+            }
+        }
+    }
+};
+</script>
