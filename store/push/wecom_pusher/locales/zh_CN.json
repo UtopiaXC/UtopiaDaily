@@ -1,0 +1,6 @@
+{
+  "module.wecom_pusher.name": "企业微信群机器人",
+  "module.wecom_pusher.description": "通过企业微信群机器人 Webhook 推送 Markdown 新闻简报",
+  "module.wecom_pusher.config.webhook_url.desc": "机器人 Webhook 地址",
+  "module.wecom_pusher.config.webhook_url.hint": "企业微信群机器人 Webhook URL，个人推送留空时使用"
+}

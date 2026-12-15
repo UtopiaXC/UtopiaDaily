@@ -363,5 +363,17 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 		}
 	}
 
+	var storeRepoCount int64
+	if err := db.Model(&model.StoreRepository{}).Count(&storeRepoCount).Error; err == nil && storeRepoCount == 0 {
+		_ = db.Create(&model.StoreRepository{
+			Name:      "UtopiaDaily Official Store",
+			URL:       "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/store.json",
+			Enabled:   true,
+			Priority:  10,
+			CreatedAt: now,
+			UpdatedAt: now,
+		}).Error
+	}
+
 	return nil
 }

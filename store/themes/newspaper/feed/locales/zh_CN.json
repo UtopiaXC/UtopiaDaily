@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "信息流",
+  "theme.feed.description": "紧凑高效的时间线信息流布局",
+  "theme.feed.config.accent_color.desc": "激活状态强调色",
+  "theme.feed.config.controls_bg.desc": "顶部控件背景色",
+  "theme.feed.config.controls_text.desc": "顶部控件文字色",
+  "theme.feed.config.show_dashboard_link.desc": "显示控制台跳转按钮"
+}

@@ -113,6 +113,7 @@ func main() {
 	cfgSvc.AttachThemeService(themeSvc)
 	userSvc := service.NewUserService(userRepo, roleRepo, bus)
 	clsSvc := service.NewClassificationService(clsRepo, cfgRepo, modRepo, bus, cfg)
+	clsSvc.AttachScraperRepository(scraperRepo)
 	cfgSvc.AttachClassificationService(clsSvc)
 	scraperSvc := service.NewScraperService(modRegistry, modRepo, scraperRepo, cfgRepo, classifier, bus)
 	scraperSvc.AttachClassificationService(clsSvc)

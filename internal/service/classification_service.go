@@ -92,13 +92,14 @@ type ClassificationOverviewView struct {
 }
 
 type ClassificationService struct {
-	clsRepo *repository.ClassificationRepository
-	cfgRepo *repository.ConfigRepository
-	modRepo *repository.ModuleRepository
-	onnxMgr *classification.ONNXManager
-	llmCls  *classification.LLMClassifier
-	bus     *event.Bus
-	cfg     *config.Config
+	clsRepo     *repository.ClassificationRepository
+	cfgRepo     *repository.ConfigRepository
+	modRepo     *repository.ModuleRepository
+	scraperRepo *repository.ScraperRepository
+	onnxMgr     *classification.ONNXManager
+	llmCls      *classification.LLMClassifier
+	bus         *event.Bus
+	cfg         *config.Config
 
 	bgCtx     context.Context
 	bgCancel  context.CancelFunc
@@ -141,6 +142,18 @@ func NewClassificationService(
 		wakeCh:   make(chan struct{}, 1),
 		jobs:     make(map[string]*classJobEntry),
 	}
+}
+
+func (s *ClassificationService) AttachScraperRepository(repo *repository.ScraperRepository) {
+	s.scraperRepo = repo
+}
+
+func parsePositiveInt(raw string, fallback int) int {
+	v, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || v <= 0 {
+		return fallback
+	}
+	return v
 }
 
 func (s *ClassificationService) Start() {
@@ -256,6 +269,7 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 	}
 
 	var assignments []classification.TagAssignment
+	var aiTitle, aiSummary, transTitle, transSummary string
 	var runModel string
 	var runErr error
 
@@ -265,7 +279,13 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 		assignments, runErr = s.onnxMgr.ClassifyItem(ctx, item, opts)
 	case "llm":
 		runModel = opts.LLMModel
-		assignments, runErr = s.llmCls.ClassifyItem(ctx, item, opts)
+		clsOut, llmErr := s.llmCls.ClassifyItemWithExtras(ctx, item, opts)
+		assignments = clsOut.Tags
+		aiTitle = clsOut.AITitle
+		aiSummary = clsOut.AISummary
+		transTitle = clsOut.TranslatedTitle
+		transSummary = clsOut.TranslatedSummary
+		runErr = llmErr
 	default:
 		_ = s.clsRepo.SkipTask(task.ID, "unsupported provider: "+opts.Provider)
 		return true
@@ -275,6 +295,10 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 		slog.Warn("Classification task failed", "task_id", task.ID, "module_id", task.ModuleID, "provider", opts.Provider, "error", runErr)
 		_ = s.clsRepo.FailTask(task.ID, opts.Provider, runModel, runErr.Error())
 		return true
+	}
+
+	if s.scraperRepo != nil && (aiTitle != "" || aiSummary != "" || transTitle != "" || transSummary != "") {
+		_ = s.scraperRepo.SaveAIEnrichment(task.ResultID, aiTitle, aiSummary, transTitle, transSummary, opts.TranslateTarget)
 	}
 
 	if len(assignments) == 0 {
@@ -312,16 +336,23 @@ func (s *ClassificationService) resolveEffectiveOptions(moduleID string) (classi
 	truncateStrategy := classification.NormalizeTruncateStrategy(sysMap["classification_truncate_strategy"])
 
 	opts := classification.EngineOptions{
-		Provider:         strings.ToLower(strings.TrimSpace(sysMap["classification_provider"])),
-		ModelName:        strings.TrimSpace(sysMap["classification_onnx_model"]),
-		Confidence:       conf,
-		MaxInputChars:    maxInputChars,
-		TruncateStrategy: truncateStrategy,
-		LLMProtocol:      strings.ToLower(strings.TrimSpace(sysMap["classification_llm_protocol"])),
-		LLMURL:           strings.TrimSpace(sysMap["classification_llm_url"]),
-		LLMAPIKey:        strings.TrimSpace(sysMap["classification_llm_api_key"]),
-		LLMModel:         strings.TrimSpace(sysMap["classification_llm_model"]),
-		LLMPrompt:        strings.TrimSpace(sysMap["classification_llm_prompt"]),
+		Provider:               strings.ToLower(strings.TrimSpace(sysMap["classification_provider"])),
+		ModelName:              strings.TrimSpace(sysMap["classification_onnx_model"]),
+		Confidence:             conf,
+		MaxInputChars:          maxInputChars,
+		TruncateStrategy:       truncateStrategy,
+		LLMProtocol:            strings.ToLower(strings.TrimSpace(sysMap["classification_llm_protocol"])),
+		LLMURL:                 strings.TrimSpace(sysMap["classification_llm_url"]),
+		LLMAPIKey:              strings.TrimSpace(sysMap["classification_llm_api_key"]),
+		LLMModel:               strings.TrimSpace(sysMap["classification_llm_model"]),
+		LLMPrompt:              strings.TrimSpace(sysMap["classification_llm_prompt"]),
+		TranslateEnabled:       strings.EqualFold(strings.TrimSpace(sysMap["classification_translate_enabled"]), "true"),
+		TranslateTarget:        strings.TrimSpace(sysMap["classification_translate_target"]),
+		TranslateTitleMaxLen:   parsePositiveInt(sysMap["classification_translate_title_max_len"], 25),
+		TranslateSummaryMaxLen: parsePositiveInt(sysMap["classification_translate_summary_max_len"], 120),
+	}
+	if opts.TranslateTarget == "" {
+		opts.TranslateTarget = "zh_CN"
 	}
 	if opts.Provider == "" {
 		opts.Provider = "none"

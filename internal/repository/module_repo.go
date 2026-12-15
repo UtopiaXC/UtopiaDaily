@@ -170,6 +170,29 @@ func (r *ModuleRepository) ListByKind(kind string) ([]model.Module, error) {
 	return list, err
 }
 
+func (r *ModuleRepository) ReconcileMissingModules(loadedIDs map[string]bool) error {
+	var mods []model.Module
+	if err := r.db.Find(&mods).Error; err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	for _, m := range mods {
+		if loadedIDs[m.ID] {
+			continue
+		}
+		if m.Source == model.ModuleSourceBuiltin || m.Enabled {
+			if err := r.db.Model(&model.Module{}).Where("id = ?", m.ID).Updates(map[string]any{
+				"source":     model.ModuleSourceExternal,
+				"enabled":    false,
+				"updated_at": now,
+			}).Error; err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (r *ModuleRepository) GetByID(id string) (*model.Module, error) {
 	var m model.Module
 	if err := r.db.Where("id = ?", id).First(&m).Error; err != nil {

@@ -56,7 +56,22 @@ func (in *Installer) FetchIndex(ctx context.Context, indexURL string) (*StoreInd
 	if err := ValidateHTTPURL(indexURL); err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, indexURL, nil)
+	body, err := in.fetchBytesHTTP(ctx, indexURL, maxIndexBytes, "store index")
+	if err != nil {
+		return nil, err
+	}
+	var idx StoreIndex
+	if err := json.Unmarshal(body, &idx); err != nil {
+		return nil, fmt.Errorf("invalid store index JSON: %w", err)
+	}
+	if idx.SchemaVersion <= 0 {
+		idx.SchemaVersion = 1
+	}
+	return &idx, nil
+}
+
+func (in *Installer) fetchBytesHTTP(ctx context.Context, rawURL string, limit int64, label string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -67,23 +82,16 @@ func (in *Installer) FetchIndex(ctx context.Context, indexURL string) (*StoreInd
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("store index returned HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("%s returned HTTP %d", label, resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxIndexBytes+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(body) > maxIndexBytes {
-		return nil, errors.New("store index exceeds 4MB size limit")
+	if int64(len(body)) > limit {
+		return nil, fmt.Errorf("%s exceeds size limit", label)
 	}
-	var idx StoreIndex
-	if err := json.Unmarshal(body, &idx); err != nil {
-		return nil, fmt.Errorf("invalid store index JSON: %w", err)
-	}
-	if idx.SchemaVersion <= 0 {
-		idx.SchemaVersion = 1
-	}
-	return &idx, nil
+	return body, nil
 }
 
 type manifestHeader struct {
@@ -110,26 +118,9 @@ func (in *Installer) DownloadAndInstall(
 		return "", errors.New("invalid package id")
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	archiveBytes, err := in.fetchBytesHTTP(ctx, downloadURL, maxArchiveBytes, "archive download")
 	if err != nil {
 		return "", err
-	}
-	req.Header.Set("User-Agent", "UtopiaDaily-Store/1.0")
-	resp, err := in.httpClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("archive download returned HTTP %d", resp.StatusCode)
-	}
-
-	archiveBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxArchiveBytes+1))
-	if err != nil {
-		return "", err
-	}
-	if len(archiveBytes) > maxArchiveBytes {
-		return "", errors.New("package archive exceeds 50MB limit")
 	}
 
 	sum := sha256.Sum256(archiveBytes)

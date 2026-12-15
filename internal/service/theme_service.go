@@ -79,16 +79,27 @@ func (s *ThemeService) SyncAllThemes() error {
 	if err := s.reg.ReloadAll(); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrOperationFailed)
 	}
+	builtinIDs := make(map[string]bool)
 	externalIDs := make(map[string]bool)
 	for _, desc := range s.reg.List("") {
-		if desc.Source == model.ThemeSourceExternal {
+		if desc.Source == model.ThemeSourceBuiltin {
+			builtinIDs[desc.ID] = true
+		} else if desc.Source == model.ThemeSourceExternal {
 			externalIDs[desc.ID] = true
 		}
 		if err := s.repo.SyncTheme(desc); err != nil {
 			return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 		}
 	}
+	_ = s.repo.RemoveMissingBuiltinThemes(builtinIDs)
 	_ = s.repo.RemoveMissingExternalThemes(externalIDs)
+	if s.cfgRepo != nil {
+		if cur, err := s.cfgRepo.Get("newspaper_theme"); err == nil && strings.TrimSpace(cur) != "" {
+			if _, ok := s.reg.Get(strings.TrimSpace(cur)); !ok {
+				_ = s.cfgRepo.Set("newspaper_theme", "classic")
+			}
+		}
+	}
 	return nil
 }
 

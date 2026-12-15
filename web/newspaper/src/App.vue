@@ -70,14 +70,12 @@
 
 <script>
 import ThemeClassic from './themes/ThemeClassic.vue'
-import ThemeModern from './themes/ThemeModern.vue'
-import ThemeFeed from './themes/ThemeFeed.vue'
 
 const ACCESS_KEY = 'utd_access_token'
 const REFRESH_KEY = 'utd_refresh_token'
 const USER_KEY = 'utd_user'
 const THEME_STORAGE_KEY = 'utd_newspaper_theme'
-const BUILTIN_THEMES = new Set(['classic', 'modern', 'feed'])
+const BUILTIN_THEMES = new Set(['classic'])
 
 function getStoredToken(key) {
   return localStorage.getItem(key) || sessionStorage.getItem(key) || ''
@@ -100,7 +98,7 @@ function clearStoredAuth() {
 
 export default {
   name: 'NewspaperApp',
-  components: { ThemeClassic, ThemeModern, ThemeFeed },
+  components: { ThemeClassic },
   data() {
     return {
       loading: true,
@@ -130,9 +128,7 @@ export default {
         allow_theme_switch: true
       },
       availableThemes: [
-        { theme_id: 'classic', source: 'builtin', name: 'newspaper.theme.classic' },
-        { theme_id: 'modern', source: 'builtin', name: 'newspaper.theme.modern' },
-        { theme_id: 'feed', source: 'builtin', name: 'newspaper.theme.feed' }
+        { theme_id: 'classic', source: 'builtin', name: 'newspaper.theme.classic' }
       ],
       themeConfigs: {},
       previewThemeParam: typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('preview_theme') || '').trim() : '',
@@ -192,8 +188,6 @@ export default {
       return `/themes/newspaper/${encodeURIComponent(this.activeTheme)}/${entry}`
     },
     activeThemeComponent() {
-      if (this.activeTheme === 'modern') return 'ThemeModern'
-      if (this.activeTheme === 'feed') return 'ThemeFeed'
       return 'ThemeClassic'
     },
     mastheadTitle() {

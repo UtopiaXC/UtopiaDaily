@@ -36,20 +36,24 @@ type PushSourceRuleDTO struct {
 }
 
 type UserPushSubscriptionDTO struct {
-	ID            uint                `json:"id"`
-	Name          string              `json:"name"`
-	PushModuleID  string              `json:"push_module_id"`
-	ThemeID       string              `json:"theme_id,omitempty"`
-	Enabled       bool                `json:"enabled"`
-	Target        string              `json:"target"`
-	CronExpr      string              `json:"cron_expr,omitempty"`
-	Schedules     []PushScheduleDTO   `json:"schedules"`
-	DigestTitle   string              `json:"digest_title"`
-	MaxItems      int                 `json:"max_items"`
-	LookbackHours int                 `json:"lookback_hours"`
-	SourceIDs     []string            `json:"source_ids,omitempty"`
-	SourceRules   []PushSourceRuleDTO `json:"source_rules"`
-	LastPushedAt  *time.Time          `json:"last_pushed_at,omitempty"`
+	ID                   uint                `json:"id"`
+	Name                 string              `json:"name"`
+	PushModuleID         string              `json:"push_module_id"`
+	ThemeID              string              `json:"theme_id,omitempty"`
+	Enabled              bool                `json:"enabled"`
+	Target               string              `json:"target"`
+	CronExpr             string              `json:"cron_expr,omitempty"`
+	Schedules            []PushScheduleDTO   `json:"schedules"`
+	DigestTitle          string              `json:"digest_title"`
+	MaxItems             int                 `json:"max_items"`
+	LookbackHours        int                 `json:"lookback_hours"`
+	UseAITitle           bool                `json:"use_ai_title"`
+	UseTranslatedTitle   bool                `json:"use_translated_title"`
+	UseAISummary         bool                `json:"use_ai_summary"`
+	UseTranslatedSummary bool                `json:"use_translated_summary"`
+	SourceIDs            []string            `json:"source_ids,omitempty"`
+	SourceRules          []PushSourceRuleDTO `json:"source_rules"`
+	LastPushedAt         *time.Time          `json:"last_pushed_at,omitempty"`
 }
 
 type UserPushQuotasDTO struct {
@@ -246,20 +250,24 @@ func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
 		themeID = *sub.ThemeID
 	}
 	return UserPushSubscriptionDTO{
-		ID:            sub.ID,
-		Name:          sub.Name,
-		PushModuleID:  sub.PushModuleID,
-		ThemeID:       themeID,
-		Enabled:       sub.Enabled,
-		Target:        sub.Target,
-		CronExpr:      sub.CronExpr,
-		Schedules:     schedules,
-		DigestTitle:   sub.DigestTitle,
-		MaxItems:      sub.MaxItems,
-		LookbackHours: sub.LookbackHours,
-		SourceIDs:     srcIDs,
-		SourceRules:   rules,
-		LastPushedAt:  sub.LastPushedAt,
+		ID:                   sub.ID,
+		Name:                 sub.Name,
+		PushModuleID:         sub.PushModuleID,
+		ThemeID:              themeID,
+		Enabled:              sub.Enabled,
+		Target:               sub.Target,
+		CronExpr:             sub.CronExpr,
+		Schedules:            schedules,
+		DigestTitle:          sub.DigestTitle,
+		MaxItems:             sub.MaxItems,
+		LookbackHours:        sub.LookbackHours,
+		UseAITitle:           sub.UseAITitle,
+		UseTranslatedTitle:   sub.UseTranslatedTitle,
+		UseAISummary:         sub.UseAISummary,
+		UseTranslatedSummary: sub.UseTranslatedSummary,
+		SourceIDs:            srcIDs,
+		SourceRules:          rules,
+		LastPushedAt:         sub.LastPushedAt,
 	}
 }
 
@@ -472,17 +480,21 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 	}
 
 	sub := &model.UserPushSubscription{
-		ID:            dto.ID,
-		UserID:        userID,
-		Name:          name,
-		PushModuleID:  dto.PushModuleID,
-		ThemeID:       themePtr,
-		Enabled:       dto.Enabled,
-		Target:        strings.TrimSpace(dto.Target),
-		CronExpr:      cronExpr,
-		DigestTitle:   digestTitle,
-		MaxItems:      maxItems,
-		LookbackHours: lookbackHours,
+		ID:                   dto.ID,
+		UserID:               userID,
+		Name:                 name,
+		PushModuleID:         dto.PushModuleID,
+		ThemeID:              themePtr,
+		Enabled:              dto.Enabled,
+		Target:               strings.TrimSpace(dto.Target),
+		CronExpr:             cronExpr,
+		DigestTitle:          digestTitle,
+		MaxItems:             maxItems,
+		LookbackHours:        lookbackHours,
+		UseAITitle:           dto.UseAITitle,
+		UseTranslatedTitle:   dto.UseTranslatedTitle,
+		UseAISummary:         dto.UseAISummary,
+		UseTranslatedSummary: dto.UseTranslatedSummary,
 	}
 	sourceRules := normalizeSourceRules(dto)
 	return sub, schedules, sourceRules, nil
@@ -603,6 +615,10 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 		tid := strings.TrimSpace(req.ThemeID)
 		sub.ThemeID = &tid
 	}
+	sub.UseAITitle = req.UseAITitle
+	sub.UseTranslatedTitle = req.UseTranslatedTitle
+	sub.UseAISummary = req.UseAISummary
+	sub.UseTranslatedSummary = req.UseTranslatedSummary
 	rules := normalizeSourceRules(req)
 	if len(rules) > 0 || req.SourceRules != nil || req.SourceIDs != nil {
 		sub.Sources = make([]model.UserPushSource, 0, len(rules))
@@ -721,7 +737,7 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 
 	articles := make([]mailer.DigestArticle, 0, len(merged))
 	for _, entry := range merged {
-		articles = append(articles, toDigestArticle(entry.result, entry.summaryOnly))
+		articles = append(articles, toDigestArticleWithDisplay(entry.result, entry.summaryOnly, sub.UseAITitle, sub.UseTranslatedTitle, sub.UseAISummary, sub.UseTranslatedSummary))
 	}
 
 	rows, _ := s.modRepo.GetConfigRows(sub.PushModuleID)
@@ -811,25 +827,30 @@ func (s *PushService) ListUserDeliveryLogs(userID uint, limit int) ([]model.Push
 }
 
 func toDigestArticle(r model.ScraperResult, summaryOnly bool) mailer.DigestArticle {
+	return toDigestArticleWithDisplay(r, summaryOnly, false, false, false, false)
+}
+
+func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, useAITitle, useTransTitle, useAISummary, useTransSummary bool) mailer.DigestArticle {
 	tags := make([]string, 0, len(r.ResultTags))
 	for _, rt := range r.ResultTags {
 		if rt.Tag != nil && rt.Tag.Name != "" {
 			tags = append(tags, rt.Tag.Name)
 		}
 	}
-	content := r.Content
+	resolved := ResolveArticleDisplay(r, useAITitle, useTransTitle, useAISummary, useTransSummary)
+	content := resolved.Content
 	if summaryOnly {
 		content = ""
 	}
 	return mailer.DigestArticle{
-		Title:       r.Title,
-		Summary:     r.Summary,
+		Title:       resolved.Title,
+		Summary:     resolved.Summary,
 		Content:     content,
 		SourceName:  r.Source,
 		Author:      r.Author,
 		ExternalURL: r.FromURL,
 		PublishedAt: r.DatetimeReleased.Format("2006-01-02 15:04"),
-		SummaryOnly: summaryOnly,
+		SummaryOnly: summaryOnly || resolved.ContentReplaced,
 		Tags:        tags,
 	}
 }

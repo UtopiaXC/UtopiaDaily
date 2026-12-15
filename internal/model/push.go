@@ -3,24 +3,28 @@ package model
 import "time"
 
 type UserPushSubscription struct {
-	ID            uint               `gorm:"primaryKey" json:"id"`
-	UserID        uint               `gorm:"not null;index" json:"user_id"`
-	User          *User              `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
-	Name          string             `gorm:"size:128;not null;default:''" json:"name"`
-	PushModuleID  string             `gorm:"size:128;not null;index" json:"push_module_id"`
-	PushModule    *Module            `gorm:"foreignKey:PushModuleID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
-	ThemeID       *string            `gorm:"size:128;index" json:"theme_id,omitempty"`
-	Enabled       bool               `gorm:"default:false;not null" json:"enabled"`
-	Target        string             `gorm:"size:255" json:"target"`
-	CronExpr      string             `gorm:"size:64;default:'';not null" json:"cron_expr,omitempty"`
-	DigestTitle   string             `gorm:"size:128" json:"digest_title"`
-	MaxItems      int                `gorm:"default:25;not null" json:"max_items"`
-	LookbackHours int                `gorm:"default:24;not null" json:"lookback_hours"`
-	LastPushedAt  *time.Time         `json:"last_pushed_at,omitempty"`
-	Schedules     []UserPushSchedule `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"schedules,omitempty"`
-	Sources       []UserPushSource   `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"sources,omitempty"`
-	CreatedAt     time.Time          `json:"created_at"`
-	UpdatedAt     time.Time          `json:"updated_at"`
+	ID                   uint               `gorm:"primaryKey" json:"id"`
+	UserID               uint               `gorm:"not null;index" json:"user_id"`
+	User                 *User              `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+	Name                 string             `gorm:"size:128;not null;default:''" json:"name"`
+	PushModuleID         string             `gorm:"size:128;not null;index" json:"push_module_id"`
+	PushModule           *Module            `gorm:"foreignKey:PushModuleID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+	ThemeID              *string            `gorm:"size:128;index" json:"theme_id,omitempty"`
+	Enabled              bool               `gorm:"default:false;not null" json:"enabled"`
+	Target               string             `gorm:"size:255" json:"target"`
+	CronExpr             string             `gorm:"size:64;default:'';not null" json:"cron_expr,omitempty"`
+	DigestTitle          string             `gorm:"size:128" json:"digest_title"`
+	MaxItems             int                `gorm:"default:25;not null" json:"max_items"`
+	LookbackHours        int                `gorm:"default:24;not null" json:"lookback_hours"`
+	UseAITitle           bool               `gorm:"default:false;not null" json:"use_ai_title"`
+	UseTranslatedTitle   bool               `gorm:"default:false;not null" json:"use_translated_title"`
+	UseAISummary         bool               `gorm:"default:false;not null" json:"use_ai_summary"`
+	UseTranslatedSummary bool               `gorm:"default:false;not null" json:"use_translated_summary"`
+	LastPushedAt         *time.Time         `json:"last_pushed_at,omitempty"`
+	Schedules            []UserPushSchedule `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"schedules,omitempty"`
+	Sources              []UserPushSource   `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"sources,omitempty"`
+	CreatedAt            time.Time          `json:"created_at"`
+	UpdatedAt            time.Time          `json:"updated_at"`
 }
 
 func (UserPushSubscription) TableName() string {

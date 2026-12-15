@@ -1,0 +1,10 @@
+{
+  "module.gotify_pusher.name": "Gotify Push",
+  "module.gotify_pusher.description": "Delivers Markdown notifications through a self-hosted Gotify server",
+  "module.gotify_pusher.config.server_url.desc": "Gotify Server URL",
+  "module.gotify_pusher.config.server_url.hint": "Base URL of your Gotify instance, such as https://push.example.com",
+  "module.gotify_pusher.config.app_token.desc": "Default App Token",
+  "module.gotify_pusher.config.app_token.hint": "Application token from Gotify; task recipients may provide a custom token",
+  "module.gotify_pusher.config.priority.desc": "Message Priority",
+  "module.gotify_pusher.config.priority.hint": "Integer priority between 0 and 10"
+}

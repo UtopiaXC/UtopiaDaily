@@ -1,0 +1,14 @@
+{
+  "module.bilibili_ranking_and_update.name": "Bilibili Ranking & Updates",
+  "module.bilibili_ranking_and_update.description": "Fetches Bilibili trending video rankings and tracked creator uploads",
+  "module.bilibili_ranking_and_update.config.uploader_id.desc": "Uploader UIDs",
+  "module.bilibili_ranking_and_update.config.uploader_id.hint": "List of Bilibili uploader numeric UIDs to track",
+  "module.bilibili_ranking_and_update.config.ranking_limit.desc": "Ranking Limit",
+  "module.bilibili_ranking_and_update.config.ranking_limit.hint": "Maximum ranking items stored per run",
+  "module.bilibili_ranking_and_update.config.cookie.desc": "Session Cookie",
+  "module.bilibili_ranking_and_update.config.cookie.hint": "Use QR login below to populate cookies for higher reliability",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Fetch Trending Ranking",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Fetch Bilibili sitewide trending ranking videos",
+  "module.bilibili_ranking_and_update.task.fetch_update.name": "Fetch Uploader Updates",
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Fetch latest uploaded videos for configured uploaders"
+}

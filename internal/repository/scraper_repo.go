@@ -425,6 +425,32 @@ func (r *ScraperRepository) CountResults() (int64, error) {
 	return cnt, err
 }
 
+func (r *ScraperRepository) SaveAIEnrichment(resultID uint, aiTitle, aiSummary, transTitle, transSummary, transLang string) error {
+	if resultID == 0 {
+		return nil
+	}
+	updates := map[string]any{}
+	if v := strings.TrimSpace(aiTitle); v != "" {
+		updates["ai_title"] = v
+	}
+	if v := strings.TrimSpace(aiSummary); v != "" {
+		updates["ai_summary"] = v
+	}
+	if v := strings.TrimSpace(transTitle); v != "" {
+		updates["translated_title"] = v
+	}
+	if v := strings.TrimSpace(transSummary); v != "" {
+		updates["translated_summary"] = v
+	}
+	if strings.TrimSpace(transTitle) != "" || strings.TrimSpace(transSummary) != "" {
+		updates["translated_language"] = strings.TrimSpace(transLang)
+	}
+	if len(updates) == 0 {
+		return nil
+	}
+	return r.db.Model(&model.ScraperResult{}).Where("id = ?", resultID).Updates(updates).Error
+}
+
 func (r *ScraperRepository) CountClassificationSlot() (groups int64, tags int64) {
 	var defProfile model.TagProfile
 	if err := r.db.Order("is_default DESC, id ASC").First(&defProfile).Error; err == nil && defProfile.ID > 0 {

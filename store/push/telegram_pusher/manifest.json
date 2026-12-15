@@ -1,0 +1,16 @@
+{
+  "id": "telegram_pusher",
+  "kind": "push",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "bot_token", "type": "password", "secret": true, "default_value": "", "sort_order": 1 },
+    { "key": "default_chat_id", "type": "string", "default_value": "", "sort_order": 2 },
+    { "key": "api_base_url", "type": "string", "default_value": "https://api.telegram.org", "sort_order": 3 },
+    { "key": "parse_mode", "type": "select", "default_value": "HTML", "options": ["HTML", "Markdown", "plain"], "sort_order": 4 },
+    { "key": "disable_web_page_preview", "type": "bool", "default_value": "true", "sort_order": 5 }
+  ],
+  "tasks": []
+}

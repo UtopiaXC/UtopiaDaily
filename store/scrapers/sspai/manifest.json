@@ -1,0 +1,14 @@
+{
+  "id": "sspai",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "max_items", "type": "int", "default_value": "20", "sort_order": 1 }
+  ],
+  "tasks": [
+    { "key": "fetch_articles", "default_cron": "0 */3 * * *", "default_enabled": false }
+  ]
+}

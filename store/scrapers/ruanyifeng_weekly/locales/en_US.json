@@ -1,0 +1,10 @@
+{
+  "module.ruanyifeng_weekly.name": "Ruanyifeng Weekly & Blog",
+  "module.ruanyifeng_weekly.description": "Collects Technology Enthusiast Weekly and essays from Ruanyifeng official Atom feed",
+  "module.ruanyifeng_weekly.config.only_weekly.desc": "Weekly Issues Only",
+  "module.ruanyifeng_weekly.config.only_weekly.hint": "When enabled, excludes non-weekly essays from results",
+  "module.ruanyifeng_weekly.config.max_items.desc": "Max Items",
+  "module.ruanyifeng_weekly.config.max_items.hint": "Maximum posts retained per run",
+  "module.ruanyifeng_weekly.task.fetch_blog.name": "Fetch Weekly & Blog",
+  "module.ruanyifeng_weekly.task.fetch_blog.desc": "Collect latest posts from Ruanyifeng official Atom feed"
+}

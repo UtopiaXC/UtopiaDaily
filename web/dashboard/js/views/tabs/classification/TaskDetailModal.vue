@@ -94,6 +94,22 @@
                         <pre class="text-xs font-mono text-rose-700 dark:text-rose-300 whitespace-pre-wrap break-all">{{ task.error_message }}</pre>
                     </div>
 
+                    <div
+                        v-if="task.article && (task.article.ai_title || task.article.ai_summary || task.article.translated_title || task.article.translated_summary)"
+                        class="p-3.5 rounded-lg border border-blue-200/70 dark:border-blue-900/50 bg-blue-50/40 dark:bg-blue-950/20 space-y-1.5 text-xs"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">{{ t('data.ai_enrichment_title') }}</span>
+                            <span v-if="task.article.translated_language" class="font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300">
+                                {{ task.article.translated_language }}
+                            </span>
+                        </div>
+                        <div v-if="task.article.ai_title"><span class="text-slate-500 dark:text-slate-400 mr-1.5">{{ t('data.ai_title_label') }}:</span><span class="font-medium text-slate-900 dark:text-white">{{ task.article.ai_title }}</span></div>
+                        <div v-if="task.article.ai_summary"><span class="text-slate-500 dark:text-slate-400 mr-1.5">{{ t('data.ai_summary_label') }}:</span><span class="text-slate-700 dark:text-slate-200">{{ task.article.ai_summary }}</span></div>
+                        <div v-if="task.article.translated_title"><span class="text-slate-500 dark:text-slate-400 mr-1.5">{{ t('data.translated_title_label') }}:</span><span class="font-medium text-slate-900 dark:text-white">{{ task.article.translated_title }}</span></div>
+                        <div v-if="task.article.translated_summary"><span class="text-slate-500 dark:text-slate-400 mr-1.5">{{ t('data.translated_summary_label') }}:</span><span class="text-slate-700 dark:text-slate-200">{{ task.article.translated_summary }}</span></div>
+                    </div>
+
                     <div class="space-y-2">
                         <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                             {{ t('classification.task_detail_tags') }}

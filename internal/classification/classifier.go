@@ -33,6 +33,14 @@ type Result struct {
 	Tags        []TagAssignment
 }
 
+type ClassificationOutput struct {
+	Tags              []TagAssignment `json:"tags"`
+	AITitle           string          `json:"ai_title,omitempty"`
+	AISummary         string          `json:"ai_summary,omitempty"`
+	TranslatedTitle   string          `json:"translated_title,omitempty"`
+	TranslatedSummary string          `json:"translated_summary,omitempty"`
+}
+
 type TagSpec struct {
 	ID          uint     `json:"id"`
 	Name        string   `json:"name"`
@@ -58,17 +66,21 @@ type ProfileSpec struct {
 }
 
 type EngineOptions struct {
-	Provider         string      `json:"provider"`
-	ModelName        string      `json:"model_name"`
-	Confidence       int         `json:"confidence"`
-	MaxInputChars    int         `json:"max_input_chars"`
-	TruncateStrategy string      `json:"truncate_strategy"`
-	LLMProtocol      string      `json:"llm_protocol"`
-	LLMURL           string      `json:"llm_url"`
-	LLMAPIKey        string      `json:"llm_api_key"`
-	LLMModel         string      `json:"llm_model"`
-	LLMPrompt        string      `json:"llm_prompt"`
-	Profile          ProfileSpec `json:"profile"`
+	Provider               string      `json:"provider"`
+	ModelName              string      `json:"model_name"`
+	Confidence             int         `json:"confidence"`
+	MaxInputChars          int         `json:"max_input_chars"`
+	TruncateStrategy       string      `json:"truncate_strategy"`
+	LLMProtocol            string      `json:"llm_protocol"`
+	LLMURL                 string      `json:"llm_url"`
+	LLMAPIKey              string      `json:"llm_api_key"`
+	LLMModel               string      `json:"llm_model"`
+	LLMPrompt              string      `json:"llm_prompt"`
+	TranslateEnabled       bool        `json:"translate_enabled"`
+	TranslateTarget        string      `json:"translate_target"`
+	TranslateTitleMaxLen   int         `json:"translate_title_max_len"`
+	TranslateSummaryMaxLen int         `json:"translate_summary_max_len"`
+	Profile                ProfileSpec `json:"profile"`
 }
 
 type SlotStatus struct {

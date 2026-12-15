@@ -347,6 +347,22 @@
                             </div>
                         </div>
 
+                        <div
+                            v-if="detailModal.item.ai_title || detailModal.item.ai_summary || detailModal.item.translated_title || detailModal.item.translated_summary"
+                            class="p-3.5 rounded-lg border border-blue-200/70 dark:border-blue-900/50 bg-blue-50/40 dark:bg-blue-950/20 space-y-2 text-xs"
+                        >
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">{{ t('data.ai_enrichment_title') }}</span>
+                                <span v-if="detailModal.item.translated_language" class="font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300">
+                                    {{ detailModal.item.translated_language }}
+                                </span>
+                            </div>
+                            <div v-if="detailModal.item.ai_title"><span class="text-slate-500 dark:text-slate-400 mr-1.5">{{ t('data.ai_title_label') }}:</span><span class="font-medium text-slate-900 dark:text-white">{{ detailModal.item.ai_title }}</span></div>
+                            <div v-if="detailModal.item.ai_summary"><span class="text-slate-500 dark:text-slate-400 mr-1.5">{{ t('data.ai_summary_label') }}:</span><span class="text-slate-700 dark:text-slate-200">{{ detailModal.item.ai_summary }}</span></div>
+                            <div v-if="detailModal.item.translated_title"><span class="text-slate-500 dark:text-slate-400 mr-1.5">{{ t('data.translated_title_label') }}:</span><span class="font-medium text-slate-900 dark:text-white">{{ detailModal.item.translated_title }}</span></div>
+                            <div v-if="detailModal.item.translated_summary"><span class="text-slate-500 dark:text-slate-400 mr-1.5">{{ t('data.translated_summary_label') }}:</span><span class="text-slate-700 dark:text-slate-200">{{ detailModal.item.translated_summary }}</span></div>
+                        </div>
+
                         <blockquote
                             v-if="detailModal.item.quotation && detailModal.item.quotation.content"
                             class="p-3 rounded-md border-l-4 border-slate-400 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-600 dark:text-slate-300"

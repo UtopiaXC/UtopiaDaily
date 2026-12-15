@@ -30,20 +30,25 @@ type NewspaperTagDTO struct {
 }
 
 type NewspaperArticleDTO struct {
-	ID               uint                     `json:"id"`
-	ModuleID         string                   `json:"module_id"`
-	Title            string                   `json:"title"`
-	Summary          string                   `json:"summary"`
-	Source           string                   `json:"source"`
-	Author           string                   `json:"author,omitempty"`
-	FromURL          string                   `json:"from_url"`
-	Content          string                   `json:"content"`
-	ContentType      string                   `json:"content_type"`
-	RenderType       string                   `json:"render_type"`
-	DatetimeReleased time.Time                `json:"datetime_released"`
-	Quotation        *NewspaperQuotationDTO   `json:"quotation,omitempty"`
-	Attachments      []NewspaperAttachmentDTO `json:"attachments,omitempty"`
-	Tags             []NewspaperTagDTO        `json:"tags,omitempty"`
+	ID                 uint                     `json:"id"`
+	ModuleID           string                   `json:"module_id"`
+	Title              string                   `json:"title"`
+	Summary            string                   `json:"summary"`
+	AITitle            string                   `json:"ai_title,omitempty"`
+	AISummary          string                   `json:"ai_summary,omitempty"`
+	TranslatedTitle    string                   `json:"translated_title,omitempty"`
+	TranslatedSummary  string                   `json:"translated_summary,omitempty"`
+	TranslatedLanguage string                   `json:"translated_language,omitempty"`
+	Source             string                   `json:"source"`
+	Author             string                   `json:"author,omitempty"`
+	FromURL            string                   `json:"from_url"`
+	Content            string                   `json:"content"`
+	ContentType        string                   `json:"content_type"`
+	RenderType         string                   `json:"render_type"`
+	DatetimeReleased   time.Time                `json:"datetime_released"`
+	Quotation          *NewspaperQuotationDTO   `json:"quotation,omitempty"`
+	Attachments        []NewspaperAttachmentDTO `json:"attachments,omitempty"`
+	Tags               []NewspaperTagDTO        `json:"tags,omitempty"`
 }
 
 type NewspaperResponse struct {
@@ -183,25 +188,37 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 			continue
 		}
 
-		content := r.Content
+		resolved := ResolveArticleDisplay(r, cfg.UseAITitle, cfg.UseTranslatedTitle, cfg.UseAISummary, cfg.UseTranslatedSummary)
+		content := resolved.Content
 		contentType := r.ContentType
+		renderType := r.RenderType
+		if resolved.ContentReplaced {
+			contentType = "markdown"
+			renderType = "raw"
+		}
 		summaryOnly := summaryOnlyMap[r.ModuleID]
 		if summaryOnly {
 			content = ""
 			contentType = "markdown"
+			renderType = "raw"
 		}
 		dto := NewspaperArticleDTO{
-			ID:               r.ID,
-			ModuleID:         r.ModuleID,
-			Title:            r.Title,
-			Summary:          r.Summary,
-			Source:           r.Source,
-			Author:           r.Author,
-			FromURL:          r.FromURL,
-			Content:          content,
-			ContentType:      contentType,
-			RenderType:       r.RenderType,
-			DatetimeReleased: r.DatetimeReleased,
+			ID:                 r.ID,
+			ModuleID:           r.ModuleID,
+			Title:              resolved.Title,
+			Summary:            resolved.Summary,
+			AITitle:            r.AITitle,
+			AISummary:          r.AISummary,
+			TranslatedTitle:    r.TranslatedTitle,
+			TranslatedSummary:  r.TranslatedSummary,
+			TranslatedLanguage: r.TranslatedLanguage,
+			Source:             r.Source,
+			Author:             r.Author,
+			FromURL:            r.FromURL,
+			Content:            content,
+			ContentType:        contentType,
+			RenderType:         renderType,
+			DatetimeReleased:   r.DatetimeReleased,
 		}
 		if r.QuotationContent != "" {
 			dto.Quotation = &NewspaperQuotationDTO{

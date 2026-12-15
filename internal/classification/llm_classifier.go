@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -87,32 +88,40 @@ func CleanContentForLLM(raw string) string {
 }
 
 func (l *LLMClassifier) ClassifyItem(ctx context.Context, item InputItem, opts EngineOptions) ([]TagAssignment, error) {
+	out, err := l.ClassifyItemWithExtras(ctx, item, opts)
+	if err != nil {
+		return nil, err
+	}
+	return out.Tags, nil
+}
+
+func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputItem, opts EngineOptions) (ClassificationOutput, error) {
 	protocol := strings.ToLower(strings.TrimSpace(opts.LLMProtocol))
 	if protocol == "" {
 		protocol = "ollama"
 	}
 	baseURL := strings.TrimRight(strings.TrimSpace(opts.LLMURL), "/")
 	if baseURL == "" {
-		return nil, errors.New("LLM endpoint URL is required")
+		return ClassificationOutput{}, errors.New("LLM endpoint URL is required")
 	}
 	modelName := strings.TrimSpace(opts.LLMModel)
 	if modelName == "" {
 		modelName = strings.TrimSpace(opts.ModelName)
 	}
 	if modelName == "" {
-		return nil, errors.New("LLM model name is required")
+		return ClassificationOutput{}, errors.New("LLM model name is required")
 	}
 	if len(opts.Profile.Groups) == 0 {
-		return nil, errors.New("no classification groups or tags configured")
+		return ClassificationOutput{}, errors.New("no classification groups or tags configured")
 	}
 
 	headerTitle, sampled := PrepareClassificationParts(item, opts.MaxInputChars, opts.TruncateStrategy)
 	if headerTitle == "" && sampled == "" {
-		return nil, errors.New("article content is empty")
+		return ClassificationOutput{}, errors.New("article content is empty")
 	}
 
-	systemPrompt, userPrompt := buildLLMPrompts(headerTitle, item.SourceName, sampled, opts.Profile, opts.LLMPrompt)
-	schema := buildOllamaTaxonomySchema(opts.Profile)
+	systemPrompt, userPrompt := buildLLMPromptsWithOptions(headerTitle, item.SourceName, sampled, opts)
+	schema := buildOllamaTaxonomySchemaWithOptions(opts.Profile, opts.TranslateEnabled)
 
 	var contentStr string
 	var err error
@@ -122,16 +131,20 @@ func (l *LLMClassifier) ClassifyItem(ctx context.Context, item InputItem, opts E
 	case "openai":
 		contentStr, err = l.callOpenAIChat(ctx, baseURL, opts.LLMAPIKey, modelName, systemPrompt, userPrompt)
 	default:
-		return nil, fmt.Errorf("unsupported LLM protocol: %s", protocol)
+		return ClassificationOutput{}, fmt.Errorf("unsupported LLM protocol: %s", protocol)
 	}
 	if err != nil {
-		return nil, err
+		return ClassificationOutput{}, err
 	}
 
-	return parseLLMClassificationOutput(contentStr, opts.Profile, opts.Confidence)
+	return parseLLMClassificationWithExtras(contentStr, opts)
 }
 
 func buildOllamaTaxonomySchema(profile ProfileSpec) map[string]any {
+	return buildOllamaTaxonomySchemaWithOptions(profile, false)
+}
+
+func buildOllamaTaxonomySchemaWithOptions(profile ProfileSpec, translateEnabled bool) map[string]any {
 	groupProps := make(map[string]any)
 	requiredGroups := make([]string, 0, len(profile.Groups))
 
@@ -197,22 +210,60 @@ func buildOllamaTaxonomySchema(profile ProfileSpec) map[string]any {
 		return nil
 	}
 
-	return map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"groups": map[string]any{
-				"type":                 "object",
-				"properties":           groupProps,
-				"required":             requiredGroups,
-				"additionalProperties": false,
-			},
+	topProps := map[string]any{
+		"ai_title":   map[string]any{"type": "string"},
+		"ai_summary": map[string]any{"type": "string"},
+		"groups": map[string]any{
+			"type":                 "object",
+			"properties":           groupProps,
+			"required":             requiredGroups,
+			"additionalProperties": false,
 		},
-		"required":             []string{"groups"},
+	}
+	requiredTop := []string{"ai_title", "ai_summary", "groups"}
+	if translateEnabled {
+		topProps["translated_title"] = map[string]any{"type": "string"}
+		topProps["translated_summary"] = map[string]any{"type": "string"}
+		requiredTop = append(requiredTop, "translated_title", "translated_summary")
+	}
+	return map[string]any{
+		"type":                 "object",
+		"properties":           topProps,
+		"required":             requiredTop,
 		"additionalProperties": false,
 	}
 }
 
+func translateLanguageLabel(code string) string {
+	switch strings.ToLower(strings.TrimSpace(code)) {
+	case "zh_cn", "zh-cn", "zh":
+		return "Simplified Chinese"
+	case "zh_tw", "zh-tw":
+		return "Traditional Chinese"
+	case "en_us", "en-us", "en":
+		return "English"
+	case "ja", "ja_jp":
+		return "Japanese"
+	case "ko", "ko_kr":
+		return "Korean"
+	default:
+		if strings.TrimSpace(code) == "" {
+			return "Simplified Chinese"
+		}
+		return strings.TrimSpace(code)
+	}
+}
+
 func buildLLMPrompts(title, sourceName, sampledBody string, profile ProfileSpec, customPrompt string) (string, string) {
+	return buildLLMPromptsWithOptions(title, sourceName, sampledBody, EngineOptions{
+		Profile:   profile,
+		LLMPrompt: customPrompt,
+	})
+}
+
+func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts EngineOptions) (string, string) {
+	profile := opts.Profile
+	customPrompt := opts.LLMPrompt
 	type exampleTag struct {
 		Tag        string  `json:"tag"`
 		Confidence float64 `json:"confidence"`
@@ -230,7 +281,11 @@ func buildLLMPrompts(title, sourceName, sampledBody string, profile ProfileSpec,
 	}
 
 	var exampleSB strings.Builder
-	exampleSB.WriteString(`{"groups":{`)
+	exampleSB.WriteString(`{"ai_title":"<concise headline <=25 Chinese chars>","ai_summary":"<concise 1-2 sentence summary>",`)
+	if opts.TranslateEnabled {
+		exampleSB.WriteString(`"translated_title":"<translated title>","translated_summary":"<translated summary>",`)
+	}
+	exampleSB.WriteString(`"groups":{`)
 	addedExample := 0
 	for _, g := range profile.Groups {
 		if len(g.Tags) == 0 {
@@ -242,7 +297,7 @@ func buildLLMPrompts(title, sourceName, sampledBody string, profile ProfileSpec,
 		exampleSB.WriteString(encodeNoEscape(g.Name))
 		exampleSB.WriteByte(':')
 		exampleSB.WriteString(encodeNoEscape(exampleGroup{
-			Reason: "<brief 1-phrase factual analysis naming core topic and all involved countries/locations>",
+			Reason: "<brief reason>",
 			Tags: []exampleTag{
 				{
 					Tag:        fmt.Sprintf("<exact tag name from group %s>", g.Name),
@@ -253,48 +308,51 @@ func buildLLMPrompts(title, sourceName, sampledBody string, profile ProfileSpec,
 		addedExample++
 	}
 	if addedExample == 0 {
-		exampleSB.WriteString(`"<exact group name>":{"reason":"<brief 1-phrase factual analysis>","tags":[{"tag":"<exact tag name>","confidence":0.9}]}`)
+		exampleSB.WriteString(`"<exact group name>":{"reason":"<brief reason>","tags":[{"tag":"<exact tag name>","confidence":0.9}]}`)
 	}
 	exampleSB.WriteString("}}")
 
 	var sb strings.Builder
-	sb.WriteString("You are an automated multilingual news classification engine.\n")
-	sb.WriteString("Classify the article independently across EVERY configured group below based on overall meaning, subject matter, and ALL involved countries/regions.\n\n")
-	sb.WriteString("Return ONLY a valid JSON object matching this exact structure:\n")
+	sb.WriteString("You are a fast, exact news tagging & summarization engine. Return ONLY valid JSON matching:\n")
 	sb.WriteString(exampleSB.String() + "\n\n")
 	sb.WriteString("Rules:\n")
-	sb.WriteString("- Evaluate EVERY group independently; for each group, first state the brief factual basis in `reason` (e.g., editorial format, core topics, or exact countries/locations involved under 20 words), then select matching `tag`(s) in `tags`.\n")
-	sb.WriteString("- Every `tag` MUST be an exact Tag name from that group's list (never output group names, raw keywords, or unlisted country/city names).\n")
-	sb.WriteString("- If a tag covers a broader category or region whose name or `optional_keywords` refer to specific countries, cities, or subtopics, map those countries/subtopics to that parent Tag name.\n")
-	sb.WriteString("- Any `optional_keywords` listed under a tag are ONLY auxiliary reference examples, NOT required match conditions; assign the best semantic tag whenever the article fits even if zero listed keywords appear verbatim.\n")
-	sb.WriteString("- Include all distinct clearly relevant tags up to each group's selection limit (for example, when multiple major regions or domains are directly involved, include up to the limit). Only emit high-confidence matches rather than 0.0 filler entries; use [] only when zero tags apply.\n")
-	sb.WriteString("- Prefer higher-priority and more specific tags over broader umbrella tags in the same group when selection slots are limited (for example, do not select a broad region or umbrella tag when higher-priority specific country or subtopic tags already match).\n")
-	sb.WriteString("- Honor each group's selection rule strictly (single = 1 best tag, limit = up to max_results tags, multi = all clearly applicable tags).\n")
-	sb.WriteString("- Set confidence between 0.0 and 1.0 (0.85-0.98 for strong clear matches, 0.65-0.84 for moderate semantic fits, below 0.50 only for weak candidates).\n")
-	if cp := strings.TrimSpace(customPrompt); cp != "" {
-		sb.WriteString("\nAdditional User Instructions:\n")
-		sb.WriteString(cp + "\n")
+	sb.WriteString("- ai_title: factual headline matching article language, strictly <=25 Chinese characters. ai_summary: concise factual summary.\n")
+	if opts.TranslateEnabled {
+		tMax := opts.TranslateTitleMaxLen
+		if tMax <= 0 {
+			tMax = 25
+		}
+		sMax := opts.TranslateSummaryMaxLen
+		if sMax <= 0 {
+			sMax = 120
+		}
+		sb.WriteString(fmt.Sprintf("- Translate into %s: translated_title <=%d chars/words, translated_summary <=%d chars/words.\n", translateLanguageLabel(opts.TranslateTarget), tMax, sMax))
 	}
-	sb.WriteString("\nConfigured Taxonomy:\n")
+	sb.WriteString("- Classify EVERY group independently using exact Tag names only; never output unlisted names.\n")
+	sb.WriteString("- `optional_keywords` are ONLY auxiliary hints, NOT required match conditions; map semantic matches.\n")
+	sb.WriteString("- Prefer higher-priority and more specific tags over broader umbrella tags; obey group limits (single=1, limit<=max, multi=all relevant) and omit 0.0 fillers.\n")
+	sb.WriteString("- Set confidence in 0.0-1.0.\n")
+	if cp := strings.TrimSpace(customPrompt); cp != "" {
+		sb.WriteString("\nInstructions: " + cp + "\n")
+	}
+	sb.WriteString("\nTaxonomy:\n")
 	for _, g := range profile.Groups {
-		modeDesc := "multi: pick all matching tags"
+		modeDesc := "multi"
 		switch strings.ToLower(strings.TrimSpace(g.SelectionMode)) {
 		case "single":
-			modeDesc = "single: pick 1 best tag"
+			modeDesc = "single:1"
 		case "limit":
 			maxR := g.MaxResults
 			if maxR <= 0 {
 				maxR = 1
 			}
-			modeDesc = fmt.Sprintf("limit: pick 1 to %d best tags", maxR)
-		case "multi":
-			modeDesc = "multi: pick all matching tags"
+			modeDesc = fmt.Sprintf("limit:%d", maxR)
 		}
 		sb.WriteString(fmt.Sprintf("- Group %q [%s]", g.Name, modeDesc))
 		if strings.TrimSpace(g.Description) != "" {
 			sb.WriteString(": " + strings.TrimSpace(g.Description))
 		}
-		sb.WriteString("\n  Tags:\n")
+		sb.WriteString("\n")
 		for _, t := range g.Tags {
 			sb.WriteString(fmt.Sprintf("  * %q", t.Name))
 			if t.Priority != 0 {
@@ -318,7 +376,7 @@ func buildLLMPrompts(title, sourceName, sampledBody string, profile ProfileSpec,
 		userSB.WriteString("Title: " + strings.TrimSpace(title) + "\n")
 	}
 	if strings.TrimSpace(sampledBody) != "" {
-		userSB.WriteString("\nArticle Content:\n")
+		userSB.WriteString("\nContent:\n")
 		userSB.WriteString(sampledBody)
 	}
 	return sb.String(), userSB.String()
@@ -740,38 +798,123 @@ func appendGroupMapRawTags(out *[]llmRawTag, gmap map[string]json.RawMessage, pr
 }
 
 func parseLLMClassificationOutput(rawContent string, profile ProfileSpec, confidencePct int) ([]TagAssignment, error) {
+	out, err := parseLLMClassificationWithExtras(rawContent, EngineOptions{
+		Profile:    profile,
+		Confidence: confidencePct,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out.Tags, nil
+}
+
+func containsCJK(s string) bool {
+	for _, r := range s {
+		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
+			return true
+		}
+	}
+	return false
+}
+
+// TruncateByCharOrWordLimit caps CJK-rich strings by character count and space-delimited languages by word count.
+func TruncateByCharOrWordLimit(raw string, limit int) string {
+	s := strings.Join(strings.Fields(strings.TrimSpace(raw)), " ")
+	if s == "" || limit <= 0 {
+		return s
+	}
+	if containsCJK(s) {
+		runes := []rune(s)
+		if len(runes) <= limit {
+			return s
+		}
+		return strings.TrimSpace(string(runes[:limit]))
+	}
+	words := strings.Fields(s)
+	if len(words) <= limit {
+		return s
+	}
+	return strings.Join(words[:limit], " ")
+}
+
+func decodeOptionalStringField(m map[string]json.RawMessage, keys ...string) string {
+	for _, k := range keys {
+		raw, ok := m[k]
+		if !ok {
+			continue
+		}
+		var s string
+		if json.Unmarshal(raw, &s) == nil {
+			if trimmed := strings.TrimSpace(s); trimmed != "" {
+				return trimmed
+			}
+		}
+	}
+	return ""
+}
+
+func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (ClassificationOutput, error) {
+	profile := opts.Profile
+	confidencePct := opts.Confidence
 	cleaned := extractJSONPayload(rawContent)
 
 	var rawTags []llmRawTag
+	var topMap map[string]json.RawMessage
 	if strings.HasPrefix(cleaned, "[") {
 		items, err := parseFlexibleTagArray([]byte(cleaned), "", "")
 		if err != nil {
-			return nil, fmt.Errorf("failed parsing LLM JSON array: %w", err)
+			return ClassificationOutput{}, fmt.Errorf("failed parsing LLM JSON array: %w", err)
 		}
 		rawTags = items
 	} else {
-		var topMap map[string]json.RawMessage
 		if err := json.Unmarshal([]byte(cleaned), &topMap); err != nil {
-			return nil, fmt.Errorf("failed parsing LLM JSON: %w", err)
+			return ClassificationOutput{}, fmt.Errorf("failed parsing LLM JSON: %w", err)
 		}
 		if groupsRaw, ok := topMap["groups"]; ok && len(bytes.TrimSpace(groupsRaw)) > 0 && bytes.TrimSpace(groupsRaw)[0] == '{' {
 			var gmap map[string]json.RawMessage
 			if err := json.Unmarshal(groupsRaw, &gmap); err != nil {
-				return nil, fmt.Errorf("failed parsing LLM groups JSON: %w", err)
+				return ClassificationOutput{}, fmt.Errorf("failed parsing LLM groups JSON: %w", err)
 			}
 			if err := appendGroupMapRawTags(&rawTags, gmap, profile); err != nil {
-				return nil, fmt.Errorf("failed parsing LLM group entries: %w", err)
+				return ClassificationOutput{}, fmt.Errorf("failed parsing LLM group entries: %w", err)
 			}
 		} else if tagsRaw, ok := topMap["tags"]; ok && len(bytes.TrimSpace(tagsRaw)) > 0 && bytes.TrimSpace(tagsRaw)[0] == '[' {
 			items, err := parseFlexibleTagArray(tagsRaw, "", "")
 			if err != nil {
-				return nil, fmt.Errorf("failed parsing LLM tags JSON: %w", err)
+				return ClassificationOutput{}, fmt.Errorf("failed parsing LLM tags JSON: %w", err)
 			}
 			rawTags = items
 		} else {
-			if err := appendGroupMapRawTags(&rawTags, topMap, profile); err != nil {
-				return nil, fmt.Errorf("failed parsing LLM group map JSON: %w", err)
+			filtered := make(map[string]json.RawMessage, len(topMap))
+			for k, v := range topMap {
+				switch k {
+				case "ai_title", "ai_summary", "translated_title", "translated_summary":
+					continue
+				default:
+					filtered[k] = v
+				}
 			}
+			if err := appendGroupMapRawTags(&rawTags, filtered, profile); err != nil {
+				return ClassificationOutput{}, fmt.Errorf("failed parsing LLM group map JSON: %w", err)
+			}
+		}
+	}
+
+	out := ClassificationOutput{}
+	if topMap != nil {
+		out.AITitle = TruncateByCharOrWordLimit(decodeOptionalStringField(topMap, "ai_title"), 25)
+		out.AISummary = strings.Join(strings.Fields(decodeOptionalStringField(topMap, "ai_summary")), " ")
+		if opts.TranslateEnabled {
+			tMax := opts.TranslateTitleMaxLen
+			if tMax <= 0 {
+				tMax = 25
+			}
+			sMax := opts.TranslateSummaryMaxLen
+			if sMax <= 0 {
+				sMax = 120
+			}
+			out.TranslatedTitle = TruncateByCharOrWordLimit(decodeOptionalStringField(topMap, "translated_title"), tMax)
+			out.TranslatedSummary = TruncateByCharOrWordLimit(decodeOptionalStringField(topMap, "translated_summary"), sMax)
 		}
 	}
 
@@ -965,14 +1108,15 @@ func parseLLMClassificationOutput(rawContent string, profile ProfileSpec, confid
 	if len(final) == 0 {
 		switch {
 		case belowThresholdCount > 0:
-			return nil, fmt.Errorf("no tags met confidence threshold %.2f (%d candidate(s) below threshold, highest: %s %.2f)", threshold, belowThresholdCount, bestFilteredTag, bestFilteredConf)
+			return ClassificationOutput{}, fmt.Errorf("no tags met confidence threshold %.2f (%d candidate(s) below threshold, highest: %s %.2f)", threshold, belowThresholdCount, bestFilteredTag, bestFilteredConf)
 		case unmatchedCount > 0:
-			return nil, fmt.Errorf("LLM returned %d tag(s), none matched configured taxonomy", unmatchedCount)
+			return ClassificationOutput{}, fmt.Errorf("LLM returned %d tag(s), none matched configured taxonomy", unmatchedCount)
 		default:
-			return nil, errors.New("LLM returned 0 classification tags")
+			return ClassificationOutput{}, errors.New("LLM returned 0 classification tags")
 		}
 	}
-	return final, nil
+	out.Tags = final
+	return out, nil
 }
 
 func (l *LLMClassifier) ListOllamaModels(ctx context.Context, baseURL string) ([]OllamaModelInfo, error) {

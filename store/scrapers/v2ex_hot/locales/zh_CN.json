@@ -1,0 +1,10 @@
+{
+  "module.v2ex_hot.name": "V2EX 技术社区热门",
+  "module.v2ex_hot.description": "通过 V2EX 官方公开 JSON 接口获取热门与最新技术讨论话题",
+  "module.v2ex_hot.config.mode.desc": "拉取榜单类型",
+  "module.v2ex_hot.config.mode.hint": "选择今日热门榜、最新发布主题或合并拉取",
+  "module.v2ex_hot.config.max_items.desc": "每次抓取条数",
+  "module.v2ex_hot.config.max_items.hint": "单次保留的话题总数上限",
+  "module.v2ex_hot.task.fetch_topics.name": "抓取 V2EX 话题",
+  "module.v2ex_hot.task.fetch_topics.desc": "拉取 V2EX 热门及最新讨论帖"
+}

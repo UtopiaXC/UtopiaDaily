@@ -103,6 +103,19 @@ func (r *ThemeRepository) RemoveMissingExternalThemes(activeExternalIDs map[stri
 	return nil
 }
 
+func (r *ThemeRepository) RemoveMissingBuiltinThemes(activeBuiltinIDs map[string]bool) error {
+	var builtins []model.Theme
+	if err := r.db.Where("source = ?", model.ThemeSourceBuiltin).Find(&builtins).Error; err != nil {
+		return err
+	}
+	for _, t := range builtins {
+		if !activeBuiltinIDs[t.ID] {
+			_ = r.db.Where("id = ?", t.ID).Delete(&model.Theme{}).Error
+		}
+	}
+	return nil
+}
+
 func (r *ThemeRepository) ListByKind(kind string, onlyEnabled bool) ([]model.Theme, error) {
 	var list []model.Theme
 	q := r.db.Model(&model.Theme{})

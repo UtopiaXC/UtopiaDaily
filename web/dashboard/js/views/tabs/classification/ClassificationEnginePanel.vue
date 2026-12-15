@@ -102,6 +102,15 @@
                             :options="formatOptions(conf.options)"
                         />
                         <CustomSelect
+                            v-else-if="conf.type === 'boolean'"
+                            v-model="engineForm[conf.key]"
+                            :disabled="!canEditSystem"
+                            :options="[
+                                { label: t('common.true'), value: 'true' },
+                                { label: t('common.false'), value: 'false' }
+                            ]"
+                        />
+                        <CustomSelect
                             v-else-if="conf.key === 'classification_onnx_model'"
                             v-model="engineForm.classification_onnx_model"
                             :disabled="!canEditSystem"
@@ -536,7 +545,11 @@ export default {
                     return conf.key === 'classification_onnx_model';
                 }
                 if (provider === 'llm') {
-                    return conf.key.startsWith('classification_llm_');
+                    if (conf.key.startsWith('classification_llm_')) return true;
+                    if (conf.key === 'classification_translate_enabled') return true;
+                    if (conf.key.startsWith('classification_translate_')) {
+                        return String(this.engineForm.classification_translate_enabled) === 'true';
+                    }
                 }
                 return false;
             });

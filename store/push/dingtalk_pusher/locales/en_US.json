@@ -1,0 +1,8 @@
+{
+  "module.dingtalk_pusher.name": "DingTalk Bot",
+  "module.dingtalk_pusher.description": "Delivers Markdown news digests via DingTalk custom group bot webhooks",
+  "module.dingtalk_pusher.config.webhook_url.desc": "Webhook URL",
+  "module.dingtalk_pusher.config.webhook_url.hint": "DingTalk custom robot webhook URL",
+  "module.dingtalk_pusher.config.sign_secret.desc": "Signing Secret",
+  "module.dingtalk_pusher.config.sign_secret.hint": "Optional HMAC signing secret starting with SEC"
+}

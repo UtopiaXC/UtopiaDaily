@@ -1,0 +1,16 @@
+{
+  "id": "rss_feed",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "feed_urls", "type": "array", "default_items": [], "sort_order": 1 },
+    { "key": "max_items_per_feed", "type": "int", "default_value": "15", "sort_order": 2 },
+    { "key": "user_agent", "type": "string", "default_value": "UtopiaDaily/0.0.1 (+https://github.com/UtopiaXC/UtopiaDaily)", "sort_order": 3 }
+  ],
+  "tasks": [
+    { "key": "fetch_feeds", "default_cron": "0 */2 * * *", "default_enabled": false }
+  ]
+}

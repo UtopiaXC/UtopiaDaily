@@ -1,0 +1,16 @@
+{
+  "module.github_trending.name": "GitHub 开源项目推荐",
+  "module.github_trending.description": "通过 GitHub 官方公开搜索接口发现近期高星热门开源项目与新锐代码库",
+  "module.github_trending.config.languages.desc": "编程语言过滤",
+  "module.github_trending.config.languages.hint": "按编程语种过滤开源项目如 Go、Python、TypeScript，留空则不限语言",
+  "module.github_trending.config.lookback_days.desc": "近期天数范围",
+  "module.github_trending.config.lookback_days.hint": "搜索最近几天内活跃或新创建的热门开源仓库",
+  "module.github_trending.config.min_stars.desc": "最低 Star 门槛",
+  "module.github_trending.config.min_stars.hint": "仅保留 Star 数达到该阈值的推荐项目",
+  "module.github_trending.config.max_items.desc": "每次抓取条数",
+  "module.github_trending.config.max_items.hint": "单次抓取保留的最大开源项目条数",
+  "module.github_trending.config.github_token.desc": "GitHub 访问令牌",
+  "module.github_trending.config.github_token.hint": "可选填写个人 PAT 提升 API 请求速率上限",
+  "module.github_trending.task.fetch_trending.name": "抓取热门开源项目",
+  "module.github_trending.task.fetch_trending.desc": "从 GitHub 官方 API 检索近期高增长星标开源仓库"
+}

@@ -15,7 +15,7 @@ const (
 	SourceExternal = "external"
 )
 
-var DefaultVersion = "0.2.0"
+var DefaultVersion = "0.0.1"
 
 type Metadata struct {
 	ID       string `json:"id"`

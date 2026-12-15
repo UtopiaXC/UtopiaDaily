@@ -1,0 +1,17 @@
+{
+  "id": "bilibili_ranking_and_update",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "uploader_id", "type": "array", "default_items": [], "sort_order": 1 },
+    { "key": "ranking_limit", "type": "int", "default_value": "20", "sort_order": 2 },
+    { "key": "cookie", "type": "password", "secret": true, "default_value": "", "sort_order": 3 }
+  ],
+  "tasks": [
+    { "key": "fetch_ranking", "default_cron": "0 */2 * * *", "default_enabled": false },
+    { "key": "fetch_update", "default_cron": "*/30 * * * *", "default_enabled": false }
+  ]
+}

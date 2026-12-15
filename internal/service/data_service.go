@@ -19,19 +19,24 @@ type DataArticleTagDTO struct {
 }
 
 type DataArticleSummaryDTO struct {
-	ID               uint                `json:"id"`
-	ModuleID         string              `json:"module_id"`
-	TaskKey          string              `json:"task_key,omitempty"`
-	Title            string              `json:"title"`
-	Summary          string              `json:"summary"`
-	Source           string              `json:"source"`
-	Author           string              `json:"author,omitempty"`
-	FromURL          string              `json:"from_url"`
-	ContentType      string              `json:"content_type"`
-	RenderType       string              `json:"render_type"`
-	DatetimeReleased time.Time           `json:"datetime_released"`
-	CreatedAt        time.Time           `json:"created_at"`
-	Tags             []DataArticleTagDTO `json:"tags"`
+	ID                 uint                `json:"id"`
+	ModuleID           string              `json:"module_id"`
+	TaskKey            string              `json:"task_key,omitempty"`
+	Title              string              `json:"title"`
+	Summary            string              `json:"summary"`
+	AITitle            string              `json:"ai_title,omitempty"`
+	AISummary          string              `json:"ai_summary,omitempty"`
+	TranslatedTitle    string              `json:"translated_title,omitempty"`
+	TranslatedSummary  string              `json:"translated_summary,omitempty"`
+	TranslatedLanguage string              `json:"translated_language,omitempty"`
+	Source             string              `json:"source"`
+	Author             string              `json:"author,omitempty"`
+	FromURL            string              `json:"from_url"`
+	ContentType        string              `json:"content_type"`
+	RenderType         string              `json:"render_type"`
+	DatetimeReleased   time.Time           `json:"datetime_released"`
+	CreatedAt          time.Time           `json:"created_at"`
+	Tags               []DataArticleTagDTO `json:"tags"`
 }
 
 type DataArticleDetailDTO struct {
@@ -163,18 +168,23 @@ func toDataSummaryDTO(r model.ScraperResult) DataArticleSummaryDTO {
 		}
 	}
 	return DataArticleSummaryDTO{
-		ID:               r.ID,
-		ModuleID:         r.ModuleID,
-		TaskKey:          r.TaskKey,
-		Title:            r.Title,
-		Summary:          r.Summary,
-		Source:           r.Source,
-		Author:           r.Author,
-		FromURL:          r.FromURL,
-		ContentType:      r.ContentType,
-		RenderType:       r.RenderType,
-		DatetimeReleased: r.DatetimeReleased,
-		CreatedAt:        r.CreatedAt,
-		Tags:             tags,
+		ID:                 r.ID,
+		ModuleID:           r.ModuleID,
+		TaskKey:            r.TaskKey,
+		Title:              r.Title,
+		Summary:            r.Summary,
+		AITitle:            r.AITitle,
+		AISummary:          r.AISummary,
+		TranslatedTitle:    r.TranslatedTitle,
+		TranslatedSummary:  r.TranslatedSummary,
+		TranslatedLanguage: r.TranslatedLanguage,
+		Source:             r.Source,
+		Author:             r.Author,
+		FromURL:            r.FromURL,
+		ContentType:        r.ContentType,
+		RenderType:         r.RenderType,
+		DatetimeReleased:   r.DatetimeReleased,
+		CreatedAt:          r.CreatedAt,
+		Tags:               tags,
 	}
 }

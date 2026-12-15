@@ -1,0 +1,10 @@
+{
+  "module.gotify_pusher.name": "Gotify 自托管推送",
+  "module.gotify_pusher.description": "通过自托管 Gotify 消息服务器发送 Markdown 实时通知",
+  "module.gotify_pusher.config.server_url.desc": "Gotify 服务器地址",
+  "module.gotify_pusher.config.server_url.hint": "自建 Gotify 服务端访问基址，如 https://push.example.com",
+  "module.gotify_pusher.config.app_token.desc": "默认应用 Token",
+  "module.gotify_pusher.config.app_token.hint": "Gotify 控制台创建的应用 Token，也可在个人任务目标中填独立 Token 覆盖",
+  "module.gotify_pusher.config.priority.desc": "消息优先级",
+  "module.gotify_pusher.config.priority.hint": "范围 0 至 10，数字越大提醒优先级越高"
+}

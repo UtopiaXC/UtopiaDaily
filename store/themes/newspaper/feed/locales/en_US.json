@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "Timeline Feed",
+  "theme.feed.description": "Compact chronological timeline feed layout",
+  "theme.feed.config.accent_color.desc": "Active Accent Color",
+  "theme.feed.config.controls_bg.desc": "Top Controls Background",
+  "theme.feed.config.controls_text.desc": "Top Controls Text Color",
+  "theme.feed.config.show_dashboard_link.desc": "Show Dashboard Link"
+}

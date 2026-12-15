@@ -1,0 +1,8 @@
+{
+  "module.dingtalk_pusher.name": "钉钉群机器人",
+  "module.dingtalk_pusher.description": "通过钉钉自定义群机器人 Webhook 推送 Markdown 新闻简报",
+  "module.dingtalk_pusher.config.webhook_url.desc": "机器人 Webhook 地址",
+  "module.dingtalk_pusher.config.webhook_url.hint": "钉钉群自定义机器人生成的 Webhook URL",
+  "module.dingtalk_pusher.config.sign_secret.desc": "加签密钥",
+  "module.dingtalk_pusher.config.sign_secret.hint": "以 SEC 开头的安全签名密钥，可选"
+}

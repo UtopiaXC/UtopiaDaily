@@ -8,7 +8,6 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/module"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/external"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/pushers"
-	"github.com/UtopiaXC/UtopiaDaily/internal/module/scrapers"
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/i18n"
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/runner"
 )
@@ -50,29 +49,7 @@ func (r *Registry) ReloadAll() error {
 	r.pushers = make(map[string]module.PushModule)
 	r.mu.Unlock()
 
-	r.RegisterScraper(scrapers.NewTelegramChannelScraper())
-	r.RegisterScraper(scrapers.NewBilibiliScraper())
-	r.RegisterScraper(scrapers.NewBangumiScraper())
-	r.RegisterScraper(scrapers.NewRSSFeedScraper())
-	r.RegisterScraper(scrapers.NewGitHubTrendingScraper())
-	r.RegisterScraper(scrapers.NewForeverBlogScraper())
-	r.RegisterScraper(scrapers.NewV2EXScraper())
-	r.RegisterScraper(scrapers.NewHackerNewsScraper())
-	r.RegisterScraper(scrapers.NewSspaiScraper())
-	r.RegisterScraper(scrapers.NewRuanyifengScraper())
-	r.RegisterScraper(scrapers.NewOSChinaScraper())
-	r.RegisterScraper(scrapers.NewITHomeScraper())
-
 	r.RegisterPusher(pushers.NewSMTPPushModule())
-	r.RegisterPusher(pushers.NewWebhookPushModule())
-	r.RegisterPusher(pushers.NewTelegramPushModule())
-	r.RegisterPusher(pushers.NewFeishuPushModule())
-	r.RegisterPusher(pushers.NewDingTalkPushModule())
-	r.RegisterPusher(pushers.NewWeComPushModule())
-	r.RegisterPusher(pushers.NewQQOneBotPushModule())
-	r.RegisterPusher(pushers.NewDiscordPushModule())
-	r.RegisterPusher(pushers.NewBarkPushModule())
-	r.RegisterPusher(pushers.NewGotifyPushModule())
 
 	r.scanDir(filepath.Join(r.pluginsDir, "scrapers"), module.KindScraper)
 	r.scanDir(filepath.Join(r.pluginsDir, "push"), module.KindPush)

@@ -1,0 +1,10 @@
+{
+  "module.foreverblog.name": "十年之约签约博客",
+  "module.foreverblog.description": "聚合中文独立博客联盟十年之约官网动态流中的签约博客最新文章更新",
+  "module.foreverblog.config.feed_url.desc": "聚合订阅地址",
+  "module.foreverblog.config.feed_url.hint": "默认抓取 https://www.foreverblog.cn/feeds.html，同时兼容官方 XML 订阅链接",
+  "module.foreverblog.config.max_items.desc": "每次抓取条数",
+  "module.foreverblog.config.max_items.hint": "单次采集的博客更新文章数量上限",
+  "module.foreverblog.task.fetch_blogs.name": "抓取签约博客更新",
+  "module.foreverblog.task.fetch_blogs.desc": "从十年之约官网动态流收集签约独立博客最新博文"
+}

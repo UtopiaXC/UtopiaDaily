@@ -1,0 +1,10 @@
+{
+  "module.ruanyifeng_weekly.name": "阮一峰科技爱好者周刊",
+  "module.ruanyifeng_weekly.description": "获取阮一峰网络日志及每周五发布的科技爱好者周刊开源内容",
+  "module.ruanyifeng_weekly.config.only_weekly.desc": "仅保留周刊期号",
+  "module.ruanyifeng_weekly.config.only_weekly.hint": "开启后将过滤非科技爱好者周刊的常规随笔文章",
+  "module.ruanyifeng_weekly.config.max_items.desc": "每次抓取条数",
+  "module.ruanyifeng_weekly.config.max_items.hint": "单次抓取最多保留的文章数量",
+  "module.ruanyifeng_weekly.task.fetch_blog.name": "抓取博客与周刊",
+  "module.ruanyifeng_weekly.task.fetch_blog.desc": "拉取阮一峰官方 Atom 订阅最新文章"
+}

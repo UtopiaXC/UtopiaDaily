@@ -1,0 +1,8 @@
+{
+  "module.sspai.name": "Sspai Featured",
+  "module.sspai.description": "Collects productivity, apps, and tech lifestyle essays from Sspai official RSS",
+  "module.sspai.config.max_items.desc": "Max Items",
+  "module.sspai.config.max_items.hint": "Maximum entries retained per run",
+  "module.sspai.task.fetch_articles.name": "Fetch Sspai Articles",
+  "module.sspai.task.fetch_articles.desc": "Fetch latest articles from Sspai official RSS"
+}

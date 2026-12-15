@@ -4,7 +4,7 @@ This document defines the index schema, package archive layout, security verific
 
 ## 1. Overview
 
-UtopiaDaily supports connecting one or more external HTTP/HTTPS JSON index URLs in the admin Extension Store. A single store repository can host four kinds of packages:
+UtopiaDaily supports connecting one or more external HTTP/HTTPS JSON index URLs in the admin Extension Store. By default, UtopiaDaily seeds the official repository stored inside the `store/` directory of `https://github.com/UtopiaXC/UtopiaDaily` (`https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/store.json`). A single store repository can host four kinds of packages:
 
 | Kind | Target Directory | Description |
 | :--- | :--- | :--- |

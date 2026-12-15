@@ -1,0 +1,15 @@
+{
+  "id": "qq_onebot_pusher",
+  "kind": "push",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "api_url", "type": "string", "default_value": "http://127.0.0.1:5700", "sort_order": 1 },
+    { "key": "access_token", "type": "password", "secret": true, "default_value": "", "sort_order": 2 },
+    { "key": "target_type", "type": "select", "default_value": "private", "options": ["private", "group"], "sort_order": 3 },
+    { "key": "default_target_id", "type": "string", "default_value": "", "sort_order": 4 }
+  ],
+  "tasks": []
+}

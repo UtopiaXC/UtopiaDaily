@@ -1,0 +1,15 @@
+{
+  "id": "foreverblog",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "feed_url", "type": "string", "default_value": "https://www.foreverblog.cn/feeds.html", "sort_order": 1 },
+    { "key": "max_items", "type": "int", "default_value": "20", "sort_order": 2 }
+  ],
+  "tasks": [
+    { "key": "fetch_blogs", "default_cron": "0 */3 * * *", "default_enabled": false }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "module.bark_pusher.name": "Bark iOS 推送",
+  "module.bark_pusher.description": "通过 Bark 官方或自托管服务器向 iPhone 与 iPad 发送 APNs 原生系统通知",
+  "module.bark_pusher.config.server_url.desc": "Bark 服务器地址",
+  "module.bark_pusher.config.server_url.hint": "默认官方服务 https://api.day.app，也可填写自建 Bark 服务基址",
+  "module.bark_pusher.config.device_key.desc": "默认设备 Key",
+  "module.bark_pusher.config.device_key.hint": "Bark App 中展示的设备 Key，个人任务接收目标留空时使用",
+  "module.bark_pusher.config.group.desc": "通知分组",
+  "module.bark_pusher.config.group.hint": "iOS 通知中心中的消息聚合分组名称",
+  "module.bark_pusher.config.sound.desc": "通知铃声",
+  "module.bark_pusher.config.sound.hint": "留空使用默认提示音，或填写 Bark 支持的音频文件名",
+  "module.bark_pusher.config.level.desc": "通知时效级别",
+  "module.bark_pusher.config.level.hint": "控制专注模式和锁屏打断级别"
+}

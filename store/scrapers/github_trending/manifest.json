@@ -1,0 +1,18 @@
+{
+  "id": "github_trending",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "languages", "type": "array", "default_items": [], "sort_order": 1 },
+    { "key": "lookback_days", "type": "int", "default_value": "7", "sort_order": 2 },
+    { "key": "min_stars", "type": "int", "default_value": "50", "sort_order": 3 },
+    { "key": "max_items", "type": "int", "default_value": "20", "sort_order": 4 },
+    { "key": "github_token", "type": "password", "secret": true, "default_value": "", "sort_order": 5 }
+  ],
+  "tasks": [
+    { "key": "fetch_trending", "default_cron": "0 9 * * *", "default_enabled": false }
+  ]
+}

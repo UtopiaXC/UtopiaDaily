@@ -1,0 +1,15 @@
+{
+  "id": "ruanyifeng_weekly",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "only_weekly", "type": "bool", "default_value": "false", "sort_order": 1 },
+    { "key": "max_items", "type": "int", "default_value": "15", "sort_order": 2 }
+  ],
+  "tasks": [
+    { "key": "fetch_blog", "default_cron": "0 10 * * *", "default_enabled": false }
+  ]
+}

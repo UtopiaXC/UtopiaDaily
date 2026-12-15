@@ -1,0 +1,8 @@
+{
+  "module.oschina_news.name": "开源中国资讯",
+  "module.oschina_news.description": "拉取开源中国 OSCHINA 官方资讯 RSS，覆盖国内开源生态与开发者动态",
+  "module.oschina_news.config.max_items.desc": "每次抓取条数",
+  "module.oschina_news.config.max_items.hint": "单次保留的最新开源中国资讯条数上限",
+  "module.oschina_news.task.fetch_news.name": "抓取开源资讯",
+  "module.oschina_news.task.fetch_news.desc": "从开源中国官方 RSS 获取最新软件与行业新闻"
+}

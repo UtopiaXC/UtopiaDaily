@@ -12,7 +12,6 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/registry"
-	"github.com/UtopiaXC/UtopiaDaily/internal/module/scrapers"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"github.com/UtopiaXC/UtopiaDaily/internal/runtime"
 )
@@ -115,8 +114,10 @@ func (s *ScraperService) SyncAllModules() error {
 		return err
 	}
 	rtMgr := runtime.DefaultManager()
+	loadedIDs := make(map[string]bool)
 	for _, m := range s.reg.AllModules() {
 		meta := m.Meta()
+		loadedIDs[meta.ID] = true
 		envReady := true
 		if meta.Source == module.SourceExternal && meta.EntryDir != "" {
 			if rtMgr.HasDependencies(meta.Runtime, meta.EntryDir) {
@@ -127,7 +128,7 @@ func (s *ScraperService) SyncAllModules() error {
 			return err
 		}
 	}
-	return nil
+	return s.modRepo.ReconcileMissingModules(loadedIDs)
 }
 
 func (s *ScraperService) ReloadAll() error {
@@ -267,16 +268,16 @@ func (s *ScraperService) RunTask(ctx context.Context, id, taskKey string) (int, 
 	return inserted, nil
 }
 
-func (s *ScraperService) GenerateBilibiliQR(ctx context.Context) (*scrapers.BilibiliQRSession, error) {
-	sess, err := scrapers.GenerateBilibiliQR(ctx)
+func (s *ScraperService) GenerateBilibiliQR(ctx context.Context) (*BilibiliQRSession, error) {
+	sess, err := generateBilibiliQR(ctx)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrBilibiliQRFailed, map[string]any{"detail": err.Error()})
 	}
 	return sess, nil
 }
 
-func (s *ScraperService) PollBilibiliQR(ctx context.Context, qrcodeKey string) (*scrapers.BilibiliQRPollResult, error) {
-	res, err := scrapers.PollBilibiliQR(ctx, qrcodeKey)
+func (s *ScraperService) PollBilibiliQR(ctx context.Context, qrcodeKey string) (*BilibiliQRPollResult, error) {
+	res, err := pollBilibiliQR(ctx, qrcodeKey)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrBilibiliQRFailed, map[string]any{"detail": err.Error()})
 	}
@@ -394,19 +395,21 @@ func buildModuleSummaryList(reg *registry.Registry, list []model.Module) []Modul
 	rtMgr := runtime.DefaultManager()
 	out := make([]ModuleSummaryView, 0, len(list))
 	for _, m := range list {
+		contract, ok := reg.GetModule(m.ID)
+		if !ok {
+			continue
+		}
 		hasReq := false
 		rt := m.Runtime
 		if rt == "" {
 			rt = runtime.RuntimeBuiltin
 		}
-		if contract, ok := reg.GetModule(m.ID); ok {
-			meta := contract.Meta()
-			if meta.Runtime != "" {
-				rt = meta.Runtime
-			}
-			if meta.Source == module.SourceExternal && meta.EntryDir != "" {
-				hasReq = rtMgr.HasDependencies(rt, meta.EntryDir)
-			}
+		meta := contract.Meta()
+		if meta.Runtime != "" {
+			rt = meta.Runtime
+		}
+		if meta.Source == module.SourceExternal && meta.EntryDir != "" {
+			hasReq = rtMgr.HasDependencies(rt, meta.EntryDir)
 		}
 		out = append(out, ModuleSummaryView{
 			ID:              m.ID,
@@ -437,8 +440,10 @@ func reloadAllModulesCommon(
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrOperationFailed)
 	}
 	rtMgr := runtime.DefaultManager()
+	loadedIDs := make(map[string]bool)
 	for _, m := range reg.AllModules() {
 		meta := m.Meta()
+		loadedIDs[meta.ID] = true
 		envReady := true
 		if meta.Source == module.SourceExternal && meta.EntryDir != "" {
 			if rtMgr.HasDependencies(meta.Runtime, meta.EntryDir) {
@@ -448,6 +453,9 @@ func reloadAllModulesCommon(
 		if err := modRepo.SyncModule(m, envReady, "", ""); err != nil {
 			return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 		}
+	}
+	if err := modRepo.ReconcileMissingModules(loadedIDs); err != nil {
+		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	if onReload != nil {
 		onReload()

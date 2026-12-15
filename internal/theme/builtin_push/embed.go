@@ -2,5 +2,5 @@ package builtinpush
 
 import "embed"
 
-//go:embed push_classic/* push_modern/*
+//go:embed push_classic/*
 var FS embed.FS

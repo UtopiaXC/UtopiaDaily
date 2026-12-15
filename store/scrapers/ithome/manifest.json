@@ -1,0 +1,14 @@
+{
+  "id": "ithome",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "max_items", "type": "int", "default_value": "20", "sort_order": 1 }
+  ],
+  "tasks": [
+    { "key": "fetch_news", "default_cron": "0 */1 * * *", "default_enabled": false }
+  ]
+}

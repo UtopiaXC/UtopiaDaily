@@ -1,0 +1,8 @@
+{
+  "module.discord_pusher.name": "Discord Webhook",
+  "module.discord_pusher.description": "Delivers news digests to a Discord channel via official Webhook API",
+  "module.discord_pusher.config.webhook_url.desc": "Webhook URL",
+  "module.discord_pusher.config.webhook_url.hint": "Webhook URL generated inside your Discord channel integrations",
+  "module.discord_pusher.config.username.desc": "Bot Username",
+  "module.discord_pusher.config.username.hint": "Display name shown for posted digest messages"
+}

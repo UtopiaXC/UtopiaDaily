@@ -162,6 +162,44 @@
                                     <input v-model.number="form.lookback_hours" type="number" min="1" max="720" class="ui-input font-mono">
                                 </div>
                             </div>
+
+                            <div class="sm:col-span-2 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t('user_push.ai_display_title') }}</span>
+                                    <div class="relative group flex items-center">
+                                        <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
+                                        <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                            {{ t('user_push.ai_display_hint') }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 space-y-2">
+                                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" v-model="form.use_ai_title" class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4">
+                                            <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_ai_title') }}</span>
+                                        </label>
+                                        <div v-if="form.use_ai_title" class="pl-6">
+                                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                                <input type="checkbox" v-model="form.use_translated_title" class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5">
+                                                <span class="text-xs text-slate-600 dark:text-slate-300">{{ t('user_push.use_translated_title') }}</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 space-y-2">
+                                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" v-model="form.use_ai_summary" class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4">
+                                            <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_ai_summary') }}</span>
+                                        </label>
+                                        <div v-if="form.use_ai_summary" class="pl-6">
+                                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                                <input type="checkbox" v-model="form.use_translated_summary" class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5">
+                                                <span class="text-xs text-slate-600 dark:text-slate-300">{{ t('user_push.use_translated_summary') }}</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -293,6 +331,10 @@ function defaultForm(moduleId, userEmail) {
         digest_title: 'Daily Digest',
         max_items: 25,
         lookback_hours: 24,
+        use_ai_title: false,
+        use_translated_title: false,
+        use_ai_summary: false,
+        use_translated_summary: false,
         source_rules: []
     };
 }
@@ -417,6 +459,10 @@ export default {
                 digest_title: sub.digest_title || 'Daily Digest',
                 max_items: sub.max_items || 25,
                 lookback_hours: sub.lookback_hours || 24,
+                use_ai_title: Boolean(sub.use_ai_title),
+                use_translated_title: Boolean(sub.use_translated_title),
+                use_ai_summary: Boolean(sub.use_ai_summary),
+                use_translated_summary: Boolean(sub.use_translated_summary),
                 source_rules: rules
             };
         },
@@ -437,6 +483,10 @@ export default {
                 digest_title: this.form.digest_title.trim(),
                 max_items: Number(this.form.max_items) || 25,
                 lookback_hours: Number(this.form.lookback_hours) || 24,
+                use_ai_title: Boolean(this.form.use_ai_title),
+                use_translated_title: Boolean(this.form.use_translated_title),
+                use_ai_summary: Boolean(this.form.use_ai_summary),
+                use_translated_summary: Boolean(this.form.use_translated_summary),
                 source_rules: this.form.source_rules || []
             };
         },

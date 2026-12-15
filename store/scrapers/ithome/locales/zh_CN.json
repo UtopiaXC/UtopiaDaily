@@ -1,0 +1,8 @@
+{
+  "module.ithome.name": "IT之家快讯",
+  "module.ithome.description": "获取 IT之家官方 RSS 推送的数码硬件、人工智能与软件前沿快讯",
+  "module.ithome.config.max_items.desc": "每次抓取条数",
+  "module.ithome.config.max_items.hint": "单次抓取最多保留的 IT之家快讯条数",
+  "module.ithome.task.fetch_news.name": "抓取 IT之家快讯",
+  "module.ithome.task.fetch_news.desc": "从 IT之家官方 RSS 拉取最新科技与数码快讯"
+}

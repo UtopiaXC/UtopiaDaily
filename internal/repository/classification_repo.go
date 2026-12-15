@@ -47,16 +47,21 @@ type AssignedTagDetail struct {
 }
 
 type ClassificationTaskArticleView struct {
-	ID          uint      `json:"id"`
-	Title       string    `json:"title"`
-	Summary     string    `json:"summary"`
-	Content     string    `json:"content"`
-	ContentType string    `json:"content_type"`
-	RenderType  string    `json:"render_type"`
-	Source      string    `json:"source"`
-	Author      string    `json:"author,omitempty"`
-	FromURL     string    `json:"from_url,omitempty"`
-	PublishedAt time.Time `json:"datetime_released"`
+	ID                 uint      `json:"id"`
+	Title              string    `json:"title"`
+	Summary            string    `json:"summary"`
+	AITitle            string    `json:"ai_title,omitempty"`
+	AISummary          string    `json:"ai_summary,omitempty"`
+	TranslatedTitle    string    `json:"translated_title,omitempty"`
+	TranslatedSummary  string    `json:"translated_summary,omitempty"`
+	TranslatedLanguage string    `json:"translated_language,omitempty"`
+	Content            string    `json:"content"`
+	ContentType        string    `json:"content_type"`
+	RenderType         string    `json:"render_type"`
+	Source             string    `json:"source"`
+	Author             string    `json:"author,omitempty"`
+	FromURL            string    `json:"from_url,omitempty"`
+	PublishedAt        time.Time `json:"datetime_released"`
 }
 
 type ClassificationTaskDetailView struct {
@@ -802,16 +807,21 @@ func (r *ClassificationRepository) GetTaskDetail(taskID uint) (*ClassificationTa
 		view.ArticleTitle = t.Result.Title
 		view.ArticleSource = t.Result.Source
 		view.Article = &ClassificationTaskArticleView{
-			ID:          t.Result.ID,
-			Title:       t.Result.Title,
-			Summary:     t.Result.Summary,
-			Content:     t.Result.Content,
-			ContentType: t.Result.ContentType,
-			RenderType:  t.Result.RenderType,
-			Source:      t.Result.Source,
-			Author:      t.Result.Author,
-			FromURL:     t.Result.FromURL,
-			PublishedAt: t.Result.DatetimeReleased,
+			ID:                 t.Result.ID,
+			Title:              t.Result.Title,
+			Summary:            t.Result.Summary,
+			AITitle:            t.Result.AITitle,
+			AISummary:          t.Result.AISummary,
+			TranslatedTitle:    t.Result.TranslatedTitle,
+			TranslatedSummary:  t.Result.TranslatedSummary,
+			TranslatedLanguage: t.Result.TranslatedLanguage,
+			Content:            t.Result.Content,
+			ContentType:        t.Result.ContentType,
+			RenderType:         t.Result.RenderType,
+			Source:             t.Result.Source,
+			Author:             t.Result.Author,
+			FromURL:            t.Result.FromURL,
+			PublishedAt:        t.Result.DatetimeReleased,
 		}
 	}
 

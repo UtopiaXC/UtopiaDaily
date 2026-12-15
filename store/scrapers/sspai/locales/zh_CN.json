@@ -1,0 +1,8 @@
+{
+  "module.sspai.name": "少数派精选",
+  "module.sspai.description": "订阅少数派官方公开 RSS 获取数字工具、效率方法与科技评测文章",
+  "module.sspai.config.max_items.desc": "每次抓取条数",
+  "module.sspai.config.max_items.hint": "单次保留的最新少数派精选文章上限",
+  "module.sspai.task.fetch_articles.name": "抓取少数派文章",
+  "module.sspai.task.fetch_articles.desc": "从少数派官方 RSS 拉取精选内容"
+}

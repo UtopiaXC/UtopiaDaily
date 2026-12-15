@@ -1,0 +1,16 @@
+{
+  "id": "feed",
+  "kind": "newspaper_theme",
+  "name": "Timeline Feed",
+  "description": "Compact chronological timeline feed layout",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "entry": "index.html",
+  "owns_controls": true,
+  "configs": [
+    { "key": "accent_color", "type": "string", "default_value": "#0f172a", "sort_order": 1 },
+    { "key": "controls_bg", "type": "string", "default_value": "#ffffff", "sort_order": 2 },
+    { "key": "controls_text", "type": "string", "default_value": "#0f172a", "sort_order": 3 },
+    { "key": "show_dashboard_link", "type": "bool", "default_value": "true", "sort_order": 4 }
+  ]
+}

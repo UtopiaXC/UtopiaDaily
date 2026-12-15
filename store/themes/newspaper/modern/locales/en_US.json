@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "Modern Minimalist",
+  "theme.modern.description": "Clean modern masonry waterfall card layout",
+  "theme.modern.config.accent_color.desc": "Accent Color",
+  "theme.modern.config.controls_bg.desc": "Top Controls Background",
+  "theme.modern.config.controls_text.desc": "Top Controls Text Color",
+  "theme.modern.config.show_dashboard_link.desc": "Show Dashboard Link"
+}

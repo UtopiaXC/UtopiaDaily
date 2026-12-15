@@ -1,0 +1,16 @@
+{
+  "id": "bark_pusher",
+  "kind": "push",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "server_url", "type": "string", "default_value": "https://api.day.app", "sort_order": 1 },
+    { "key": "device_key", "type": "password", "secret": true, "default_value": "", "sort_order": 2 },
+    { "key": "group", "type": "string", "default_value": "UtopiaDaily", "sort_order": 3 },
+    { "key": "sound", "type": "string", "default_value": "", "sort_order": 4 },
+    { "key": "level", "type": "select", "default_value": "active", "options": ["active", "timeSensitive", "passive"], "sort_order": 5 }
+  ],
+  "tasks": []
+}

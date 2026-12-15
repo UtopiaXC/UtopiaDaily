@@ -1,0 +1,12 @@
+{
+  "module.qq_onebot_pusher.name": "QQ 机器人 OneBot v11",
+  "module.qq_onebot_pusher.description": "通过 NapCat、Lagrange、go-cqhttp 等兼容 OneBot v11 协议的 HTTP 接口向 QQ 好友或群聊推送新闻",
+  "module.qq_onebot_pusher.config.api_url.desc": "OneBot HTTP 接口地址",
+  "module.qq_onebot_pusher.config.api_url.hint": "OneBot v11 实现暴露的 HTTP 服务根地址，如 http://127.0.0.1:5700",
+  "module.qq_onebot_pusher.config.access_token.desc": "访问令牌",
+  "module.qq_onebot_pusher.config.access_token.hint": "若 OneBot 服务端配置了 Token 鉴权则在此填写",
+  "module.qq_onebot_pusher.config.target_type.desc": "默认推送对象类型",
+  "module.qq_onebot_pusher.config.target_type.hint": "个人任务目标支持写 group:群号 或 private:QQ号 覆盖此设置",
+  "module.qq_onebot_pusher.config.default_target_id.desc": "默认 QQ 号或群号",
+  "module.qq_onebot_pusher.config.default_target_id.hint": "个人推送目标留空时使用此默认号码"
+}

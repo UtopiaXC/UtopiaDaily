@@ -1,0 +1,16 @@
+{
+  "module.github_trending.name": "GitHub Open Source Trending",
+  "module.github_trending.description": "Discovers trending open-source repositories using the official GitHub Search API",
+  "module.github_trending.config.languages.desc": "Target Languages",
+  "module.github_trending.config.languages.hint": "Filter by programming languages such as Go, Python, or TypeScript; empty means all",
+  "module.github_trending.config.lookback_days.desc": "Lookback Days",
+  "module.github_trending.config.lookback_days.hint": "Search repositories pushed or created within the past N days",
+  "module.github_trending.config.min_stars.desc": "Minimum Stars",
+  "module.github_trending.config.min_stars.hint": "Only keep repositories with at least this many stars",
+  "module.github_trending.config.max_items.desc": "Max Items",
+  "module.github_trending.config.max_items.hint": "Maximum repositories retained per run",
+  "module.github_trending.config.github_token.desc": "GitHub Token",
+  "module.github_trending.config.github_token.hint": "Optional personal access token to increase GitHub API rate limits",
+  "module.github_trending.task.fetch_trending.name": "Fetch Trending Repositories",
+  "module.github_trending.task.fetch_trending.desc": "Query high-star rising repositories via GitHub REST API"
+}

@@ -68,17 +68,21 @@ type SMTPTestInput struct {
 }
 
 type NewspaperConfig struct {
-	Title            string `json:"title"`
-	Subtitle         string `json:"subtitle"`
-	LookbackDays     int    `json:"lookback_days"`
-	MaxItems         int    `json:"max_items"`
-	Theme            string `json:"theme"`
-	Sort             string `json:"sort"`
-	ShowTags         bool   `json:"show_tags"`
-	ShowSummary      bool   `json:"show_summary"`
-	ShowAuthor       bool   `json:"show_author"`
-	ShowSourceFilter bool   `json:"show_source_filter"`
-	AllowThemeSwitch bool   `json:"allow_theme_switch"`
+	Title                string `json:"title"`
+	Subtitle             string `json:"subtitle"`
+	LookbackDays         int    `json:"lookback_days"`
+	MaxItems             int    `json:"max_items"`
+	Theme                string `json:"theme"`
+	Sort                 string `json:"sort"`
+	ShowTags             bool   `json:"show_tags"`
+	ShowSummary          bool   `json:"show_summary"`
+	ShowAuthor           bool   `json:"show_author"`
+	ShowSourceFilter     bool   `json:"show_source_filter"`
+	AllowThemeSwitch     bool   `json:"allow_theme_switch"`
+	UseAITitle           bool   `json:"use_ai_title"`
+	UseTranslatedTitle   bool   `json:"use_translated_title"`
+	UseAISummary         bool   `json:"use_ai_summary"`
+	UseTranslatedSummary bool   `json:"use_translated_summary"`
 }
 
 type ConfigService struct {
@@ -245,17 +249,21 @@ func (s *ConfigService) GetNewspaperConfig() NewspaperConfig {
 		sortMode = "newest"
 	}
 	return NewspaperConfig{
-		Title:            title,
-		Subtitle:         subtitle,
-		LookbackDays:     lookback,
-		MaxItems:         maxItems,
-		Theme:            theme,
-		Sort:             sortMode,
-		ShowTags:         parseConfigBoolDefault(m, "newspaper_show_tags", true),
-		ShowSummary:      parseConfigBoolDefault(m, "newspaper_show_summary", false),
-		ShowAuthor:       parseConfigBoolDefault(m, "newspaper_show_author", true),
-		ShowSourceFilter: parseConfigBoolDefault(m, "newspaper_show_source_filter", true),
-		AllowThemeSwitch: parseConfigBoolDefault(m, "newspaper_allow_theme_switch", true),
+		Title:                title,
+		Subtitle:             subtitle,
+		LookbackDays:         lookback,
+		MaxItems:             maxItems,
+		Theme:                theme,
+		Sort:                 sortMode,
+		ShowTags:             parseConfigBoolDefault(m, "newspaper_show_tags", true),
+		ShowSummary:          parseConfigBoolDefault(m, "newspaper_show_summary", false),
+		ShowAuthor:           parseConfigBoolDefault(m, "newspaper_show_author", true),
+		ShowSourceFilter:     parseConfigBoolDefault(m, "newspaper_show_source_filter", true),
+		AllowThemeSwitch:     parseConfigBoolDefault(m, "newspaper_allow_theme_switch", true),
+		UseAITitle:           parseConfigBoolDefault(m, "newspaper_use_ai_title", false),
+		UseTranslatedTitle:   parseConfigBoolDefault(m, "newspaper_use_translated_title", false),
+		UseAISummary:         parseConfigBoolDefault(m, "newspaper_use_ai_summary", false),
+		UseTranslatedSummary: parseConfigBoolDefault(m, "newspaper_use_translated_summary", false),
 	}
 }
 

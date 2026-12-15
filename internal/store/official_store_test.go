@@ -1,0 +1,75 @@
+package store
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestOfficialStoreIndexAndOnlineInstall(t *testing.T) {
+	if OfficialStoreIndexURL != "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/store.json" {
+		t.Fatalf("unexpected OfficialStoreIndexURL: %s", OfficialStoreIndexURL)
+	}
+
+	srv := httptest.NewServer(http.FileServer(http.Dir(filepath.Join("..", "..", "store"))))
+	defer srv.Close()
+
+	in := NewInstaller()
+	idx, err := in.FetchIndex(context.Background(), srv.URL+"/store.json")
+	if err != nil {
+		t.Fatalf("FetchIndex online failed: %v", err)
+	}
+	if len(idx.Items) != 24 {
+		t.Fatalf("expected 24 official store items, got %d", len(idx.Items))
+	}
+
+	var rssItem, modernTheme *StoreItem
+	for i := range idx.Items {
+		it := &idx.Items[i]
+		if it.Version != "0.0.1" {
+			t.Fatalf("expected item %s version 0.0.1, got %s", it.ID, it.Version)
+		}
+		if !strings.HasPrefix(it.DownloadURL, OfficialStoreRawBase) {
+			t.Fatalf("expected item %s download URL under %s, got %s", it.ID, OfficialStoreRawBase, it.DownloadURL)
+		}
+		if it.ID == "rss_feed" {
+			rssItem = it
+		}
+		if it.ID == "modern" {
+			modernTheme = it
+		}
+	}
+	if rssItem == nil || modernTheme == nil {
+		t.Fatalf("expected rss_feed and modern items in official store")
+	}
+
+	tmpDir := t.TempDir()
+	rssURL := srv.URL + "/" + strings.TrimPrefix(rssItem.DownloadURL, OfficialStoreRawBase)
+	sha, err := in.DownloadAndInstall(
+		context.Background(),
+		rssURL,
+		rssItem.SHA256,
+		rssItem.ID,
+		rssItem.Kind,
+		filepath.Join(tmpDir, "plugins", "scrapers", rssItem.ID),
+	)
+	if err != nil || sha != rssItem.SHA256 {
+		t.Fatalf("install rss_feed online failed: sha=%q want=%q err=%v", sha, rssItem.SHA256, err)
+	}
+
+	modernURL := srv.URL + "/" + strings.TrimPrefix(modernTheme.DownloadURL, OfficialStoreRawBase)
+	tSha, err := in.DownloadAndInstall(
+		context.Background(),
+		modernURL,
+		modernTheme.SHA256,
+		modernTheme.ID,
+		modernTheme.Kind,
+		filepath.Join(tmpDir, "themes", "newspaper", modernTheme.ID),
+	)
+	if err != nil || tSha != modernTheme.SHA256 {
+		t.Fatalf("install modern theme online failed: sha=%q want=%q err=%v", tSha, modernTheme.SHA256, err)
+	}
+}

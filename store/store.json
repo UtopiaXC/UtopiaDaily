@@ -1,0 +1,630 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-15T05:45:16Z",
+  "repository": {
+    "name": "UtopiaDaily Official Store",
+    "description": "Official UtopiaDaily scrapers, push channels, newspaper themes, and push templates",
+    "homepage": "https://github.com/UtopiaXC/UtopiaDaily",
+    "maintainer": "UtopiaXC"
+  },
+  "items": [
+    {
+      "id": "bangumi_anime",
+      "kind": "scraper",
+      "name": "Bangumi Anime Tracker",
+      "name_i18n": {
+        "zh_CN": "Bangumi 番组计划追番提醒",
+        "en_US": "Bangumi Anime Tracker"
+      },
+      "description": "Fetches Bangumi daily airing schedules and personal watching list episode updates",
+      "description_i18n": {
+        "zh_CN": "获取 Bangumi 每日放送新番与个人追番列表最近更新",
+        "en_US": "Fetches Bangumi daily airing schedules and personal watching list episode updates"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bangumi_anime-0.0.1.zip",
+      "sha256": "d443189069c3baab52456ab0d3484c44acaf7114953f8814ab415242ed1b35f6",
+      "tags": [
+        "anime",
+        "bangumi",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/bangumi_anime"
+    },
+    {
+      "id": "bilibili_ranking_and_update",
+      "kind": "scraper",
+      "name": "Bilibili Ranking & Updates",
+      "name_i18n": {
+        "zh_CN": "哔哩哔哩热榜与动态",
+        "en_US": "Bilibili Ranking & Updates"
+      },
+      "description": "Fetches Bilibili trending video rankings and tracked creator uploads",
+      "description_i18n": {
+        "zh_CN": "抓取 B 站全站热门排行榜及指定 UP 主最新投稿视频",
+        "en_US": "Fetches Bilibili trending video rankings and tracked creator uploads"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bilibili_ranking_and_update-0.0.1.zip",
+      "sha256": "db59e199916c34f5b654784cf246e4290d25be4117b85eb4adcb3bb05c4e97d0",
+      "tags": [
+        "video",
+        "bilibili",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/bilibili_ranking_and_update"
+    },
+    {
+      "id": "foreverblog",
+      "kind": "scraper",
+      "name": "ForeverBlog Chinese Indie Blogs",
+      "name_i18n": {
+        "zh_CN": "十年之约签约博客",
+        "en_US": "ForeverBlog Chinese Indie Blogs"
+      },
+      "description": "Collects latest posts from Chinese independent blogs enrolled in ForeverBlog",
+      "description_i18n": {
+        "zh_CN": "聚合中文独立博客联盟十年之约官网动态流中的签约博客最新文章更新",
+        "en_US": "Collects latest posts from Chinese independent blogs enrolled in ForeverBlog"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/foreverblog-0.0.1.zip",
+      "sha256": "1e77862e573c92a8049e8e79e7de6737961a7a2c05c88174c319e4c1ebadb170",
+      "tags": [
+        "blog",
+        "indie",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/foreverblog"
+    },
+    {
+      "id": "github_trending",
+      "kind": "scraper",
+      "name": "GitHub Open Source Trending",
+      "name_i18n": {
+        "zh_CN": "GitHub 开源项目推荐",
+        "en_US": "GitHub Open Source Trending"
+      },
+      "description": "Discovers trending open-source repositories using the official GitHub Search API",
+      "description_i18n": {
+        "zh_CN": "通过 GitHub 官方公开搜索接口发现近期高星热门开源项目与新锐代码库",
+        "en_US": "Discovers trending open-source repositories using the official GitHub Search API"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/github_trending-0.0.1.zip",
+      "sha256": "b6c7a5148477d074b0e135f2e345bfa6ee19ecac0b986aeb8ac7808a3228319d",
+      "tags": [
+        "opensource",
+        "github",
+        "dev"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/github_trending"
+    },
+    {
+      "id": "hackernews",
+      "kind": "scraper",
+      "name": "Hacker News",
+      "name_i18n": {
+        "zh_CN": "Hacker News 科技热榜",
+        "en_US": "Hacker News"
+      },
+      "description": "Collects top technology, programming, and startup stories via the official Hacker News API",
+      "description_i18n": {
+        "zh_CN": "通过 Hacker News 官方公开 API 拉取全球程序员、开源与创业热点新闻",
+        "en_US": "Collects top technology, programming, and startup stories via the official Hacker News API"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/hackernews-0.0.1.zip",
+      "sha256": "10624f04c556d8b066ce4c64dbdd0603922bfe9fb67e0a419bd404cb242daa89",
+      "tags": [
+        "tech",
+        "startup",
+        "dev"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/hackernews"
+    },
+    {
+      "id": "ithome",
+      "kind": "scraper",
+      "name": "ITHome Tech News",
+      "name_i18n": {
+        "zh_CN": "IT之家快讯",
+        "en_US": "ITHome Tech News"
+      },
+      "description": "Fetches hardware, consumer tech, and AI news flashes from ITHome official RSS",
+      "description_i18n": {
+        "zh_CN": "获取 IT之家官方 RSS 推送的数码硬件、人工智能与软件前沿快讯",
+        "en_US": "Fetches hardware, consumer tech, and AI news flashes from ITHome official RSS"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/ithome-0.0.1.zip",
+      "sha256": "ec1374c4d11f90be012d9f0ae73383502e441424c13d0b6c8c5b34e318c69174",
+      "tags": [
+        "hardware",
+        "tech",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/ithome"
+    },
+    {
+      "id": "oschina_news",
+      "kind": "scraper",
+      "name": "OSChina News",
+      "name_i18n": {
+        "zh_CN": "开源中国资讯",
+        "en_US": "OSChina News"
+      },
+      "description": "Fetches Chinese open-source software releases and tech news from OSCHINA official RSS",
+      "description_i18n": {
+        "zh_CN": "拉取开源中国 OSCHINA 官方资讯 RSS，覆盖国内开源生态与开发者动态",
+        "en_US": "Fetches Chinese open-source software releases and tech news from OSCHINA official RSS"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/oschina_news-0.0.1.zip",
+      "sha256": "8e93ce1945b442b6d1c5609f4e3644c6fcc161f613dce7e055159fbcd27a4ee3",
+      "tags": [
+        "opensource",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/oschina_news"
+    },
+    {
+      "id": "rss_feed",
+      "kind": "scraper",
+      "name": "Universal RSS & Atom Feed",
+      "name_i18n": {
+        "zh_CN": "通用 RSS 与 Atom 订阅",
+        "en_US": "Universal RSS & Atom Feed"
+      },
+      "description": "Subscribe to any public RSS 2.0, Atom 1.0, or RDF XML feed URL",
+      "description_i18n": {
+        "zh_CN": "自定义订阅任意公开的 RSS 2.0、Atom 1.0 或 RDF 网站源并统一转换为简报条目",
+        "en_US": "Subscribe to any public RSS 2.0, Atom 1.0, or RDF XML feed URL"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/rss_feed-0.0.1.zip",
+      "sha256": "9babbe4d2630045e23af683261c999b32a846d4379111d887785bf1bb31dbf7f",
+      "tags": [
+        "rss",
+        "atom",
+        "universal"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/rss_feed"
+    },
+    {
+      "id": "ruanyifeng_weekly",
+      "kind": "scraper",
+      "name": "Ruanyifeng Weekly & Blog",
+      "name_i18n": {
+        "zh_CN": "阮一峰科技爱好者周刊",
+        "en_US": "Ruanyifeng Weekly & Blog"
+      },
+      "description": "Collects Technology Enthusiast Weekly and essays from Ruanyifeng official Atom feed",
+      "description_i18n": {
+        "zh_CN": "获取阮一峰网络日志及每周五发布的科技爱好者周刊开源内容",
+        "en_US": "Collects Technology Enthusiast Weekly and essays from Ruanyifeng official Atom feed"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/ruanyifeng_weekly-0.0.1.zip",
+      "sha256": "5fe359ccd5c87c1d0836d3330318c3e782a6136013e4ee4017490f8ad048aca7",
+      "tags": [
+        "weekly",
+        "tech",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/ruanyifeng_weekly"
+    },
+    {
+      "id": "sspai",
+      "kind": "scraper",
+      "name": "Sspai Featured",
+      "name_i18n": {
+        "zh_CN": "少数派精选",
+        "en_US": "Sspai Featured"
+      },
+      "description": "Collects productivity, apps, and tech lifestyle essays from Sspai official RSS",
+      "description_i18n": {
+        "zh_CN": "订阅少数派官方公开 RSS 获取数字工具、效率方法与科技评测文章",
+        "en_US": "Collects productivity, apps, and tech lifestyle essays from Sspai official RSS"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/sspai-0.0.1.zip",
+      "sha256": "093cfeb0ffa296032d46fd73dc81fc52e1c8d3ba5d3e6ab2d0ad83fe2e40a9b8",
+      "tags": [
+        "productivity",
+        "tech",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/sspai"
+    },
+    {
+      "id": "telegram_channel",
+      "kind": "scraper",
+      "name": "Telegram Public Channel",
+      "name_i18n": {
+        "zh_CN": "Telegram 公开频道",
+        "en_US": "Telegram Public Channel"
+      },
+      "description": "Scrapes messages from public Telegram channel web views",
+      "description_i18n": {
+        "zh_CN": "抓取公开 Telegram 频道网页版消息",
+        "en_US": "Scrapes messages from public Telegram channel web views"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/telegram_channel-0.0.1.zip",
+      "sha256": "34b1af995426e1ef329fa5dd72fdddfcb02a05172c593b476f73780aa78d72ca",
+      "tags": [
+        "social",
+        "telegram",
+        "news"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/telegram_channel"
+    },
+    {
+      "id": "v2ex_hot",
+      "kind": "scraper",
+      "name": "V2EX Community Hot",
+      "name_i18n": {
+        "zh_CN": "V2EX 技术社区热门",
+        "en_US": "V2EX Community Hot"
+      },
+      "description": "Collects trending and latest tech discussions from V2EX public JSON API",
+      "description_i18n": {
+        "zh_CN": "通过 V2EX 官方公开 JSON 接口获取热门与最新技术讨论话题",
+        "en_US": "Collects trending and latest tech discussions from V2EX public JSON API"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/v2ex_hot-0.0.1.zip",
+      "sha256": "26cb7544de8f5531430023b4fe438e90f43ddd29ae02ae069f30534bde0ff5ea",
+      "tags": [
+        "forum",
+        "dev",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/scrapers/v2ex_hot"
+    },
+    {
+      "id": "bark_pusher",
+      "kind": "push",
+      "name": "Bark iOS Push",
+      "name_i18n": {
+        "zh_CN": "Bark iOS 推送",
+        "en_US": "Bark iOS Push"
+      },
+      "description": "Sends native APNs notifications to iOS and iPadOS devices via Bark",
+      "description_i18n": {
+        "zh_CN": "通过 Bark 官方或自托管服务器向 iPhone 与 iPad 发送 APNs 原生系统通知",
+        "en_US": "Sends native APNs notifications to iOS and iPadOS devices via Bark"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bark_pusher-0.0.1.zip",
+      "sha256": "c346dffbcf3c2afdeeb4d9cdbab7a3f217a854d6d18518cf4e7ea39c886de0d2",
+      "tags": [
+        "ios",
+        "apns",
+        "mobile"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/bark_pusher"
+    },
+    {
+      "id": "dingtalk_pusher",
+      "kind": "push",
+      "name": "DingTalk Bot",
+      "name_i18n": {
+        "zh_CN": "钉钉群机器人",
+        "en_US": "DingTalk Bot"
+      },
+      "description": "Delivers Markdown news digests via DingTalk custom group bot webhooks",
+      "description_i18n": {
+        "zh_CN": "通过钉钉自定义群机器人 Webhook 推送 Markdown 新闻简报",
+        "en_US": "Delivers Markdown news digests via DingTalk custom group bot webhooks"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/dingtalk_pusher-0.0.1.zip",
+      "sha256": "fba8431c901a78be72b54ae5e96a16bab563d498b6eaf49b6d2308a11bdbd596",
+      "tags": [
+        "dingtalk",
+        "bot",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/dingtalk_pusher"
+    },
+    {
+      "id": "discord_pusher",
+      "kind": "push",
+      "name": "Discord Webhook",
+      "name_i18n": {
+        "zh_CN": "Discord Webhook",
+        "en_US": "Discord Webhook"
+      },
+      "description": "Delivers news digests to a Discord channel via official Webhook API",
+      "description_i18n": {
+        "zh_CN": "通过 Discord 频道官方 Webhook 推送新闻摘要与嵌入消息",
+        "en_US": "Delivers news digests to a Discord channel via official Webhook API"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/discord_pusher-0.0.1.zip",
+      "sha256": "8262b33c587e930e03ddcc81beec1952ecca78453245de2324bdad5e6b832ec2",
+      "tags": [
+        "discord",
+        "webhook"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/discord_pusher"
+    },
+    {
+      "id": "feishu_pusher",
+      "kind": "push",
+      "name": "Feishu Bot",
+      "name_i18n": {
+        "zh_CN": "飞书群机器人",
+        "en_US": "Feishu Bot"
+      },
+      "description": "Sends rich interactive digest cards through a Feishu group bot webhook",
+      "description_i18n": {
+        "zh_CN": "通过飞书自定义机器人 Webhook 推送交互式新闻卡片",
+        "en_US": "Sends rich interactive digest cards through a Feishu group bot webhook"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feishu_pusher-0.0.1.zip",
+      "sha256": "54852f1f67730e42f9efa43f5c9b2daf99e99c18bd267e67a086837b4273c387",
+      "tags": [
+        "feishu",
+        "bot",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/feishu_pusher"
+    },
+    {
+      "id": "gotify_pusher",
+      "kind": "push",
+      "name": "Gotify Push",
+      "name_i18n": {
+        "zh_CN": "Gotify 自托管推送",
+        "en_US": "Gotify Push"
+      },
+      "description": "Delivers Markdown notifications through a self-hosted Gotify server",
+      "description_i18n": {
+        "zh_CN": "通过自托管 Gotify 消息服务器发送 Markdown 实时通知",
+        "en_US": "Delivers Markdown notifications through a self-hosted Gotify server"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/gotify_pusher-0.0.1.zip",
+      "sha256": "4a5b46aa79fe39329617525fbe03c2f890aa6d8a83368eedc667af64b2f75253",
+      "tags": [
+        "self-hosted",
+        "push"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/gotify_pusher"
+    },
+    {
+      "id": "qq_onebot_pusher",
+      "kind": "push",
+      "name": "QQ Bot OneBot v11",
+      "name_i18n": {
+        "zh_CN": "QQ 机器人 OneBot v11",
+        "en_US": "QQ Bot OneBot v11"
+      },
+      "description": "Sends news digests to QQ friends or groups via OneBot v11 HTTP API",
+      "description_i18n": {
+        "zh_CN": "通过 NapCat、Lagrange、go-cqhttp 等兼容 OneBot v11 协议的 HTTP 接口向 QQ 好友或群聊推送新闻",
+        "en_US": "Sends news digests to QQ friends or groups via OneBot v11 HTTP API"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/qq_onebot_pusher-0.0.1.zip",
+      "sha256": "59929f35e12725bc2fe33f7808f4163ea866f260ede314c00fc4c6e6b1849f4c",
+      "tags": [
+        "qq",
+        "onebot",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/qq_onebot_pusher"
+    },
+    {
+      "id": "telegram_pusher",
+      "kind": "push",
+      "name": "Telegram Bot Push",
+      "name_i18n": {
+        "zh_CN": "Telegram Bot 推送",
+        "en_US": "Telegram Bot Push"
+      },
+      "description": "Sends news digests to users, groups, or channels via Telegram Bot API",
+      "description_i18n": {
+        "zh_CN": "通过 Telegram Bot API 向指定对话、群组或频道发送新闻简报",
+        "en_US": "Sends news digests to users, groups, or channels via Telegram Bot API"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/telegram_pusher-0.0.1.zip",
+      "sha256": "946981f3dab2cd3a382f53851ac9df5222c5d48e648ef0c486f64179b00f99e9",
+      "tags": [
+        "telegram",
+        "bot"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/telegram_pusher"
+    },
+    {
+      "id": "webhook_pusher",
+      "kind": "push",
+      "name": "Generic Webhook",
+      "name_i18n": {
+        "zh_CN": "通用 Webhook 推送",
+        "en_US": "Generic Webhook"
+      },
+      "description": "Delivers news digests via HTTP POST to any custom webhook endpoint",
+      "description_i18n": {
+        "zh_CN": "将新闻简报通过 HTTP POST 请求发送至任意自定义 Webhook 接口",
+        "en_US": "Delivers news digests via HTTP POST to any custom webhook endpoint"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/webhook_pusher-0.0.1.zip",
+      "sha256": "d53eb05f7023dfe19bff43a6b6ec0979f6d860214676f3b20be172dd06057e17",
+      "tags": [
+        "webhook",
+        "http"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/webhook_pusher"
+    },
+    {
+      "id": "wecom_pusher",
+      "kind": "push",
+      "name": "WeCom Group Bot",
+      "name_i18n": {
+        "zh_CN": "企业微信群机器人",
+        "en_US": "WeCom Group Bot"
+      },
+      "description": "Sends Markdown digests to a WeCom group via its official webhook robot",
+      "description_i18n": {
+        "zh_CN": "通过企业微信群机器人 Webhook 推送 Markdown 新闻简报",
+        "en_US": "Sends Markdown digests to a WeCom group via its official webhook robot"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "python",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/wecom_pusher-0.0.1.zip",
+      "sha256": "92e6ad68f60afecb07b214bff671001e35ce213ecaf610c6826accf236a92cfc",
+      "tags": [
+        "wecom",
+        "bot",
+        "cn"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/push/wecom_pusher"
+    },
+    {
+      "id": "feed",
+      "kind": "newspaper_theme",
+      "name": "Timeline Feed",
+      "name_i18n": {
+        "zh_CN": "信息流",
+        "en_US": "Timeline Feed"
+      },
+      "description": "Compact chronological timeline feed layout",
+      "description_i18n": {
+        "zh_CN": "紧凑高效的时间线信息流布局",
+        "en_US": "Compact chronological timeline feed layout"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feed-0.0.1.zip",
+      "sha256": "4b943b1b01e219710152a2acd3e67b35d4c99c2012b26880f83738fbdcc1345a",
+      "tags": [
+        "timeline",
+        "compact"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/themes/newspaper/feed"
+    },
+    {
+      "id": "modern",
+      "kind": "newspaper_theme",
+      "name": "Modern Minimalist",
+      "name_i18n": {
+        "zh_CN": "现代简约",
+        "en_US": "Modern Minimalist"
+      },
+      "description": "Clean modern masonry waterfall card layout",
+      "description_i18n": {
+        "zh_CN": "现代极简瀑布流卡片排版风格",
+        "en_US": "Clean modern masonry waterfall card layout"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/modern-0.0.1.zip",
+      "sha256": "7136bdd52055d3d7519c1a1ca32ec0f2fde450be1d3066580dab71feeaba0af4",
+      "tags": [
+        "masonry",
+        "minimal",
+        "waterfall"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/themes/newspaper/modern"
+    },
+    {
+      "id": "push_modern",
+      "kind": "push_theme",
+      "name": "Modern Card Brief",
+      "name_i18n": {
+        "zh_CN": "现代卡片简报",
+        "en_US": "Modern Card Brief"
+      },
+      "description": "Crisp slate header with card-styled digest blocks",
+      "description_i18n": {
+        "zh_CN": "深色顶栏搭配轻量卡片的现代推送风格",
+        "en_US": "Crisp slate header with card-styled digest blocks"
+      },
+      "version": "0.0.1",
+      "min_core_version": "0.2.0",
+      "author": "UtopiaXC",
+      "runtime": "",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/push_modern-0.0.1.zip",
+      "sha256": "6812dbb3fd00c2c57820182b45892337cb16dad2873cefc5e1331d26396ec81f",
+      "tags": [
+        "card",
+        "digest",
+        "email"
+      ],
+      "homepage": "https://github.com/UtopiaXC/UtopiaDaily/tree/main/store/themes/push/push_modern"
+    }
+  ]
+}

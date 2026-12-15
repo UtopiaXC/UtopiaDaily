@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "通用 Webhook 推送",
+  "module.webhook_pusher.description": "将新闻简报通过 HTTP POST 请求发送至任意自定义 Webhook 接口",
+  "module.webhook_pusher.config.default_webhook_url.desc": "默认 Webhook 地址",
+  "module.webhook_pusher.config.default_webhook_url.hint": "当个人推送任务未单独填接收 URL 时使用此默认地址",
+  "module.webhook_pusher.config.payload_format.desc": "请求载荷格式",
+  "module.webhook_pusher.config.payload_format.hint": "支持结构化 JSON、Slack 兼容格式或纯文本摘要",
+  "module.webhook_pusher.config.auth_header_name.desc": "鉴权请求头名称",
+  "module.webhook_pusher.config.auth_header_name.hint": "发送自定义认证令牌的 HTTP Header 名，如 Authorization 或 X-API-Key",
+  "module.webhook_pusher.config.auth_header_value.desc": "鉴权请求头值",
+  "module.webhook_pusher.config.auth_header_value.hint": "留空则不附带该认证头"
+}

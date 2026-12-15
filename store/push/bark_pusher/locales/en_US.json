@@ -1,0 +1,14 @@
+{
+  "module.bark_pusher.name": "Bark iOS Push",
+  "module.bark_pusher.description": "Sends native APNs notifications to iOS and iPadOS devices via Bark",
+  "module.bark_pusher.config.server_url.desc": "Bark Server URL",
+  "module.bark_pusher.config.server_url.hint": "Defaults to https://api.day.app or your self-hosted Bark server",
+  "module.bark_pusher.config.device_key.desc": "Default Device Key",
+  "module.bark_pusher.config.device_key.hint": "Device key from the Bark iOS app used when task target is blank",
+  "module.bark_pusher.config.group.desc": "Notification Group",
+  "module.bark_pusher.config.group.hint": "Grouping label displayed in iOS Notification Center",
+  "module.bark_pusher.config.sound.desc": "Alert Sound",
+  "module.bark_pusher.config.sound.hint": "Leave blank for system default or specify a Bark sound name",
+  "module.bark_pusher.config.level.desc": "Interruption Level",
+  "module.bark_pusher.config.level.hint": "Select active, timeSensitive, or passive delivery level"
+}

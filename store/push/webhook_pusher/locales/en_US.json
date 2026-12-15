@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "Generic Webhook",
+  "module.webhook_pusher.description": "Delivers news digests via HTTP POST to any custom webhook endpoint",
+  "module.webhook_pusher.config.default_webhook_url.desc": "Default Webhook URL",
+  "module.webhook_pusher.config.default_webhook_url.hint": "Fallback endpoint when subscription target is blank",
+  "module.webhook_pusher.config.payload_format.desc": "Payload Format",
+  "module.webhook_pusher.config.payload_format.hint": "Send structured JSON, Slack-compatible payload, or plain text",
+  "module.webhook_pusher.config.auth_header_name.desc": "Auth Header Name",
+  "module.webhook_pusher.config.auth_header_name.hint": "HTTP header key for authentication, such as Authorization or X-API-Key",
+  "module.webhook_pusher.config.auth_header_value.desc": "Auth Header Value",
+  "module.webhook_pusher.config.auth_header_value.hint": "Leave blank to omit the authentication header"
+}

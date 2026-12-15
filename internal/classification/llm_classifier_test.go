@@ -441,3 +441,97 @@ func TestLLMClassifyItemRespectsMaxCharsAndStrategy(t *testing.T) {
 		t.Fatalf("unlimited user prompt missing head or tail: %s", seenUsers[2])
 	}
 }
+
+func TestLLMClassifierAITitleSummaryAndConditionalTranslation(t *testing.T) {
+	schemaOff := buildOllamaTaxonomySchemaWithOptions(testClassificationProfile(), false)
+	propsOff := schemaOff["properties"].(map[string]any)
+	if _, ok := propsOff["ai_title"]; !ok {
+		t.Fatalf("expected ai_title in schema")
+	}
+	if _, ok := propsOff["ai_summary"]; !ok {
+		t.Fatalf("expected ai_summary in schema")
+	}
+	if _, ok := propsOff["translated_title"]; ok {
+		t.Fatalf("did not expect translated_title when translateEnabled=false")
+	}
+
+	schemaOn := buildOllamaTaxonomySchemaWithOptions(testClassificationProfile(), true)
+	propsOn := schemaOn["properties"].(map[string]any)
+	if _, ok := propsOn["translated_title"]; !ok {
+		t.Fatalf("expected translated_title when translateEnabled=true")
+	}
+	if _, ok := propsOn["translated_summary"]; !ok {
+		t.Fatalf("expected translated_summary when translateEnabled=true")
+	}
+
+	callCount := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		callCount++
+		w.Header().Set("Content-Type", "application/json")
+		respObj := map[string]any{
+			"ai_title":   "这是一个明显超过二十五个汉字限制的测试新闻标题用于验证自动截断功能是否正常生效",
+			"ai_summary": "研究人员发布新一代高效轻量级本地推理引擎。",
+			"groups": map[string]any{
+				"Topic": map[string]any{
+					"reason": "AI engine",
+					"tags":   []map[string]any{{"tag": "Tech", "confidence": 0.92}},
+				},
+			},
+		}
+		if callCount == 2 {
+			respObj["translated_title"] = "Researchers launch compact high-speed local inference engine with very long extra trailing words"
+			respObj["translated_summary"] = "One two three four five six seven."
+		}
+		raw, _ := json.Marshal(respObj)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"message": map[string]string{
+				"content": string(raw),
+			},
+		})
+	}))
+	defer srv.Close()
+
+	cls := NewLLMClassifier()
+	item := InputItem{Title: "Original Title", Content: "AI inference engine release notes"}
+
+	outOff, err := cls.ClassifyItemWithExtras(context.Background(), item, EngineOptions{
+		Provider:         "llm",
+		LLMProtocol:      "ollama",
+		LLMURL:           srv.URL,
+		LLMModel:         "qwen3.5:0.8b",
+		Confidence:       60,
+		TranslateEnabled: false,
+		Profile:          testClassificationProfile(),
+	})
+	if err != nil {
+		t.Fatalf("ClassifyItemWithExtras (translate off) failed: %v", err)
+	}
+	if got := len([]rune(outOff.AITitle)); got != 25 {
+		t.Fatalf("expected AI title truncated to 25 Chinese runes, got %d (%q)", got, outOff.AITitle)
+	}
+	if outOff.AISummary == "" || outOff.TranslatedTitle != "" || outOff.TranslatedSummary != "" {
+		t.Fatalf("unexpected outputs when translate disabled: %+v", outOff)
+	}
+
+	outOn, err := cls.ClassifyItemWithExtras(context.Background(), item, EngineOptions{
+		Provider:               "llm",
+		LLMProtocol:            "ollama",
+		LLMURL:                 srv.URL,
+		LLMModel:               "qwen3.5:0.8b",
+		Confidence:             60,
+		TranslateEnabled:       true,
+		TranslateTarget:        "en_US",
+		TranslateTitleMaxLen:   5,
+		TranslateSummaryMaxLen: 4,
+		Profile:                testClassificationProfile(),
+	})
+	if err != nil {
+		t.Fatalf("ClassifyItemWithExtras (translate on) failed: %v", err)
+	}
+	if len(strings.Fields(outOn.TranslatedTitle)) != 5 {
+		t.Fatalf("expected 5 words in translated_title, got %q", outOn.TranslatedTitle)
+	}
+	if len(strings.Fields(outOn.TranslatedSummary)) != 4 {
+		t.Fatalf("expected 4 words in translated_summary, got %q", outOn.TranslatedSummary)
+	}
+}

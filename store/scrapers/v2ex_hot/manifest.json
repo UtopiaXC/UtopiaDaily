@@ -1,0 +1,15 @@
+{
+  "id": "v2ex_hot",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "mode", "type": "select", "default_value": "hot", "options": ["hot", "latest", "both"], "sort_order": 1 },
+    { "key": "max_items", "type": "int", "default_value": "20", "sort_order": 2 }
+  ],
+  "tasks": [
+    { "key": "fetch_topics", "default_cron": "0 */2 * * *", "default_enabled": false }
+  ]
+}

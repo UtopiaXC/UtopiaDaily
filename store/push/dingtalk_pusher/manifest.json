@@ -1,0 +1,13 @@
+{
+  "id": "dingtalk_pusher",
+  "kind": "push",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "webhook_url", "type": "string", "default_value": "", "sort_order": 1 },
+    { "key": "sign_secret", "type": "password", "secret": true, "default_value": "", "sort_order": 2 }
+  ],
+  "tasks": []
+}

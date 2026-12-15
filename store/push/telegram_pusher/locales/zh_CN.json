@@ -1,0 +1,13 @@
+{
+  "module.telegram_pusher.name": "Telegram Bot 推送",
+  "module.telegram_pusher.description": "通过 Telegram Bot API 向指定对话、群组或频道发送新闻简报",
+  "module.telegram_pusher.config.bot_token.desc": "Bot Token",
+  "module.telegram_pusher.config.bot_token.hint": "从 BotFather 获取的机器人访问令牌",
+  "module.telegram_pusher.config.default_chat_id.desc": "默认 Chat ID",
+  "module.telegram_pusher.config.default_chat_id.hint": "个人推送目标留空时使用此默认对话 ID 或频道用户名",
+  "module.telegram_pusher.config.api_base_url.desc": "Bot API 接口基址",
+  "module.telegram_pusher.config.api_base_url.hint": "默认官方地址为 https://api.telegram.org，支持自建反代地址",
+  "module.telegram_pusher.config.parse_mode.desc": "消息格式模式",
+  "module.telegram_pusher.config.parse_mode.hint": "选择 HTML、Markdown 或纯文本格式发送",
+  "module.telegram_pusher.config.disable_web_page_preview.desc": "禁用链接预览卡片"
+}

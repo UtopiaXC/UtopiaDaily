@@ -138,16 +138,20 @@ func (r *PushRepository) UpdateSubscription(userID uint, sub *model.UserPushSubs
 		sub.CreatedAt = existing.CreatedAt
 		sub.UpdatedAt = now
 		if err := tx.Model(&existing).Updates(map[string]any{
-			"name":           sub.Name,
-			"push_module_id": sub.PushModuleID,
-			"theme_id":       sub.ThemeID,
-			"enabled":        sub.Enabled,
-			"target":         sub.Target,
-			"cron_expr":      sub.CronExpr,
-			"digest_title":   sub.DigestTitle,
-			"max_items":      sub.MaxItems,
-			"lookback_hours": sub.LookbackHours,
-			"updated_at":     now,
+			"name":                   sub.Name,
+			"push_module_id":         sub.PushModuleID,
+			"theme_id":               sub.ThemeID,
+			"enabled":                sub.Enabled,
+			"target":                 sub.Target,
+			"cron_expr":              sub.CronExpr,
+			"digest_title":           sub.DigestTitle,
+			"max_items":              sub.MaxItems,
+			"lookback_hours":         sub.LookbackHours,
+			"use_ai_title":           sub.UseAITitle,
+			"use_translated_title":   sub.UseTranslatedTitle,
+			"use_ai_summary":         sub.UseAISummary,
+			"use_translated_summary": sub.UseTranslatedSummary,
+			"updated_at":             now,
 		}).Error; err != nil {
 			return err
 		}

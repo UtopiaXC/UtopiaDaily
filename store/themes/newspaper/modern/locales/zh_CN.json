@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "现代简约",
+  "theme.modern.description": "现代极简瀑布流卡片排版风格",
+  "theme.modern.config.accent_color.desc": "主题强调色",
+  "theme.modern.config.controls_bg.desc": "顶部控件背景色",
+  "theme.modern.config.controls_text.desc": "顶部控件文字色",
+  "theme.modern.config.show_dashboard_link.desc": "显示控制台跳转按钮"
+}

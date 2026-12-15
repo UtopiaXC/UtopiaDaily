@@ -10,6 +10,11 @@ const (
 	KindPush           = "push"
 	KindNewspaperTheme = "newspaper_theme"
 	KindPushTheme      = "push_theme"
+
+	OfficialStoreName     = "UtopiaDaily Official Store"
+	OfficialStoreRepoURL  = "https://github.com/UtopiaXC/UtopiaDaily"
+	OfficialStoreRawBase  = "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/"
+	OfficialStoreIndexURL = OfficialStoreRawBase + "store.json"
 )
 
 type StoreRepoMeta struct {

@@ -1,0 +1,6 @@
+{
+  "module.wecom_pusher.name": "WeCom Group Bot",
+  "module.wecom_pusher.description": "Sends Markdown digests to a WeCom group via its official webhook robot",
+  "module.wecom_pusher.config.webhook_url.desc": "Webhook URL",
+  "module.wecom_pusher.config.webhook_url.hint": "Default WeCom group bot webhook endpoint when task target is empty"
+}
