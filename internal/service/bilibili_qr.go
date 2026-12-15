@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
 const biliQRDesktopUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -28,7 +30,7 @@ type BilibiliQRPollResult struct {
 }
 
 func generateBilibiliQR(ctx context.Context) (*BilibiliQRSession, error) {
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := netutil.NewHTTPClient(15 * time.Second)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://passport.bilibili.com/x/passport-login/web/qrcode/generate", nil)
 	if err != nil {
 		return nil, err
@@ -69,7 +71,7 @@ func pollBilibiliQR(ctx context.Context, qrcodeKey string) (*BilibiliQRPollResul
 		return nil, errors.New("qrcode_key is required")
 	}
 
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := netutil.NewHTTPClient(15 * time.Second)
 	endpoint := "https://passport.bilibili.com/x/passport-login/web/qrcode/poll?qrcode_key=" + url.QueryEscape(qrcodeKey)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {

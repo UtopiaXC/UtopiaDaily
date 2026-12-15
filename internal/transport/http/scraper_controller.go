@@ -92,12 +92,12 @@ func (ctl *ScraperController) TestConfig(c *gin.Context) {
 }
 
 func (ctl *ScraperController) RunTask(c *gin.Context) {
-	inserted, err := ctl.scraperSvc.RunTask(c.Request.Context(), c.Param("id"), c.Param("task"))
+	res, err := ctl.scraperSvc.RunTaskDetailed(c.Request.Context(), c.Param("id"), c.Param("task"))
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
 	}
-	common.RespondSuccess(c, gin.H{"status": "ok", "inserted": inserted})
+	common.RespondSuccess(c, gin.H{"status": "ok", "fetched": res.Fetched, "inserted": res.Inserted})
 }
 
 func (ctl *ScraperController) GenerateBilibiliQR(c *gin.Context) {

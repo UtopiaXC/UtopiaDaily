@@ -7,7 +7,7 @@
                     :class="[
                         'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                         activeTab === 'users'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                            ? 'border-[#18a058] dark:border-[#63e2b7] text-[#18a058] dark:text-[#63e2b7]'
                             : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                     ]"
                 >
@@ -18,7 +18,7 @@
                     :class="[
                         'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                         activeTab === 'roles'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                            ? 'border-[#18a058] dark:border-[#63e2b7] text-[#18a058] dark:text-[#63e2b7]'
                             : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                     ]"
                 >
@@ -40,9 +40,9 @@
                     </button>
                 </div>
 
-                <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
-                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
-                        <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div class="overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
+                    <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08]">
+                        <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             <tr>
                                 <th class="px-4 py-3 text-left font-semibold">{{ t('users.username') }}</th>
                                 <th class="px-4 py-3 text-left font-semibold">{{ t('users.nickname') }}</th>
@@ -52,18 +52,18 @@
                                 <th v-if="canEdit" class="px-4 py-3 text-right font-semibold">{{ t('common.actions') }}</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-800">
+                        <tbody class="bg-white dark:bg-[#18181c] divide-y divide-slate-200 dark:divide-white/[0.08]">
                             <tr v-if="users.length === 0">
                                 <td :colspan="canEdit ? 6 : 5" class="px-4 py-8 text-center text-xs text-slate-400">
                                     {{ t('common.no_data') }}
                                 </td>
                             </tr>
-                            <tr v-for="u in users" :key="u.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                            <tr v-for="u in users" :key="u.id" class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40">
                                 <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-900 dark:text-white">{{ u.username }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300">{{ u.nickname || '-' }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400 font-mono">{{ u.email || '-' }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-xs">
-                                    <span class="px-2 py-0.5 font-medium rounded bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
+                                    <span class="px-2 py-0.5 font-medium rounded bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30">
                                         {{ u.role_name }}
                                     </span>
                                 </td>
@@ -83,7 +83,7 @@
                                     <button
                                         v-if="u.status === 'frozen' || u.status === 'banned'"
                                         @click="unfreezeUser(u)"
-                                        class="text-emerald-600 dark:text-emerald-400 hover:underline"
+                                        class="text-[#18a058] dark:text-[#63e2b7] hover:underline"
                                     >
                                         {{ u.status === 'banned' ? t('users.unban') : t('users.unfreeze') }}
                                     </button>
@@ -95,7 +95,7 @@
                                     </button>
                                     <button
                                         @click="openUserModal(u)"
-                                        class="text-blue-600 dark:text-blue-400 hover:underline"
+                                        class="text-[#18a058] dark:text-[#63e2b7] hover:underline"
                                     >
                                         {{ t('common.edit') }}
                                     </button>
@@ -133,7 +133,7 @@
                                     <h4 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ role.name }}</h4>
                                     <span
                                         v-if="role.is_system"
-                                        class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium border border-slate-200 dark:border-slate-700"
+                                        class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300 font-medium border border-slate-200 dark:border-white/[0.12]"
                                     >
                                         {{ t('roles.system_badge') }}
                                     </span>
@@ -150,10 +150,10 @@
                             </div>
                         </div>
 
-                        <div v-if="canEdit" class="flex justify-end gap-3 mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+                        <div v-if="canEdit" class="flex justify-end gap-3 mt-4 pt-3 border-t border-slate-200 dark:border-white/[0.09]">
                             <button
                                 @click="openRoleModal(role)"
-                                class="text-blue-600 dark:text-blue-400 hover:underline text-xs font-medium"
+                                class="text-[#18a058] dark:text-[#63e2b7] hover:underline text-xs font-medium"
                             >
                                 {{ t('common.edit') }}
                             </button>
@@ -171,8 +171,8 @@
         </div>
 
         <transition name="modal">
-            <div v-if="userModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-                <div class="bg-white dark:bg-slate-900 rounded-lg p-6 w-full max-w-md border border-slate-200 dark:border-slate-800">
+            <div v-if="userModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div class="bg-white dark:bg-[#18181c] rounded-lg p-6 w-full max-w-md border border-slate-200 dark:border-white/[0.09]">
                     <h3 class="text-base font-semibold mb-4 text-slate-900 dark:text-white">
                         {{ userModal.editing ? t('users.edit_user') : t('users.create_user') }}
                     </h3>
@@ -181,8 +181,8 @@
                             <div class="flex items-center gap-1.5 mb-1">
                                 <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t('users.username') }}</label>
                                 <div v-if="!userModal.editing" class="relative group flex items-center">
-                                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-56 p-2 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-56 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                         {{ t('auth.register.username_hint') }}
                                     </div>
                                 </div>
@@ -206,8 +206,8 @@
                             <div class="flex items-center gap-1.5 mb-1">
                                 <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t('users.password') }}</label>
                                 <div class="relative group flex items-center">
-                                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-48 p-2 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-48 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                         {{ t('auth.register.password_hint') }}
                                     </div>
                                 </div>
@@ -236,8 +236,8 @@
         </transition>
 
         <transition name="modal">
-            <div v-if="pwdModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-                <div class="bg-white dark:bg-slate-900 rounded-lg p-6 w-full max-w-sm border border-slate-200 dark:border-slate-800">
+            <div v-if="pwdModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div class="bg-white dark:bg-[#18181c] rounded-lg p-6 w-full max-w-sm border border-slate-200 dark:border-white/[0.09]">
                     <h3 class="text-base font-semibold mb-1 text-slate-900 dark:text-white">{{ t('users.reset_password') }}</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 font-mono">{{ pwdModal.user?.username }}</p>
                     <form @submit.prevent="submitResetPassword" class="space-y-4">
@@ -259,8 +259,8 @@
         </transition>
 
         <transition name="modal">
-            <div v-if="roleModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-                <div class="bg-white dark:bg-slate-900 rounded-lg p-6 w-full max-w-2xl max-h-[88vh] flex flex-col border border-slate-200 dark:border-slate-800">
+            <div v-if="roleModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div class="bg-white dark:bg-[#18181c] rounded-lg p-6 w-full max-w-2xl max-h-[88vh] flex flex-col border border-slate-200 dark:border-white/[0.09]">
                     <h3 class="text-base font-semibold mb-4 text-slate-900 dark:text-white">
                         {{ roleModal.editing ? t('roles.edit_role') : t('roles.create_role') }}
                     </h3>
@@ -287,7 +287,7 @@
                                 <div
                                     v-for="(perms, grp) in groupedPermissions"
                                     :key="grp"
-                                    class="border border-slate-200 dark:border-slate-800 rounded-md p-3 bg-slate-50/60 dark:bg-slate-950/40"
+                                    class="border border-slate-200 dark:border-white/[0.09] rounded-md p-3 bg-slate-50/60 dark:bg-[#18181c]/80"
                                 >
                                     <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                                         {{ t('permission_group.' + grp, grp) }}
@@ -303,7 +303,7 @@
                                                 :value="p.code"
                                                 v-model="roleForm.permissions"
                                                 :disabled="isEditingAdminRole"
-                                                class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500"
+                                                class="mt-0.5 rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500"
                                             >
                                             <span>{{ t('permission.' + p.code, p.code) }}</span>
                                         </label>
@@ -312,7 +312,7 @@
                             </div>
                         </div>
 
-                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-white/[0.09]">
                             <button type="button" @click="roleModal.show = false" class="ui-btn-secondary">
                                 {{ t('common.cancel') }}
                             </button>

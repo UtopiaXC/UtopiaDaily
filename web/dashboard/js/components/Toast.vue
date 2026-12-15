@@ -7,7 +7,7 @@
                 :class="[
                     'px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center min-w-[220px] max-w-sm border',
                     toast.type === 'success'
-                        ? 'bg-slate-900 text-white border-slate-800 dark:bg-slate-800 dark:border-slate-700'
+                        ? 'bg-slate-900 text-white border-slate-800 dark:bg-[#28282e] dark:border-white/[0.12]'
                         : 'bg-rose-600 text-white border-rose-700'
                 ]"
             >

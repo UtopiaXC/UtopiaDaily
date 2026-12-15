@@ -22,26 +22,32 @@ import (
 var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
 
 type UserDTO struct {
-	ID          uint      `json:"id"`
-	Username    string    `json:"username"`
-	Nickname    string    `json:"nickname"`
-	Email       string    `json:"email"`
-	RoleID      uint      `json:"role_id"`
-	RoleName    string    `json:"role_name"`
-	IsAdmin     bool      `json:"is_admin"`
-	Permissions []string  `json:"permissions"`
-	Status      string    `json:"status"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID             uint       `json:"id"`
+	Username       string     `json:"username"`
+	Nickname       string     `json:"nickname"`
+	Email          string     `json:"email"`
+	RoleID         uint       `json:"role_id"`
+	RoleName       string     `json:"role_name"`
+	IsAdmin        bool       `json:"is_admin"`
+	Permissions    []string   `json:"permissions"`
+	Status         string     `json:"status"`
+	TOTPEnabled    bool       `json:"totp_enabled"`
+	TOTPVerifiedAt *time.Time `json:"totp_verified_at,omitempty"`
+	PasskeyCount   int64      `json:"passkey_count"`
+	Force2FASetup  bool       `json:"force_2fa_setup"`
+	CreatedAt      time.Time  `json:"created_at"`
 }
 
 func ToUserDTO(u *model.User) UserDTO {
 	dto := UserDTO{
-		ID:        u.ID,
-		Username:  u.Username,
-		Nickname:  u.Nickname,
-		RoleID:    u.RoleID,
-		Status:    u.Status,
-		CreatedAt: u.CreatedAt,
+		ID:             u.ID,
+		Username:       u.Username,
+		Nickname:       u.Nickname,
+		RoleID:         u.RoleID,
+		Status:         u.Status,
+		TOTPEnabled:    u.TOTPEnabled,
+		TOTPVerifiedAt: u.TOTPVerifiedAt,
+		CreatedAt:      u.CreatedAt,
 	}
 	if u.Email != nil {
 		dto.Email = *u.Email
@@ -87,21 +93,30 @@ type SetupInput struct {
 }
 
 type AuthResponse struct {
-	AccessToken  string  `json:"token"`
-	RefreshToken string  `json:"refresh_token"`
-	ExpiresIn    int64   `json:"expires_in"`
+	Requires2FA  bool    `json:"requires_2fa,omitempty"`
+	TempToken    string  `json:"temp_token,omitempty"`
+	AccessToken  string  `json:"token,omitempty"`
+	RefreshToken string  `json:"refresh_token,omitempty"`
+	ExpiresIn    int64   `json:"expires_in,omitempty"`
 	User         UserDTO `json:"user"`
 }
 
+type TOTPSetupResponse struct {
+	Secret     string `json:"secret"`
+	OTPAuthURL string `json:"otpauth_url"`
+}
+
 type AuthService struct {
-	userRepo *repository.UserRepository
-	roleRepo *repository.RoleRepository
-	cfgRepo  *repository.ConfigRepository
-	jwtMgr   *security.JWTManager
-	captcha  security.CaptchaProvider
-	attempts *security.LoginAttemptsTracker
-	bus      *event.Bus
-	baseCfg  *config.Config
+	userRepo      *repository.UserRepository
+	roleRepo      *repository.RoleRepository
+	cfgRepo       *repository.ConfigRepository
+	passkeyRepo   *repository.PasskeyRepository
+	webauthnStore *security.WebAuthnSessionStore
+	jwtMgr        *security.JWTManager
+	captcha       security.CaptchaProvider
+	attempts      *security.LoginAttemptsTracker
+	bus           *event.Bus
+	baseCfg       *config.Config
 }
 
 func NewAuthService(
@@ -115,15 +130,20 @@ func NewAuthService(
 	baseCfg *config.Config,
 ) *AuthService {
 	return &AuthService{
-		userRepo: userRepo,
-		roleRepo: roleRepo,
-		cfgRepo:  cfgRepo,
-		jwtMgr:   jwtMgr,
-		captcha:  captcha,
-		attempts: attempts,
-		bus:      bus,
-		baseCfg:  baseCfg,
+		userRepo:      userRepo,
+		roleRepo:      roleRepo,
+		cfgRepo:       cfgRepo,
+		webauthnStore: security.NewWebAuthnSessionStore(),
+		jwtMgr:        jwtMgr,
+		captcha:       captcha,
+		attempts:      attempts,
+		bus:           bus,
+		baseCfg:       baseCfg,
 	}
+}
+
+func (s *AuthService) AttachPasskeyRepository(repo *repository.PasskeyRepository) {
+	s.passkeyRepo = repo
 }
 
 func (s *AuthService) IsSetupRequired() (bool, error) {
@@ -266,7 +286,7 @@ func (s *AuthService) SetupAdmin(input SetupInput, ip, ua string) (*AuthResponse
 		AccessToken:  pair.AccessToken,
 		RefreshToken: pair.RefreshToken,
 		ExpiresIn:    pair.ExpiresIn,
-		User:         ToUserDTO(created),
+		User:         s.EnrichUserDTO(created),
 	}, nil
 }
 
@@ -370,6 +390,18 @@ func (s *AuthService) Login(account, password, powPayload string, rememberMe boo
 		})
 	}
 
+	if user.TOTPEnabled {
+		tempTok, err := s.jwtMgr.Issue2FAPendingToken(user, rememberMe, 5*time.Minute)
+		if err != nil {
+			return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
+		}
+		return &AuthResponse{
+			Requires2FA: true,
+			TempToken:   tempTok,
+			User:        s.EnrichUserDTO(user),
+		}, nil
+	}
+
 	accessTTL, refreshTTL := s.getTokenTTLs()
 	if !rememberMe {
 		refreshTTL = 24 * time.Hour
@@ -389,7 +421,51 @@ func (s *AuthService) Login(account, password, powPayload string, rememberMe boo
 		AccessToken:  pair.AccessToken,
 		RefreshToken: pair.RefreshToken,
 		ExpiresIn:    pair.ExpiresIn,
-		User:         ToUserDTO(user),
+		User:         s.EnrichUserDTO(user),
+	}, nil
+}
+
+func (s *AuthService) Verify2FALogin(tempToken, code, ip, ua string) (*AuthResponse, error) {
+	userID, tokenVer, rememberMe, err := s.jwtMgr.Verify2FAPendingToken(strings.TrimSpace(tempToken))
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.Err2FATempTokenInvalid)
+	}
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.Err2FATempTokenInvalid)
+	}
+	if user.Status != model.UserStatusActive || user.TokenVersion != tokenVer || !user.TOTPEnabled {
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.Err2FATempTokenInvalid)
+	}
+	if !security.VerifyTOTPCode(user.TOTPSecret, code, time.Now().UTC()) {
+		if s.bus != nil {
+			s.bus.Emit(model.EventLevelWarning, model.EventCategorySecurity, "event.auth.2fa_failed", map[string]any{
+				"username": user.Username,
+			}, map[string]any{"ip": ip}, "user", user.Username)
+		}
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.Err2FACodeInvalid)
+	}
+
+	accessTTL, refreshTTL := s.getTokenTTLs()
+	if !rememberMe {
+		refreshTTL = 24 * time.Hour
+	}
+	pair, err := s.jwtMgr.IssueTokens(user, ip, ua, rememberMe, accessTTL, refreshTTL)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
+	}
+
+	if s.bus != nil {
+		s.bus.Emit(model.EventLevelNormal, model.EventCategoryUser, "event.auth.login_success", map[string]any{
+			"username": user.Username,
+		}, map[string]any{"ip": ip, "2fa": true}, "user", user.Username)
+	}
+
+	return &AuthResponse{
+		AccessToken:  pair.AccessToken,
+		RefreshToken: pair.RefreshToken,
+		ExpiresIn:    pair.ExpiresIn,
+		User:         s.EnrichUserDTO(user),
 	}, nil
 }
 
@@ -406,7 +482,7 @@ func (s *AuthService) RefreshToken(rawRefresh, ip, ua string) (*AuthResponse, er
 		AccessToken:  pair.AccessToken,
 		RefreshToken: pair.RefreshToken,
 		ExpiresIn:    pair.ExpiresIn,
-		User:         ToUserDTO(user),
+		User:         s.EnrichUserDTO(user),
 	}, nil
 }
 
@@ -674,7 +750,123 @@ func (s *AuthService) UpdateProfile(user *model.User, nickname, email string) (U
 	if err != nil {
 		return UserDTO{}, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
-	return ToUserDTO(fresh), nil
+	return s.EnrichUserDTO(fresh), nil
+}
+
+func (s *AuthService) EnrichUserDTO(u *model.User) UserDTO {
+	dto := ToUserDTO(u)
+	if s.passkeyRepo != nil {
+		if cnt, err := s.passkeyRepo.CountByUserID(u.ID); err == nil {
+			dto.PasskeyCount = cnt
+		}
+	}
+	dto.Force2FASetup = s.isForce2FAEnabled() && !dto.TOTPEnabled && dto.PasskeyCount == 0
+	return dto
+}
+
+func (s *AuthService) isForce2FAEnabled() bool {
+	return strings.EqualFold(strings.TrimSpace(s.getStringConfig("security_force_2fa", "false")), "true")
+}
+
+func (s *AuthService) Setup2FA(user *model.User) (*TOTPSetupResponse, error) {
+	fresh, err := s.userRepo.FindByID(user.ID)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusNotFound, common.ErrAuthUserNotFound)
+	}
+	if fresh.TOTPEnabled {
+		return nil, common.NewAPIError(http.StatusBadRequest, common.Err2FAAlreadyEnabled)
+	}
+	secret, err := security.GenerateTOTPSecret()
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
+	}
+	if err := s.userRepo.UpdateFields(fresh.ID, map[string]any{
+		"totp_secret":  secret,
+		"totp_enabled": false,
+	}); err != nil {
+		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	issuer := strings.TrimSpace(s.getStringConfig("server_name", s.baseCfg.Site.Name))
+	return &TOTPSetupResponse{
+		Secret:     secret,
+		OTPAuthURL: security.BuildOTPAuthURI(issuer, fresh.Username, secret),
+	}, nil
+}
+
+func (s *AuthService) Enable2FA(user *model.User, code string) (UserDTO, error) {
+	fresh, err := s.userRepo.FindByID(user.ID)
+	if err != nil {
+		return UserDTO{}, common.NewAPIError(http.StatusNotFound, common.ErrAuthUserNotFound)
+	}
+	if fresh.TOTPEnabled {
+		return UserDTO{}, common.NewAPIError(http.StatusBadRequest, common.Err2FAAlreadyEnabled)
+	}
+	if strings.TrimSpace(fresh.TOTPSecret) == "" {
+		return UserDTO{}, common.NewAPIError(http.StatusBadRequest, common.Err2FANotSetup)
+	}
+	if !security.VerifyTOTPCode(fresh.TOTPSecret, code, time.Now().UTC()) {
+		return UserDTO{}, common.NewAPIError(http.StatusBadRequest, common.Err2FACodeInvalid)
+	}
+	now := time.Now().UTC()
+	if err := s.userRepo.UpdateFields(fresh.ID, map[string]any{
+		"totp_enabled":     true,
+		"totp_verified_at": &now,
+	}); err != nil {
+		return UserDTO{}, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	if s.bus != nil {
+		s.bus.Emit(model.EventLevelNormal, model.EventCategorySecurity, "event.auth.2fa_enabled", map[string]any{
+			"username": fresh.Username,
+		}, nil, "user", fresh.Username)
+	}
+	updated, err := s.userRepo.FindByID(fresh.ID)
+	if err != nil {
+		return UserDTO{}, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	return s.EnrichUserDTO(updated), nil
+}
+
+func (s *AuthService) Disable2FA(user *model.User, password, code string) (UserDTO, error) {
+	if s.isForce2FAEnabled() {
+		var passkeyCount int64
+		if s.passkeyRepo != nil {
+			passkeyCount, _ = s.passkeyRepo.CountByUserID(user.ID)
+		}
+		if passkeyCount == 0 {
+			return UserDTO{}, common.NewAPIError(http.StatusForbidden, common.Err2FAForceEnabled)
+		}
+	}
+	fresh, err := s.userRepo.FindByID(user.ID)
+	if err != nil {
+		return UserDTO{}, common.NewAPIError(http.StatusNotFound, common.ErrAuthUserNotFound)
+	}
+	if !fresh.TOTPEnabled {
+		return UserDTO{}, common.NewAPIError(http.StatusBadRequest, common.Err2FANotSetup)
+	}
+	ok, err := security.VerifyPassword(password, fresh.PasswordHash)
+	if err != nil || !ok {
+		return UserDTO{}, common.NewAPIError(http.StatusBadRequest, common.ErrAuthOldPasswordWrong)
+	}
+	if !security.VerifyTOTPCode(fresh.TOTPSecret, code, time.Now().UTC()) {
+		return UserDTO{}, common.NewAPIError(http.StatusBadRequest, common.Err2FACodeInvalid)
+	}
+	if err := s.userRepo.UpdateFields(fresh.ID, map[string]any{
+		"totp_secret":      "",
+		"totp_enabled":     false,
+		"totp_verified_at": nil,
+	}); err != nil {
+		return UserDTO{}, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	if s.bus != nil {
+		s.bus.Emit(model.EventLevelWarning, model.EventCategorySecurity, "event.auth.2fa_disabled", map[string]any{
+			"username": fresh.Username,
+		}, nil, "user", fresh.Username)
+	}
+	updated, err := s.userRepo.FindByID(fresh.ID)
+	if err != nil {
+		return UserDTO{}, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	return s.EnrichUserDTO(updated), nil
 }
 
 func (s *AuthService) ChangePassword(user *model.User, oldPassword, newPassword string) error {

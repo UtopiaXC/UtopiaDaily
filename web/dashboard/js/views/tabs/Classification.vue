@@ -1,63 +1,34 @@
 <template>
-    <div class="ui-surface flex flex-col h-full">
-        <div class="ui-surface-header pb-0">
-            <div class="flex flex-wrap justify-between items-center gap-3 pb-3">
-                <h3 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('classification.title') }}</h3>
-                <button @click="refreshCurrent" class="ui-btn-secondary">
-                    <span class="material-icons text-[16px]" :class="{ 'animate-spin': loading }">refresh</span>
-                    <span>{{ t('common.refresh') }}</span>
-                </button>
-            </div>
-
-            <div class="flex gap-6 overflow-x-auto">
-                <button
-                    @click="switchSubtab('engine')"
-                    :class="[
-                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
-                        activeSubtab === 'engine'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                    ]"
-                >
-                    {{ t('classification.tab.engine') }}
-                </button>
-                <button
-                    @click="switchSubtab('profiles')"
-                    :class="[
-                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
-                        activeSubtab === 'profiles'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                    ]"
-                >
-                    {{ t('classification.tab.profiles') }}
-                </button>
-                <button
-                    @click="switchSubtab('queue')"
-                    :class="[
-                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-2',
-                        activeSubtab === 'queue'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                    ]"
-                >
-                    <span>{{ t('classification.tab.queue') }}</span>
-                    <span
-                        v-if="queuePendingTotal > 0"
-                        class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900"
-                    >
-                        {{ queuePendingTotal }}
-                    </span>
-                </button>
-            </div>
+    <div class="space-y-6">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+            <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('classification.title') }}</h1>
+            <n-button secondary size="small" :loading="loading" @click="refreshCurrent">
+                <template #icon>
+                    <span class="material-icons-outlined text-[16px]">refresh</span>
+                </template>
+                {{ t('common.refresh') }}
+            </n-button>
         </div>
 
-        <div v-if="loading && !initialized" class="p-12 text-center text-slate-500 dark:text-slate-400 flex-1">
-            <span class="material-icons animate-spin text-2xl mb-2 text-blue-600">sync</span>
+        <n-tabs type="line" :value="activeSubtab" @update:value="switchSubtab">
+            <n-tab name="engine" :tab="t('classification.tab.engine')" />
+            <n-tab name="profiles" :tab="t('classification.tab.profiles')" />
+            <n-tab name="queue">
+                <div class="inline-flex items-center gap-2">
+                    <span>{{ t('classification.tab.queue') }}</span>
+                    <n-tag v-if="queuePendingTotal > 0" type="success" size="tiny" round :bordered="false">
+                        {{ queuePendingTotal }}
+                    </n-tag>
+                </div>
+            </n-tab>
+        </n-tabs>
+
+        <div v-if="loading && !initialized" class="py-16 flex flex-col items-center justify-center gap-3 text-zinc-500 dark:text-zinc-400">
+            <n-spin size="medium" />
             <p class="text-xs">{{ t('common.loading') }}</p>
         </div>
 
-        <div v-else class="flex-1 overflow-y-auto p-5">
+        <div v-else>
             <ClassificationEnginePanel
                 v-if="activeSubtab === 'engine'"
                 :overview="overview"
@@ -151,8 +122,8 @@
 
         <!-- Create Profile Modal -->
         <transition name="modal">
-            <div v-if="createProfileModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-                <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-md p-5 space-y-4">
+            <div v-if="createProfileModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-md p-5 space-y-4">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('classification.create_profile') }}</h3>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -170,7 +141,7 @@
                         <input
                             type="checkbox"
                             v-model="createProfileModal.is_default"
-                            class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                            class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                         >
                         <span class="text-xs text-slate-700 dark:text-slate-300">{{ t('classification.profile_set_default') }}</span>
                     </label>

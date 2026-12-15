@@ -2,12 +2,12 @@
     <div class="ui-surface flex flex-col h-full">
         <div class="ui-surface-header pb-0">
             <div class="flex flex-wrap justify-between items-center gap-3 pb-3">
-                <h3 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('push.modules') }}</h3>
+                <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('push.modules') }}</h1>
                 <div class="flex items-center gap-2">
                     <button
                         v-if="canViewStore"
                         @click="storeOpen = true"
-                        class="ui-btn-secondary text-xs py-1.5 px-3 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                        class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
                     >
                         <span class="material-icons text-[15px]">storefront</span>
                         <span>{{ t('store.button') }}</span>
@@ -38,7 +38,7 @@
                     :class="[
                         'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                         activeView === 'channels'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                            ? 'border-[#18a058] dark:border-[#63e2b7] text-[#18a058] dark:text-[#63e2b7]'
                             : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                     ]"
                 >
@@ -49,7 +49,7 @@
                     :class="[
                         'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                         activeView === 'themes'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                            ? 'border-[#18a058] dark:border-[#63e2b7] text-[#18a058] dark:text-[#63e2b7]'
                             : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                     ]"
                 >
@@ -60,7 +60,7 @@
                     :class="[
                         'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                         activeView === 'logs'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                            ? 'border-[#18a058] dark:border-[#63e2b7] text-[#18a058] dark:text-[#63e2b7]'
                             : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                     ]"
                 >
@@ -72,7 +72,7 @@
         <!-- Channels Master-Detail View -->
         <div v-if="activeView === 'channels'" class="flex-1 overflow-hidden flex flex-col md:flex-row">
             <div
-                class="border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col"
+                class="border-b md:border-b-0 md:border-r border-slate-200 dark:border-white/[0.09] flex flex-col"
                 :class="selectedModule ? 'hidden md:flex md:w-72 lg:w-80 flex-shrink-0' : 'w-full flex-1 md:w-72 lg:w-80 md:flex-none'"
             >
                 <div class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
@@ -88,8 +88,8 @@
                         @click="selectModule(mod)"
                         class="p-3 rounded-md cursor-pointer transition-colors flex flex-col gap-2 border"
                         :class="selectedModule && selectedModule.module_id === mod.module_id
-                            ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-transparent'"
+                            ? 'bg-emerald-50/70 dark:bg-[#63e2b7]/[0.12] border-emerald-200 dark:border-[#63e2b7]/30'
+                            : 'hover:bg-slate-50 dark:hover:bg-[#28282e]/50 border-transparent'"
                     >
                         <div class="flex justify-between items-start gap-2">
                             <div class="font-medium text-sm text-slate-900 dark:text-white truncate">{{ t(mod.name, mod.module_id) }}</div>
@@ -101,13 +101,13 @@
                                 class="text-[10px] px-1.5 py-0.5 rounded border font-medium uppercase tracking-wider"
                                 :class="mod.source === 'external'
                                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900'
-                                    : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900'"
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30'"
                             >
                                 {{ t('scraper.source.' + mod.source, mod.source) }}
                             </span>
                             <span
                                 v-if="mod.runtime && mod.runtime !== 'builtin'"
-                                class="text-[10px] px-1.5 py-0.5 rounded border font-mono font-medium bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                                class="text-[10px] px-1.5 py-0.5 rounded border font-mono font-medium bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]"
                             >
                                 {{ t('scraper.runtime.' + mod.runtime, mod.runtime) }}
                             </span>
@@ -138,11 +138,11 @@
                 :class="selectedModule ? 'w-full' : 'hidden md:flex'"
             >
                 <div v-if="selectedModule" class="flex flex-col h-full overflow-y-auto">
-                    <div class="p-4 md:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40">
+                    <div class="p-4 md:p-5 border-b border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#222227]">
                         <div class="flex items-start gap-3 mb-3">
                             <button
                                 @click="clearSelectedModule"
-                                class="md:hidden p-1 -ml-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"
+                                class="md:hidden p-1 -ml-1 rounded-md hover:bg-slate-100 dark:hover:bg-[#28282e] text-slate-500"
                             >
                                 <span class="material-icons">arrow_back</span>
                             </button>
@@ -190,8 +190,8 @@
                                     <span>{{ preparingEnv ? t('scraper.env.rebuilding') : t('scraper.prepare_env') }}</span>
                                 </button>
                                 <div class="relative group flex items-center">
-                                    <span class="material-icons text-slate-400 text-[16px] cursor-help hover:text-blue-500">help_outline</span>
-                                    <div class="absolute right-0 bottom-full mb-2 w-60 p-2 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                    <span class="material-icons text-slate-400 text-[16px] cursor-help hover:text-emerald-500">help_outline</span>
+                                    <div class="absolute right-0 bottom-full mb-2 w-60 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                         {{ t('scraper.prepare_env_hint') }}
                                     </div>
                                 </div>
@@ -213,7 +213,7 @@
 
                     <div class="p-4 md:p-5">
                         <div v-if="loadingDetail" class="flex justify-center py-8">
-                            <span class="material-icons animate-spin text-2xl text-blue-600">sync</span>
+                            <span class="material-icons animate-spin text-2xl text-[#18a058]">sync</span>
                         </div>
 
                         <div v-else-if="moduleDetail" class="ui-card">
@@ -260,8 +260,8 @@
                                                 {{ t(field.description, field.key) }}
                                             </label>
                                             <div v-if="hasTranslation(field.hint)" class="relative group flex items-center">
-                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                                     {{ t(field.hint) }}
                                                 </div>
                                             </div>
@@ -272,7 +272,7 @@
                                                 <span
                                                     v-for="(item, idx) in (formValues[field.key] || [])"
                                                     :key="idx"
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30"
                                                 >
                                                     <span>{{ item }}</span>
                                                     <button
@@ -352,8 +352,8 @@
 
         <!-- Push Themes View -->
         <div v-else-if="activeView === 'themes'" class="flex-1 overflow-hidden flex flex-col md:flex-row">
-            <div class="w-full md:w-72 lg:w-80 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col flex-shrink-0">
-                <div class="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div class="w-full md:w-72 lg:w-80 border-b md:border-b-0 md:border-r border-slate-200 dark:border-white/[0.09] flex flex-col flex-shrink-0">
+                <div class="p-3 border-b border-slate-200 dark:border-white/[0.09] flex items-center justify-between">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ t('push.tab.themes') }}</span>
                     <button
                         v-if="canEdit"
@@ -372,8 +372,8 @@
                         @click="selectPushTheme(th)"
                         class="p-3 rounded-md cursor-pointer transition-colors border space-y-1.5"
                         :class="selectedPushTheme && selectedPushTheme.theme_id === th.theme_id
-                            ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-transparent'"
+                            ? 'bg-emerald-50/70 dark:bg-[#63e2b7]/[0.12] border-emerald-200 dark:border-[#63e2b7]/30'
+                            : 'hover:bg-slate-50 dark:hover:bg-[#28282e]/50 border-transparent'"
                     >
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-medium text-sm text-slate-900 dark:text-white truncate">{{ t(th.name, th.theme_id) }}</span>
@@ -384,18 +384,18 @@
                                 class="text-[10px] px-1.5 py-0.5 rounded border font-medium uppercase"
                                 :class="th.source === 'external'
                                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900'
-                                    : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900'"
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30'"
                             >
                                 {{ t('theme.source.' + th.source, th.source) }}
                             </span>
-                            <span v-if="th.is_default" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white font-medium">
+                            <span v-if="th.is_default" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 dark:bg-[#63e2b7] text-white font-medium">
                                 {{ t('theme.default_badge') }}
                             </span>
                             <span
                                 class="text-[10px] px-1.5 py-0.5 rounded border font-medium"
                                 :class="th.enabled
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
-                                    : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
+                                    : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-[#28282e] dark:text-slate-400 dark:border-white/[0.12]'"
                             >
                                 {{ th.enabled ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
                             </span>
@@ -424,7 +424,7 @@
                             <button
                                 v-if="!selectedPushTheme.is_default"
                                 @click="setDefaultPushTheme(selectedPushTheme.theme_id)"
-                                class="ui-btn-secondary text-xs py-1.5 px-3 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                                class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
                             >
                                 {{ t('theme.set_default') }}
                             </button>
@@ -468,16 +468,16 @@
                                     @click="previewFormat = fmt"
                                     class="px-2 py-0.5 rounded text-[11px] font-mono border uppercase"
                                     :class="previewFormat === fmt
-                                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600'
-                                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#63e2b7] dark:text-[#09130d] dark:border-[#63e2b7]'
+                                        : 'bg-white dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12]'"
                                 >
                                     {{ fmt }}
                                 </button>
                             </div>
                         </div>
-                        <div v-if="previewFormat === 'html'" class="bg-slate-100 dark:bg-slate-950 p-3">
+                        <div v-if="previewFormat === 'html'" class="bg-slate-100 dark:bg-[#101014] p-3">
                             <iframe
-                                class="w-full h-[460px] rounded border border-slate-200 dark:border-slate-800 bg-white"
+                                class="w-full h-[460px] rounded border border-slate-200 dark:border-white/[0.09] bg-white"
                                 sandbox=""
                                 :srcdoc="previewResult.html || ''"
                             ></iframe>
@@ -495,8 +495,8 @@
         <div v-else-if="activeView === 'logs'" class="flex-1 overflow-y-auto p-5">
             <div class="ui-card overflow-hidden">
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-                        <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+                        <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             <tr>
                                 <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.time') }}</th>
                                 <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.module') }}</th>
@@ -506,13 +506,13 @@
                                 <th class="px-4 py-2.5 text-right font-semibold">{{ t('events.details') }}</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                        <tbody class="divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
                             <tr v-if="logs.length === 0">
                                 <td colspan="6" class="px-4 py-6 text-center text-slate-400 text-xs">
                                     {{ t('push.logs_empty') }}
                                 </td>
                             </tr>
-                            <tr v-for="log in logs" :key="log.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                            <tr v-for="log in logs" :key="log.id" class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40">
                                 <td class="px-4 py-2.5 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ formatDate(log.created_at) }}</td>
                                 <td class="px-4 py-2.5 text-slate-800 dark:text-slate-200 font-mono text-xs">{{ log.push_module_id }}</td>
                                 <td class="px-4 py-2.5 text-slate-700 dark:text-slate-300 text-xs">{{ log.recipient }}</td>
@@ -531,7 +531,7 @@
                                     <button
                                         v-if="log.details"
                                         @click="openLogDetail(log)"
-                                        class="text-blue-600 dark:text-blue-400 hover:underline text-xs font-medium"
+                                        class="text-[#18a058] dark:text-[#63e2b7] hover:underline text-xs font-medium"
                                     >
                                         {{ t('events.details') }}
                                     </button>
@@ -546,8 +546,8 @@
 
         <!-- Channel Test Modal -->
         <transition name="modal">
-            <div v-if="testModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-                <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-md p-5 space-y-4">
+            <div v-if="testModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-md p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('push.test_modal_title') }}</h3>
                         <button @click="testModal.show = false" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
@@ -595,6 +595,7 @@
             :show="storeOpen"
             :kinds="['push', 'push_theme']"
             :current-user="currentUser"
+            :current-locale="currentLocale"
             :t="t"
             @close="storeOpen = false"
             @changed="onStoreChanged"
@@ -621,9 +622,12 @@ const OVERRIDABLE_SMTP_KEYS = new Set([
 
 export default {
     components: { CustomSelect, ConfirmModal, InfoModal, StoreModal },
-    props: ['t', 'currentUser', 'subtab'],
+    props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
-    inject: ['showToast'],
+    inject: {
+        showToast: { from: 'showToast' },
+        reloadI18n: { from: 'reloadI18n', default: null }
+    },
     data() {
         return {
             activeView: 'channels',
@@ -735,6 +739,9 @@ export default {
             this.reloading = true;
             try {
                 await http.post('/api/dashboard/push/modules/reload');
+                if (typeof this.reloadI18n === 'function') {
+                    await this.reloadI18n();
+                }
                 await this.fetchModules();
                 if (this.selectedModule) {
                     await this.fetchModuleDetail(this.selectedModule.module_id);
@@ -838,16 +845,9 @@ export default {
             if (!this.selectedModule) return;
             this.preparingEnv = true;
             try {
-                const res = await http.post(`/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/prepare-env`);
+                await http.post(`/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/prepare-env`);
                 await this.fetchModules();
                 this.showToast(this.t('scraper.env.ready'), 'success');
-                if (res.data?.output && res.data.output.trim()) {
-                    this.detailModal = {
-                        show: true,
-                        title: this.t('scraper.prepare_env'),
-                        message: res.data.output.trim()
-                    };
-                }
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
@@ -941,6 +941,9 @@ export default {
             this.reloadingThemes = true;
             try {
                 await http.post('/api/dashboard/push/themes/reload');
+                if (typeof this.reloadI18n === 'function') {
+                    await this.reloadI18n();
+                }
                 await this.fetchPushThemes();
                 this.showToast(this.t('common.saved_success'), 'success');
             } catch (err) {

@@ -56,12 +56,32 @@ type User struct {
 	TokenVersion        int64      `gorm:"default:1;not null" json:"-"`
 	FailedLoginAttempts int        `gorm:"default:0;not null" json:"failed_login_attempts"`
 	LockoutUntil        *time.Time `json:"lockout_until,omitempty"`
+	TOTPSecret          string     `gorm:"size:128" json:"-"`
+	TOTPEnabled         bool       `gorm:"default:false;not null" json:"totp_enabled"`
+	TOTPVerifiedAt      *time.Time `json:"totp_verified_at,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 }
 
 func (User) TableName() string {
 	return "users"
+}
+
+type UserPasskey struct {
+	ID             uint       `gorm:"primaryKey" json:"id"`
+	UserID         uint       `gorm:"not null;index" json:"user_id"`
+	User           *User      `gorm:"foreignKey:UserID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"-"`
+	Name           string     `gorm:"size:128;not null" json:"name"`
+	CredentialID   string     `gorm:"size:512;uniqueIndex;not null" json:"credential_id"`
+	CredentialJSON string     `gorm:"type:text;not null" json:"-"`
+	SignCount      uint32     `gorm:"default:0;not null" json:"sign_count"`
+	LastUsedAt     *time.Time `json:"last_used_at,omitempty"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+func (UserPasskey) TableName() string {
+	return "user_passkeys"
 }
 
 type UserSession struct {

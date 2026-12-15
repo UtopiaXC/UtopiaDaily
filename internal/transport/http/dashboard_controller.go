@@ -16,6 +16,7 @@ type MenuItem struct {
 	ID    string `json:"id"`
 	Icon  string `json:"icon"`
 	Label string `json:"label"`
+	Group string `json:"group"`
 }
 
 type DashboardController struct {
@@ -41,30 +42,33 @@ func NewDashboardController(
 
 func (ctl *DashboardController) LayoutMenu(c *gin.Context) {
 	candidates := []struct {
-		id   string
-		icon string
-		perm string
+		id    string
+		icon  string
+		perm  string
+		group string
 	}{
-		{id: "overview", icon: "dashboard", perm: database.PermSystemStatusView},
-		{id: "system_config", icon: "settings", perm: database.PermSystemConfigView},
-		{id: "user_manager", icon: "people", perm: database.PermUserManagerView},
-		{id: "scraper_modules", icon: "cloud_download", perm: database.PermScraperView},
-		{id: "classification", icon: "auto_awesome", perm: database.PermClassificationView},
-		{id: "data_manager", icon: "inventory_2", perm: database.PermDataView},
-		{id: "push_modules", icon: "send", perm: database.PermPushModuleView},
-		{id: "schedule", icon: "schedule", perm: database.PermScheduleView},
-		{id: "frontend_config", icon: "newspaper", perm: database.PermFrontendConfigView},
-		{id: "user_push", icon: "mark_email_unread", perm: database.PermUserPushSettings},
-		{id: "mcp", icon: "hub", perm: database.PermMCPView},
+		{id: "overview", icon: "dashboard", perm: database.PermSystemStatusView, group: "admin"},
+		{id: "system_config", icon: "settings", perm: database.PermSystemConfigView, group: "admin"},
+		{id: "user_manager", icon: "people", perm: database.PermUserManagerView, group: "admin"},
+		{id: "frontend_config", icon: "newspaper", perm: database.PermFrontendConfigView, group: "admin"},
+		{id: "scraper_modules", icon: "cloud_download", perm: database.PermScraperView, group: "admin"},
+		{id: "classification", icon: "auto_awesome", perm: database.PermClassificationView, group: "admin"},
+		{id: "push_modules", icon: "send", perm: database.PermPushModuleView, group: "admin"},
+		{id: "data_manager", icon: "inventory_2", perm: database.PermDataView, group: "admin"},
+		{id: "schedule", icon: "schedule", perm: database.PermScheduleView, group: "admin"},
+		{id: "user_settings", icon: "manage_accounts", perm: "", group: "personal"},
+		{id: "user_push", icon: "mark_email_unread", perm: database.PermUserPushSettings, group: "personal"},
+		{id: "mcp", icon: "hub", perm: database.PermMCPView, group: "personal"},
 	}
 
 	menu := make([]MenuItem, 0, len(candidates))
 	for _, item := range candidates {
-		if security.HasPermission(c, item.perm) {
+		if item.perm == "" || security.HasPermission(c, item.perm) {
 			menu = append(menu, MenuItem{
 				ID:    item.id,
 				Icon:  item.icon,
 				Label: "menu." + item.id,
+				Group: item.group,
 			})
 		}
 	}

@@ -1,6 +1,7 @@
 package http
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
 	"github.com/UtopiaXC/UtopiaDaily/internal/mcp"
+	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/security"
 	"github.com/UtopiaXC/UtopiaDaily/internal/service"
 	"github.com/gin-gonic/gin"
@@ -53,14 +55,30 @@ func (ctl *MCPController) HandleProtocolPost(c *gin.Context) {
 		})
 		return
 	}
+	var tokRec *model.MCPToken
 	if st.RequireAuth {
-		if err := ctl.svc.AuthenticateRequest(extractMCPBearerToken(c)); err != nil {
+		var err error
+		tokRec, err = ctl.svc.AuthenticateRequest(extractMCPBearerToken(c))
+		if err != nil {
 			c.JSON(http.StatusUnauthorized, mcp.Response{
 				JSONRPC: "2.0",
 				Error:   &mcp.RPCError{Code: -32001, Message: "unauthorized MCP token"},
 			})
 			return
 		}
+	}
+
+	actorKey := "ip:" + c.ClientIP()
+	if tokRec != nil && tokRec.UserID > 0 {
+		actorKey = fmt.Sprintf("user:%d", tokRec.UserID)
+	}
+	if allowed, _, retryAfter := ctl.svc.CheckRateLimit(actorKey); !allowed {
+		c.Header("Retry-After", strconv.Itoa(retryAfter))
+		c.JSON(http.StatusTooManyRequests, mcp.Response{
+			JSONRPC: "2.0",
+			Error:   &mcp.RPCError{Code: -32029, Message: "rate limit exceeded"},
+		})
+		return
 	}
 
 	body, err := io.ReadAll(io.LimitReader(c.Request.Body, 2<<20))

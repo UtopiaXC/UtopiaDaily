@@ -1,6 +1,14 @@
 import html
 import json
 import sys
+
+def _ensure_utf8_stdio():
+    for s in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(s, 'reconfigure'):
+            s.reconfigure(encoding='utf-8', errors='replace')
+
+
+_ensure_utf8_stdio()
 import urllib.error
 import urllib.request
 
@@ -94,6 +102,9 @@ def run():
     inp = json.load(sys.stdin)
     task_id = str(inp.get("task_id") or "").strip()
     cfg = inp.get("config") or {}
+    if task_id == "test" and cfg.get("install_check"):
+        print(json.dumps({"status": "ok", "message": "runtime self-test passed"}))
+        return
     if task_id == "test":
         cfg = dict(cfg)
         cfg.setdefault("title", "UtopiaDaily Telegram Test")

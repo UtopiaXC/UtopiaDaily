@@ -7,8 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
+	"os"
 	"os/exec"
+	"strings"
 	"time"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
 type TaskInput struct {
@@ -33,6 +38,91 @@ func NewLocalPluginRunner(defaultTimeout time.Duration) *LocalPluginRunner {
 	return &LocalPluginRunner{DefaultTimeout: defaultTimeout}
 }
 
+// BuildSubprocessEnv prepares a clean UTF-8 environment for external script runtimes,
+// stripping conflicting Python prefix vars and applying optional proxy overrides.
+func BuildSubprocessEnv(base []string, extra map[string]string) []string {
+	skip := map[string]bool{
+		"PYTHONHOME":       true,
+		"PYTHONPATH":       true,
+		"PYTHONUTF8":       true,
+		"PYTHONIOENCODING": true,
+		"LC_ALL":           true,
+	}
+	for k := range extra {
+		skip[strings.ToUpper(k)] = true
+	}
+
+	out := make([]string, 0, len(base)+8+len(extra))
+	for _, entry := range base {
+		k, _, ok := strings.Cut(entry, "=")
+		if !ok {
+			continue
+		}
+		if skip[strings.ToUpper(k)] {
+			continue
+		}
+		out = append(out, entry)
+	}
+	out = append(out,
+		"PYTHONUTF8=1",
+		"PYTHONIOENCODING=utf-8",
+		"LC_ALL=C.UTF-8",
+	)
+	for k, v := range extra {
+		out = append(out, k+"="+v)
+	}
+	return out
+}
+
+func resolveProxyEnvVars() (map[string]string, func(), error) {
+	cfg := netutil.CurrentProxyConfig()
+	if !cfg.Enabled || strings.TrimSpace(cfg.URL) == "" {
+		return nil, nil, nil
+	}
+	parsed, err := netutil.ValidateProxyURL(cfg.URL)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	env := make(map[string]string)
+	noProxy := strings.TrimSpace(cfg.NoProxy)
+	if noProxy != "" {
+		env["NO_PROXY"] = noProxy
+		env["no_proxy"] = noProxy
+	}
+
+	var cleanup func()
+	scheme := strings.ToLower(parsed.Scheme)
+	switch scheme {
+	case "http", "https":
+		u := strings.TrimSpace(cfg.URL)
+		env["HTTP_PROXY"] = u
+		env["HTTPS_PROXY"] = u
+		env["ALL_PROXY"] = u
+		env["http_proxy"] = u
+		env["https_proxy"] = u
+		env["all_proxy"] = u
+		env["NODE_USE_ENV_PROXY"] = "1"
+	case "socks5", "socks5h":
+		bridgeURL, stopFn, bErr := netutil.StartLocalHTTPProxyBridge(cfg)
+		if bErr != nil {
+			return nil, nil, bErr
+		}
+		cleanup = stopFn
+		raw := strings.TrimSpace(cfg.URL)
+		env["HTTP_PROXY"] = bridgeURL
+		env["HTTPS_PROXY"] = bridgeURL
+		env["ALL_PROXY"] = raw
+		env["http_proxy"] = bridgeURL
+		env["https_proxy"] = bridgeURL
+		env["all_proxy"] = raw
+		env["NODE_USE_ENV_PROXY"] = "1"
+	default:
+		return nil, nil, fmt.Errorf("unsupported proxy scheme: %s", url.QueryEscape(scheme))
+	}
+	return env, cleanup, nil
+}
+
 func (r *LocalPluginRunner) ExecutePlugin(
 	ctx context.Context,
 	workingDir string,
@@ -46,8 +136,17 @@ func (r *LocalPluginRunner) ExecutePlugin(
 	timeoutCtx, cancel := context.WithTimeout(ctx, r.DefaultTimeout)
 	defer cancel()
 
+	proxyExtra, proxyCleanup, proxyErr := resolveProxyEnvVars()
+	if proxyErr != nil {
+		slog.Warn("Global proxy configuration ignored for plugin due to invalid settings", "error", proxyErr)
+	}
+	if proxyCleanup != nil {
+		defer proxyCleanup()
+	}
+
 	cmd := exec.CommandContext(timeoutCtx, command[0], command[1:]...)
 	cmd.Dir = workingDir
+	cmd.Env = BuildSubprocessEnv(os.Environ(), proxyExtra)
 
 	var stdoutBuf, stderrBuf bytes.Buffer
 	cmd.Stdout = &stdoutBuf

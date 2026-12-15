@@ -1,7 +1,7 @@
 <template>
     <div class="ui-surface flex flex-col h-full">
         <div class="ui-surface-header flex flex-wrap justify-between items-center gap-3">
-            <h3 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('schedule.title') }}</h3>
+            <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('schedule.title') }}</h1>
             <div class="flex items-center gap-2">
                 <button
                     v-if="canEdit && jobs.length > 0"
@@ -22,9 +22,9 @@
         </div>
 
         <div class="p-5 flex-1 overflow-y-auto">
-            <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-                    <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div class="overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+                    <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <tr>
                             <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.module') }}</th>
                             <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.task') }}</th>
@@ -32,8 +32,8 @@
                                 <div class="flex items-center gap-1">
                                     <span>{{ t('schedule.cron') }}</span>
                                     <div class="relative group flex items-center normal-case font-normal">
-                                        <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                        <div class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-52 p-2 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                        <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                        <div class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-52 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                             {{ t('schedule.cron_hint') }}
                                         </div>
                                     </div>
@@ -45,7 +45,7 @@
                             <th v-if="canEdit" class="px-4 py-3 text-right font-semibold">{{ t('common.actions') }}</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                    <tbody class="divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
                         <tr v-if="loading && jobs.length === 0">
                             <td :colspan="canEdit ? 7 : 6" class="px-4 py-10 text-center text-slate-400 text-xs">
                                 {{ t('common.loading') }}
@@ -56,12 +56,12 @@
                                 {{ t('common.no_data') }}
                             </td>
                         </tr>
-                        <tr v-for="job in jobs" :key="job.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <tr v-for="job in jobs" :key="job.id" class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40">
                             <td class="px-4 py-3.5 align-top">
                                 <div class="font-medium text-slate-900 dark:text-white">{{ t(job.module_name, job.module_id) }}</div>
                                 <span
                                     v-if="!job.module_enabled"
-                                    class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                                    class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-white/[0.12]"
                                 >
                                     {{ t('schedule.module_disabled') }}
                                 </span>
@@ -86,7 +86,7 @@
                                         type="checkbox"
                                         v-model="job.enabled"
                                         :disabled="!canEdit"
-                                        class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                        class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                                     >
                                 </label>
                             </td>
@@ -219,7 +219,7 @@ export default {
                 case 'failed':
                     return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
                 default:
-                    return 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                    return 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]';
             }
         },
         formatDate(iso) {

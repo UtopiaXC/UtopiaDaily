@@ -1,7 +1,9 @@
 package http
 
 import (
+	"io"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
@@ -221,7 +223,212 @@ func (ctl *AuthController) Me(c *gin.Context) {
 		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
 		return
 	}
-	common.RespondSuccess(c, service.ToUserDTO(user))
+	common.RespondSuccess(c, ctl.authSvc.EnrichUserDTO(user))
+}
+
+func (ctl *AuthController) Verify2FA(c *gin.Context) {
+	var req struct {
+		TempToken string `json:"temp_token"`
+		Code      string `json:"code"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	resp, err := ctl.authSvc.Verify2FALogin(req.TempToken, req.Code, c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, resp)
+}
+
+func (ctl *AuthController) Setup2FA(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	res, err := ctl.authSvc.Setup2FA(user)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}
+
+func (ctl *AuthController) Enable2FA(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	var req struct {
+		Code string `json:"code"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	dto, err := ctl.authSvc.Enable2FA(user, req.Code)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, dto)
+}
+
+func (ctl *AuthController) Disable2FA(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	var req struct {
+		Password string `json:"password"`
+		Code     string `json:"code"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	dto, err := ctl.authSvc.Disable2FA(user, req.Password, req.Code)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, dto)
+}
+
+func (ctl *AuthController) ListPasskeys(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	items, err := ctl.authSvc.ListPasskeys(user)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"items": items})
+}
+
+func (ctl *AuthController) BeginPasskeyRegister(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	sessionID, options, err := ctl.authSvc.BeginPasskeyRegistration(user, c.GetHeader("Origin"), c.Request.Host)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{
+		"session_id": sessionID,
+		"options":    options,
+	})
+}
+
+func (ctl *AuthController) FinishPasskeyRegister(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	sessionID := firstNonEmpty(c.Query("session_id"), c.GetHeader("X-Passkey-Session"))
+	name := firstNonEmpty(c.Query("name"), c.GetHeader("X-Passkey-Name"))
+	rawBody, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
+	if err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	pkDTO, userDTO, err := ctl.authSvc.FinishPasskeyRegistration(user, sessionID, name, c.GetHeader("Origin"), c.Request.Host, rawBody)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{
+		"passkey": pkDTO,
+		"user":    userDTO,
+	})
+}
+
+func (ctl *AuthController) RenamePasskey(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.authSvc.RenamePasskey(user, uint(id), req.Name); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *AuthController) DeletePasskey(c *gin.Context) {
+	user, ok := security.CurrentUser(c)
+	if !ok {
+		common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return
+	}
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	userDTO, err := ctl.authSvc.DeletePasskey(user, uint(id))
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"user": userDTO})
+}
+
+func (ctl *AuthController) BeginPasskeyLogin(c *gin.Context) {
+	var req struct {
+		Account    string `json:"account"`
+		RememberMe bool   `json:"remember_me"`
+	}
+	_ = c.ShouldBindJSON(&req)
+	sessionID, options, err := ctl.authSvc.BeginPasskeyLogin(req.Account, req.RememberMe, c.GetHeader("Origin"), c.Request.Host)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{
+		"session_id": sessionID,
+		"options":    options,
+	})
+}
+
+func (ctl *AuthController) FinishPasskeyLogin(c *gin.Context) {
+	sessionID := firstNonEmpty(c.Query("session_id"), c.GetHeader("X-Passkey-Session"))
+	rawBody, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
+	if err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	resp, err := ctl.authSvc.FinishPasskeyLogin(sessionID, c.GetHeader("Origin"), c.Request.Host, rawBody, c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, resp)
 }
 
 func (ctl *AuthController) UpdateProfile(c *gin.Context) {

@@ -1,11 +1,11 @@
 <template>
     <transition name="modal">
-        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-            <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
                 <!-- Modal Header -->
-                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
-                        <span class="material-icons text-blue-600 dark:text-blue-400 text-[20px]">storefront</span>
+                        <span class="material-icons text-[#18a058] dark:text-[#63e2b7] text-[20px]">storefront</span>
                         <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('store.title') }}</h3>
                     </div>
 
@@ -15,7 +15,7 @@
                             type="button"
                             @click="managingSources = !managingSources"
                             class="ui-btn-secondary text-xs py-1 px-2.5"
-                            :class="managingSources ? 'border-blue-400 text-blue-600 dark:text-blue-400' : ''"
+                            :class="managingSources ? 'border-emerald-400 text-[#18a058] dark:text-[#63e2b7]' : ''"
                         >
                             <span class="material-icons text-[15px]">{{ managingSources ? 'apps' : 'dns' }}</span>
                             <span>{{ managingSources ? t('store.back_catalog') : t('store.manage_sources') }}</span>
@@ -37,19 +37,16 @@
 
                 <!-- Sources Manager Subview -->
                 <div v-if="managingSources" class="p-5 overflow-y-auto flex-1 space-y-5">
-                    <form v-if="canManage" @submit.prevent="addRepository" class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 space-y-3">
+                    <form v-if="canManage" @submit.prevent="addRepository" class="p-4 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80 space-y-3">
                         <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                             {{ t('store.add_source') }}
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                            <div class="sm:col-span-3">
+                            <div class="sm:col-span-4">
                                 <input v-model="newRepo.name" type="text" :placeholder="t('store.source_name')" class="ui-input text-xs py-1.5">
                             </div>
                             <div class="sm:col-span-6">
                                 <input v-model="newRepo.url" type="text" :placeholder="t('store.source_url')" class="ui-input font-mono text-xs py-1.5">
-                            </div>
-                            <div class="sm:col-span-1">
-                                <input v-model.number="newRepo.priority" type="number" min="1" :placeholder="t('store.source_priority')" class="ui-input font-mono text-xs py-1.5">
                             </div>
                             <div class="sm:col-span-2">
                                 <button type="submit" :disabled="savingRepo" class="ui-btn-primary text-xs py-1.5 w-full justify-center">
@@ -65,9 +62,9 @@
                             {{ t('store.no_sources') }}
                         </div>
                         <div
-                            v-for="repo in repositories"
+                            v-for="(repo, idx) in repositories"
                             :key="repo.id"
-                            class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            class="p-3.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#18181c] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                             <div class="min-w-0 space-y-1">
                                 <div class="flex items-center gap-2 flex-wrap">
@@ -76,16 +73,31 @@
                                         class="text-[10px] px-1.5 py-0.5 rounded border font-medium"
                                         :class="repo.enabled
                                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
-                                            : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
+                                            : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-[#28282e] dark:text-slate-400 dark:border-white/[0.12]'"
                                     >
                                         {{ repo.enabled ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
                                     </span>
-                                    <span class="text-[11px] font-mono text-slate-400">#{{ repo.priority }}</span>
                                 </div>
                                 <div class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">{{ repo.url }}</div>
                                 <div v-if="repo.last_error" class="text-xs text-rose-600 dark:text-rose-400 break-all">{{ repo.last_error }}</div>
                             </div>
-                            <div v-if="canManage" class="flex items-center gap-2 flex-shrink-0">
+                            <div v-if="canManage" class="flex items-center gap-1.5 flex-shrink-0">
+                                <button
+                                    v-if="repositories.length > 1"
+                                    @click="moveRepo(idx, -1)"
+                                    :disabled="idx === 0"
+                                    class="ui-btn-secondary text-xs py-1 px-1.5 disabled:opacity-40"
+                                >
+                                    <span class="material-icons text-[14px]">arrow_upward</span>
+                                </button>
+                                <button
+                                    v-if="repositories.length > 1"
+                                    @click="moveRepo(idx, 1)"
+                                    :disabled="idx === repositories.length - 1"
+                                    class="ui-btn-secondary text-xs py-1 px-1.5 disabled:opacity-40"
+                                >
+                                    <span class="material-icons text-[14px]">arrow_downward</span>
+                                </button>
                                 <button @click="toggleRepoEnabled(repo)" class="ui-btn-secondary text-xs py-1 px-2.5">
                                     {{ repo.enabled ? t('common.disable') : t('common.enable') }}
                                 </button>
@@ -102,7 +114,7 @@
 
                 <!-- Catalog View -->
                 <div v-else class="flex-1 overflow-hidden flex flex-col">
-                    <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-950/30">
+                    <div class="px-5 py-3 border-b border-slate-200 dark:border-white/[0.09] flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-[#18181c]/60">
                         <div class="relative flex-1 min-w-[200px] max-w-sm">
                             <span class="material-icons text-[16px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
                             <input
@@ -119,8 +131,8 @@
                                 @click="kindFilter = 'all'"
                                 class="px-2.5 py-1 rounded text-xs font-medium border"
                                 :class="kindFilter === 'all'
-                                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600'
-                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#63e2b7] dark:text-[#09130d] dark:border-[#63e2b7]'
+                                    : 'bg-white dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12]'"
                             >
                                 {{ t('common.all') }}
                             </button>
@@ -131,8 +143,8 @@
                                 @click="kindFilter = k"
                                 class="px-2.5 py-1 rounded text-xs font-medium border"
                                 :class="kindFilter === k
-                                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600'
-                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#63e2b7] dark:text-[#09130d] dark:border-[#63e2b7]'
+                                    : 'bg-white dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12]'"
                             >
                                 {{ t('store.kind.' + k, k) }}
                             </button>
@@ -151,7 +163,7 @@
                         </div>
 
                         <div v-if="loading" class="py-12 text-center text-slate-400 text-xs">
-                            <span class="material-icons animate-spin text-2xl text-blue-600 mb-2 block">sync</span>
+                            <span class="material-icons animate-spin text-2xl text-[#18a058] mb-2 block">sync</span>
                             <span>{{ t('common.loading') }}</span>
                         </div>
 
@@ -171,7 +183,7 @@
                             <div
                                 v-for="item in filteredItems"
                                 :key="item.kind + ':' + item.id"
-                                class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30 flex flex-col justify-between gap-3"
+                                class="p-4 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#18181c]/60 flex flex-col justify-between gap-3"
                             >
                                 <div class="space-y-2">
                                     <div class="flex items-start justify-between gap-2">
@@ -183,12 +195,12 @@
                                     </div>
 
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900">
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30">
                                             {{ t('store.kind.' + item.kind, item.kind) }}
                                         </span>
                                         <span
                                             v-if="item.runtime"
-                                            class="text-[10px] px-1.5 py-0.5 rounded border font-mono bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                                            class="text-[10px] px-1.5 py-0.5 rounded border font-mono bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]"
                                         >
                                             {{ item.runtime }}
                                         </span>
@@ -209,7 +221,7 @@
                                     <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{{ localizedItemDesc(item) }}</p>
                                 </div>
 
-                                <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800">
+                                <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/80 dark:border-white/[0.09]">
                                     <span class="text-[11px] text-slate-400 truncate">{{ item.author }} · {{ item.repository_name }}</span>
 
                                     <div v-if="canManage" class="flex items-center gap-1.5 flex-shrink-0">
@@ -251,11 +263,15 @@ export default {
         show: Boolean,
         kinds: { type: Array, default: () => [] },
         currentUser: { type: Object, default: null },
-        currentLocale: { type: String, default: 'en_US' },
+        currentLocale: { type: String, default: '' },
         t: { type: Function, required: true }
     },
     emits: ['close', 'changed'],
-    inject: ['showToast'],
+    inject: {
+        showToast: { from: 'showToast' },
+        reloadI18n: { from: 'reloadI18n', default: null },
+        getActiveLocale: { from: 'getActiveLocale', default: null }
+    },
     data() {
         return {
             loading: false,
@@ -269,8 +285,7 @@ export default {
             repoErrors: [],
             newRepo: {
                 name: '',
-                url: '',
-                priority: 100
+                url: ''
             }
         };
     },
@@ -278,6 +293,23 @@ export default {
         canManage() {
             const perms = this.currentUser?.permissions || [];
             return this.currentUser?.role_name === 'admin' || perms.includes('store.manage');
+        },
+        effectiveLocale() {
+            let loc = String(this.currentLocale || '').trim();
+            if (!loc || loc === 'auto') {
+                if (typeof this.getActiveLocale === 'function') {
+                    loc = String(this.getActiveLocale() || '').trim();
+                }
+            }
+            if (!loc || loc === 'auto') {
+                const docLang = (typeof document !== 'undefined' && document.documentElement.lang) || '';
+                if (docLang) loc = docLang.replace('-', '_');
+            }
+            if (!loc) {
+                const nav = (typeof navigator !== 'undefined' && navigator.language) || '';
+                loc = nav.toLowerCase().includes('zh') ? 'zh_CN' : 'en_US';
+            }
+            return loc;
         },
         filteredItems() {
             const q = this.searchQuery.trim().toLowerCase();
@@ -288,6 +320,10 @@ export default {
                     item.id,
                     item.name,
                     item.description,
+                    this.localizedItemName(item),
+                    this.localizedItemDesc(item),
+                    ...(Object.values(item.name_i18n || {})),
+                    ...(Object.values(item.description_i18n || {})),
                     item.author,
                     ...(item.tags || [])
                 ].join(' ').toLowerCase();
@@ -309,13 +345,27 @@ export default {
         itemKey(item) {
             return `${item.kind}:${item.id}`;
         },
+        pickLocalized(mapObj, fallback) {
+            if (!mapObj || typeof mapObj !== 'object') return fallback;
+            const loc = this.effectiveLocale;
+            if (mapObj[loc]) return mapObj[loc];
+            const lowerLoc = loc.toLowerCase().replace('-', '_');
+            for (const [k, v] of Object.entries(mapObj)) {
+                if (v && k.toLowerCase().replace('-', '_') === lowerLoc) return v;
+            }
+            const baseLang = lowerLoc.split('_')[0];
+            if (baseLang) {
+                for (const [k, v] of Object.entries(mapObj)) {
+                    if (v && k.toLowerCase().startsWith(baseLang)) return v;
+                }
+            }
+            return fallback;
+        },
         localizedItemName(item) {
-            const loc = this.currentLocale || 'en_US';
-            return (item.name_i18n && item.name_i18n[loc]) || item.name || item.id;
+            return this.pickLocalized(item.name_i18n, item.name || item.id);
         },
         localizedItemDesc(item) {
-            const loc = this.currentLocale || 'en_US';
-            return (item.description_i18n && item.description_i18n[loc]) || item.description || '';
+            return this.pickLocalized(item.description_i18n, item.description || '');
         },
         async refreshAll() {
             this.loading = true;
@@ -341,16 +391,46 @@ export default {
                 await http.post('/api/dashboard/store/repositories', {
                     name: this.newRepo.name.trim(),
                     url: this.newRepo.url.trim(),
-                    priority: Number(this.newRepo.priority) || 100,
+                    priority: 0,
                     enabled: true
                 });
-                this.newRepo = { name: '', url: '', priority: 100 };
+                this.newRepo = { name: '', url: '' };
                 this.showToast(this.t('common.saved_success'), 'success');
                 await this.refreshAll();
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.savingRepo = false;
+            }
+        },
+        async moveRepo(idx, delta) {
+            const targetIdx = idx + delta;
+            if (targetIdx < 0 || targetIdx >= this.repositories.length) return;
+            const cur = this.repositories[idx];
+            const other = this.repositories[targetIdx];
+            const curPrio = cur.priority || (idx + 1) * 10;
+            let otherPrio = other.priority || (targetIdx + 1) * 10;
+            if (curPrio === otherPrio) {
+                otherPrio = delta < 0 ? curPrio - 1 : curPrio + 1;
+            }
+            try {
+                await Promise.all([
+                    http.put(`/api/dashboard/store/repositories/${cur.id}`, {
+                        name: cur.name,
+                        url: cur.url,
+                        priority: otherPrio,
+                        enabled: cur.enabled
+                    }),
+                    http.put(`/api/dashboard/store/repositories/${other.id}`, {
+                        name: other.name,
+                        url: other.url,
+                        priority: curPrio,
+                        enabled: other.enabled
+                    })
+                ]);
+                await this.refreshAll();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
             }
         },
         async toggleRepoEnabled(repo) {
@@ -393,6 +473,9 @@ export default {
                     kind: item.kind
                 });
                 this.showToast(this.t('store.install_success'), 'success');
+                if (typeof this.reloadI18n === 'function') {
+                    await this.reloadI18n();
+                }
                 await this.refreshAll();
                 this.$emit('changed');
             } catch (err) {
@@ -409,6 +492,9 @@ export default {
                     kind: item.kind
                 });
                 this.showToast(this.t('store.uninstall_success'), 'success');
+                if (typeof this.reloadI18n === 'function') {
+                    await this.reloadI18n();
+                }
                 await this.refreshAll();
                 this.$emit('changed');
             } catch (err) {

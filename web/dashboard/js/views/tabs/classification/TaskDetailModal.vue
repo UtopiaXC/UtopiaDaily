@@ -1,8 +1,8 @@
 <template>
     <transition name="modal">
-        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-            <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('classification.task_detail_title') }}</h3>
                         <span
@@ -19,7 +19,7 @@
                 </div>
 
                 <div v-if="loading" class="p-12 text-center text-slate-400 text-xs flex-1">
-                    <span class="material-icons animate-spin text-2xl text-blue-600 mb-2 block">sync</span>
+                    <span class="material-icons animate-spin text-2xl text-[#18a058] mb-2 block">sync</span>
                     <span>{{ t('common.loading') }}</span>
                 </div>
 
@@ -37,7 +37,7 @@
                                 :href="safeUrl(task.article.from_url)"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
+                                class="inline-flex items-center gap-1 text-[#18a058] dark:text-[#63e2b7] hover:underline"
                             >
                                 <span>{{ t('data.open_original') }}</span>
                                 <span class="material-icons text-[13px]">open_in_new</span>
@@ -50,33 +50,33 @@
                             {{ t('classification.task_detail_meta') }}
                         </div>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                            <div class="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                            <div class="p-2.5 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                                 <span class="text-slate-400 block text-[11px]">{{ t('classification.task_detail_id') }}</span>
                                 <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">#{{ task.id }}</span>
                             </div>
-                            <div class="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                            <div class="p-2.5 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                                 <span class="text-slate-400 block text-[11px]">{{ t('classification.queue_col_engine') }}</span>
                                 <span class="font-mono font-semibold text-slate-800 dark:text-slate-200 break-all">
                                     {{ task.provider || '-' }}<template v-if="task.model_name"> / {{ task.model_name }}</template>
                                 </span>
                             </div>
-                            <div class="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                            <div class="p-2.5 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                                 <span class="text-slate-400 block text-[11px]">{{ t('classification.task_detail_attempts') }}</span>
                                 <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">{{ task.attempts || 0 }}</span>
                             </div>
-                            <div class="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                            <div class="p-2.5 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                                 <span class="text-slate-400 block text-[11px]">{{ t('classification.task_detail_source') }}</span>
                                 <span class="font-mono font-semibold text-slate-800 dark:text-slate-200 truncate block">{{ task.module_id || '-' }}</span>
                             </div>
-                            <div class="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 sm:col-span-2">
+                            <div class="p-2.5 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80 sm:col-span-2">
                                 <span class="text-slate-400 block text-[11px]">{{ t('classification.task_detail_created') }}</span>
                                 <span class="font-mono text-slate-700 dark:text-slate-300">{{ formatDateTime(task.created_at) }}</span>
                             </div>
-                            <div class="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                            <div class="p-2.5 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                                 <span class="text-slate-400 block text-[11px]">{{ t('classification.task_detail_started') }}</span>
                                 <span class="font-mono text-slate-700 dark:text-slate-300">{{ formatDateTime(task.started_at) }}</span>
                             </div>
-                            <div class="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                            <div class="p-2.5 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                                 <span class="text-slate-400 block text-[11px]">{{ t('classification.task_detail_finished') }}</span>
                                 <span class="font-mono text-slate-700 dark:text-slate-300">{{ formatDateTime(task.finished_at) }}</span>
                             </div>
@@ -96,11 +96,11 @@
 
                     <div
                         v-if="task.article && (task.article.ai_title || task.article.ai_summary || task.article.translated_title || task.article.translated_summary)"
-                        class="p-3.5 rounded-lg border border-blue-200/70 dark:border-blue-900/50 bg-blue-50/40 dark:bg-blue-950/20 space-y-1.5 text-xs"
+                        class="p-3.5 rounded-lg border border-emerald-200/70 dark:border-[#63e2b7]/30/50 bg-emerald-50/40 dark:bg-[#63e2b7]/[0.12] space-y-1.5 text-xs"
                     >
                         <div class="flex items-center justify-between gap-2">
-                            <span class="font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">{{ t('data.ai_enrichment_title') }}</span>
-                            <span v-if="task.article.translated_language" class="font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300">
+                            <span class="font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{{ t('data.ai_enrichment_title') }}</span>
+                            <span v-if="task.article.translated_language" class="font-mono px-1.5 py-0.5 rounded bg-white dark:bg-[#18181c] border border-emerald-200 dark:border-[#63e2b7]/30 text-emerald-700 dark:text-emerald-300">
                                 {{ task.article.translated_language }}
                             </span>
                         </div>
@@ -116,7 +116,7 @@
                         </div>
                         <div
                             v-if="!task.assigned_tags || task.assigned_tags.length === 0"
-                            class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-xs text-slate-500 dark:text-slate-400"
+                            class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80 text-xs text-slate-500 dark:text-slate-400"
                         >
                             {{ t('classification.task_detail_tags_empty') }}
                         </div>
@@ -124,18 +124,18 @@
                             <div
                                 v-for="tag in task.assigned_tags"
                                 :key="tag.tag_id"
-                                class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 space-y-1"
+                                class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80 space-y-1"
                             >
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex items-center gap-2">
                                         <span class="text-xs font-semibold text-slate-900 dark:text-white">
                                             <span v-if="tag.group_name" class="text-slate-400 font-normal">{{ tag.group_name }} / </span>{{ tag.tag_name || `#${tag.tag_id}` }}
                                         </span>
-                                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+                                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-[#18181c] border border-slate-200 dark:border-white/[0.12] text-slate-600 dark:text-slate-300">
                                             {{ tag.provider || 'auto' }}
                                         </span>
                                     </div>
-                                    <span class="text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">
+                                    <span class="text-xs font-mono font-semibold text-[#18a058] dark:text-[#63e2b7]">
                                         {{ t('classification.task_detail_confidence') }}: {{ Math.round((Number(tag.confidence) || 0) * 100) }}%
                                     </span>
                                 </div>
@@ -150,7 +150,7 @@
                         <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                             {{ t('classification.task_detail_article') }}
                         </div>
-                        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30 max-h-72 overflow-y-auto text-sm text-slate-700 dark:text-slate-200">
+                        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#18181c]/60 max-h-72 overflow-y-auto text-sm text-slate-700 dark:text-slate-200">
                             <div
                                 v-if="isArticleHtml(task.article)"
                                 class="leading-relaxed space-y-2 overflow-x-auto"
@@ -168,7 +168,7 @@
                     </div>
                 </div>
 
-                <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 flex justify-end gap-2">
+                <div class="px-5 py-3 border-t border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-[#18181c] flex justify-end gap-2">
                     <button
                         v-if="canEdit && task && (task.status === 'failed' || task.status === 'cancelled' || task.status === 'skipped')"
                         @click="$emit('retry', task.id)"
@@ -218,13 +218,13 @@ export default {
                 case 'completed':
                     return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
                 case 'running':
-                    return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900';
+                    return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30';
                 case 'failed':
                     return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
                 case 'pending':
                     return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900';
                 default:
-                    return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                    return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]';
             }
         }
     }

@@ -1,48 +1,59 @@
 <template>
-    <div class="font-sans antialiased text-gray-800 dark:text-gray-100">
-        <ToastContainer ref="toast" />
-        <div v-if="isInitializing" class="fixed inset-0 flex items-center justify-center bg-slate-50 dark:bg-slate-950 z-50">
-            <div class="flex flex-col items-center">
-                <div class="animate-spin rounded-full h-10 w-10 border-2 border-slate-200 dark:border-slate-800 border-t-slate-900 dark:border-t-blue-500"></div>
-                <p class="mt-3 text-slate-500 dark:text-slate-400 text-xs font-medium tracking-wide uppercase">{{ t('common.loading') }}</p>
+    <n-config-provider
+        :theme="isDarkMode ? darkTheme : null"
+        :locale="naiveLocale"
+        :date-locale="naiveDateLocale"
+        :theme-overrides="naiveThemeOverrides"
+    >
+        <n-global-style />
+        <n-message-provider>
+            <div class="font-sans antialiased text-zinc-800 dark:text-zinc-100">
+                <ToastContainer ref="toast" />
+                <div v-if="isInitializing" class="fixed inset-0 flex items-center justify-center bg-[#f8fafc] dark:bg-[#101014] z-50">
+                    <div class="flex flex-col items-center gap-3">
+                        <n-spin size="large" />
+                        <p class="text-zinc-500 dark:text-zinc-400 text-xs font-medium tracking-wide uppercase">{{ t('common.loading') }}</p>
+                    </div>
+                </div>
+
+                <template v-else>
+                    <Login
+                        v-if="!isLoggedIn"
+                        :server-name="serverName"
+                        :system-info="systemInfo"
+                        :is-dark-mode="isDarkMode"
+                        :current-locale="currentLocale"
+                        :ui-locale-options="uiLocaleOptions"
+                        :t="t"
+                        @toggle-dark-mode="toggleDarkMode"
+                        @update:locale="changeLocale"
+                        @login-success="handleLoginSuccess"
+                        @setup-completed="fetchSystemInfo"
+                    />
+
+                    <Dashboard
+                        v-else
+                        :server-name="serverName"
+                        :user="user"
+                        :menu="menu"
+                        :is-dark-mode="isDarkMode"
+                        :current-locale="currentLocale"
+                        :ui-locale-options="uiLocaleOptions"
+                        :all-locales="allLocales"
+                        :t="t"
+                        @logout="logout"
+                        @toggle-dark-mode="toggleDarkMode"
+                        @update:locale="changeLocale"
+                        @user-updated="handleUserUpdated"
+                    />
+                </template>
             </div>
-        </div>
-
-        <template v-else>
-            <Login
-                v-if="!isLoggedIn"
-                :server-name="serverName"
-                :system-info="systemInfo"
-                :is-dark-mode="isDarkMode"
-                :current-locale="currentLocale"
-                :ui-locale-options="uiLocaleOptions"
-                :t="t"
-                @toggle-dark-mode="toggleDarkMode"
-                @update:locale="changeLocale"
-                @login-success="handleLoginSuccess"
-                @setup-completed="fetchSystemInfo"
-            />
-
-            <Dashboard
-                v-else
-                :server-name="serverName"
-                :user="user"
-                :menu="menu"
-                :is-dark-mode="isDarkMode"
-                :current-locale="currentLocale"
-                :ui-locale-options="uiLocaleOptions"
-                :all-locales="allLocales"
-                :t="t"
-                @logout="logout"
-                @toggle-dark-mode="toggleDarkMode"
-                @update:locale="changeLocale"
-                @user-updated="handleUserUpdated"
-            />
-        </template>
-    </div>
+        </n-message-provider>
+    </n-config-provider>
 </template>
 
 <script>
+import { darkTheme, zhCN, dateZhCN, enUS, dateEnUS } from 'naive-ui';
 import ToastContainer from './components/Toast.vue';
 import Login from './views/Login.vue';
 import Dashboard from './views/Dashboard.vue';
@@ -59,7 +70,9 @@ export default {
     components: { ToastContainer, Login, Dashboard },
     provide() {
         return {
-            showToast: this.showToast
+            showToast: this.showToast,
+            reloadI18n: this.loadMessages,
+            getActiveLocale: () => (this.currentLocale === 'auto' ? this.detectBrowserLocale() : this.currentLocale)
         };
     },
     data() {
@@ -91,6 +104,65 @@ export default {
         },
         uiLocaleOptions() {
             return this.allLocales.filter(l => l.value !== 'auto');
+        },
+        darkTheme() {
+            return darkTheme;
+        },
+        naiveLocale() {
+            const loc = this.currentLocale === 'auto' ? this.detectBrowserLocale() : this.currentLocale;
+            return loc === 'zh_CN' ? zhCN : enUS;
+        },
+        naiveDateLocale() {
+            const loc = this.currentLocale === 'auto' ? this.detectBrowserLocale() : this.currentLocale;
+            return loc === 'zh_CN' ? dateZhCN : dateEnUS;
+        },
+        naiveThemeOverrides() {
+            if (this.isDarkMode) {
+                return {
+                    common: {
+                        borderRadius: '8px',
+                        primaryColor: '#63e2b7',
+                        primaryColorHover: '#7fe7c4',
+                        primaryColorPressed: '#5acea7',
+                        primaryColorSuppl: '#63e2b7',
+                        bodyColor: '#101014',
+                        cardColor: '#18181c',
+                        modalColor: '#18181c',
+                        popoverColor: '#222227',
+                        inputColor: '#28282e',
+                        inputColorDisabled: '#222227'
+                    },
+                    Card: {
+                        borderRadius: '12px',
+                        borderColor: 'rgba(255, 255, 255, 0.09)'
+                    },
+                    Tabs: {
+                        tabTextColorLine: 'rgba(255, 255, 255, 0.65)',
+                        tabTextColorActiveLine: '#63e2b7',
+                        tabTextColorHoverLine: '#63e2b7',
+                        barColor: '#63e2b7'
+                    }
+                };
+            }
+            return {
+                common: {
+                    borderRadius: '8px',
+                    primaryColor: '#18a058',
+                    primaryColorHover: '#36ad6a',
+                    primaryColorPressed: '#0c7a43',
+                    primaryColorSuppl: '#18a058',
+                    bodyColor: '#f8fafc',
+                    cardColor: '#ffffff'
+                },
+                Card: {
+                    borderRadius: '12px'
+                },
+                Tabs: {
+                    tabTextColorActiveLine: '#18a058',
+                    tabTextColorHoverLine: '#18a058',
+                    barColor: '#18a058'
+                }
+            };
         }
     },
     watch: {

@@ -412,6 +412,12 @@ func NewMemoryConfigAccessor(schema []module.ConfigFieldSpec, overrides map[stri
 			ScalarValue: coerceScalarString(rawVal),
 		}
 	}
+	if rawVal, ok := overrides["install_check"]; ok {
+		base.rows["install_check"] = model.ModuleConfig{
+			ConfigKey:   "install_check",
+			ScalarValue: coerceScalarString(rawVal),
+		}
+	}
 	return base
 }
 
@@ -484,6 +490,9 @@ func (a *DBConfigAccessor) RawMap() map[string]any {
 		default:
 			out[key] = a.GetString(key)
 		}
+	}
+	if r, ok := a.rows["install_check"]; ok && strings.EqualFold(strings.TrimSpace(r.ScalarValue), "true") {
+		out["install_check"] = true
 	}
 	return out
 }

@@ -1,8 +1,8 @@
 {
   "id": "foreverblog",
   "kind": "scraper",
-  "runtime": "python",
-  "entry": "main.py",
+  "runtime": "typescript",
+  "entry": "main.ts",
   "version": "0.0.1",
   "author": "UtopiaXC",
   "configs": [

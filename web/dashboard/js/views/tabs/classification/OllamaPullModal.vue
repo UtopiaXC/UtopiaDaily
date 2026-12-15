@@ -1,7 +1,7 @@
 <template>
     <transition name="modal">
-        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-            <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-md p-5 space-y-4">
+        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-md p-5 space-y-4">
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('classification.llm_pull_modal') }}</h3>
                     <button @click="$emit('close')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
@@ -31,8 +31,8 @@
                         @click="model = m"
                         class="px-2 py-0.5 text-[11px] font-mono rounded border transition-colors"
                         :class="model === m
-                            ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'"
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]'"
                     >
                         {{ m }}
                     </button>
@@ -40,7 +40,7 @@
 
                 <div
                     v-if="activeJob"
-                    class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-2"
+                    class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-[#18181c]/80 space-y-2"
                 >
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
@@ -66,10 +66,10 @@
                     <div v-if="activeJob.current_item && activeJob.current_item !== activeJob.target" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
                         {{ activeJob.current_item }}
                     </div>
-                    <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-[#28282e] overflow-hidden">
                         <div
                             v-if="isJobIndeterminate(activeJob)"
-                            class="h-full bg-blue-600 dark:bg-blue-500 rounded-full ui-progress-indeterminate"
+                            class="h-full bg-emerald-500 dark:bg-[#63e2b7] dark:bg-emerald-500 rounded-full ui-progress-indeterminate"
                         ></div>
                         <div
                             v-else

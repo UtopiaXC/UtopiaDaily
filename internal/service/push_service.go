@@ -655,9 +655,11 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 	if err != nil || !modRec.Enabled {
 		return common.NewAPIError(http.StatusBadRequest, common.ErrModuleNotEnabled)
 	}
-	if meta := contract.Meta(); meta.Source == module.SourceExternal && !modRec.EnvReady && runtime.DefaultManager().HasDependencies(meta.Runtime, meta.EntryDir) {
-		if _, err := s.PrepareEnv(ctx, sub.PushModuleID); err != nil {
-			return err
+	if meta := contract.Meta(); meta.Source == module.SourceExternal && meta.EntryDir != "" {
+		if !modRec.EnvReady || !runtime.DefaultManager().IsEnvReady(meta.Runtime, meta.EntryDir) {
+			if _, err := s.PrepareEnv(ctx, sub.PushModuleID); err != nil {
+				return err
+			}
 		}
 	}
 

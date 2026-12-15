@@ -2,6 +2,14 @@ import datetime
 import hashlib
 import json
 import sys
+
+def _ensure_utf8_stdio():
+    for s in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(s, 'reconfigure'):
+            s.reconfigure(encoding='utf-8', errors='replace')
+
+
+_ensure_utf8_stdio()
 import urllib.request
 
 UA = "UtopiaDaily/0.0.1 (+https://github.com/UtopiaXC/UtopiaDaily)"

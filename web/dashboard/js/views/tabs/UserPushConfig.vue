@@ -3,10 +3,10 @@
         <div class="ui-surface-header flex flex-wrap justify-between items-center gap-3">
             <div class="flex items-center gap-3">
                 <div>
-                    <h3 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('user_push.title') }}</h3>
+                    <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('user_push.title') }}</h1>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ t('user_push.subtitle') }}</p>
                 </div>
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.12]">
                     {{ subscriptions.length }} / {{ quotas.max_tasks || 5 }}
                 </span>
             </div>
@@ -33,7 +33,7 @@
         </div>
 
         <div v-if="loading" class="p-12 text-center text-slate-500 dark:text-slate-400 flex-1">
-            <span class="material-icons animate-spin text-2xl mb-2 text-blue-600">sync</span>
+            <span class="material-icons animate-spin text-2xl mb-2 text-[#18a058]">sync</span>
             <p class="text-xs">{{ t('common.loading') }}</p>
         </div>
 
@@ -46,7 +46,7 @@
 
         <div v-else class="flex-1 overflow-hidden flex flex-col md:flex-row">
             <!-- Left Task List -->
-            <div class="w-full md:w-72 lg:w-80 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 p-3 space-y-1.5 overflow-y-auto flex-shrink-0">
+            <div class="w-full md:w-72 lg:w-80 border-b md:border-b-0 md:border-r border-slate-200 dark:border-white/[0.09] p-3 space-y-1.5 overflow-y-auto flex-shrink-0">
                 <div class="px-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     {{ t('user_push.tasks') }}
                 </div>
@@ -59,8 +59,8 @@
                     @click="selectTask(sub)"
                     class="p-3 rounded-md cursor-pointer transition-colors border space-y-2"
                     :class="!isDraftNew && form.id === sub.id
-                        ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-transparent'"
+                        ? 'bg-emerald-50/70 dark:bg-[#63e2b7]/[0.12] border-emerald-200 dark:border-[#63e2b7]/30'
+                        : 'hover:bg-slate-50 dark:hover:bg-[#28282e]/50 border-transparent'"
                 >
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-medium text-sm text-slate-900 dark:text-white truncate">
@@ -70,7 +70,7 @@
                             class="text-[10px] px-1.5 py-0.5 rounded border font-medium flex-shrink-0"
                             :class="sub.enabled
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
-                                : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
+                                : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-[#28282e] dark:text-slate-400 dark:border-white/[0.12]'"
                         >
                             {{ sub.enabled ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
                         </span>
@@ -83,7 +83,7 @@
                         <span
                             v-for="(sc, sIdx) in sub.schedules"
                             :key="sIdx"
-                            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300"
                         >
                             {{ sc.time_of_day }}
                         </span>
@@ -107,7 +107,7 @@
                                 <input
                                     type="checkbox"
                                     v-model="form.enabled"
-                                    class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                    class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                                 >
                                 <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('common.enable') }}</span>
                             </label>
@@ -138,8 +138,8 @@
                                 <div class="flex items-center gap-1.5 mb-1.5">
                                     <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t('user_push.target') }}</label>
                                     <div class="relative group flex items-center">
-                                        <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                        <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                        <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                        <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                             {{ t('user_push.target_hint') }}
                                         </div>
                                     </div>
@@ -163,37 +163,37 @@
                                 </div>
                             </div>
 
-                            <div class="sm:col-span-2 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                            <div class="sm:col-span-2 pt-3 border-t border-slate-200 dark:border-white/[0.09] space-y-2.5">
                                 <div class="flex items-center gap-1.5">
                                     <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t('user_push.ai_display_title') }}</span>
                                     <div class="relative group flex items-center">
-                                        <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                        <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                        <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                        <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                             {{ t('user_push.ai_display_hint') }}
                                         </div>
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 space-y-2">
+                                    <div class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 space-y-2">
                                         <label class="inline-flex items-center gap-2 cursor-pointer">
-                                            <input type="checkbox" v-model="form.use_ai_title" class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4">
+                                            <input type="checkbox" v-model="form.use_ai_title" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4">
                                             <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_ai_title') }}</span>
                                         </label>
                                         <div v-if="form.use_ai_title" class="pl-6">
                                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                                <input type="checkbox" v-model="form.use_translated_title" class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5">
+                                                <input type="checkbox" v-model="form.use_translated_title" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-3.5 w-3.5">
                                                 <span class="text-xs text-slate-600 dark:text-slate-300">{{ t('user_push.use_translated_title') }}</span>
                                             </label>
                                         </div>
                                     </div>
-                                    <div class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 space-y-2">
+                                    <div class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 space-y-2">
                                         <label class="inline-flex items-center gap-2 cursor-pointer">
-                                            <input type="checkbox" v-model="form.use_ai_summary" class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4">
+                                            <input type="checkbox" v-model="form.use_ai_summary" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4">
                                             <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_ai_summary') }}</span>
                                         </label>
                                         <div v-if="form.use_ai_summary" class="pl-6">
                                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                                <input type="checkbox" v-model="form.use_translated_summary" class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5">
+                                                <input type="checkbox" v-model="form.use_translated_summary" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-3.5 w-3.5">
                                                 <span class="text-xs text-slate-600 dark:text-slate-300">{{ t('user_push.use_translated_summary') }}</span>
                                             </label>
                                         </div>
@@ -255,17 +255,17 @@
 
         <!-- Personal Delivery Logs Modal -->
         <transition name="modal">
-            <div v-if="logsModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-                <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
-                    <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div v-if="logsModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] flex items-center justify-between">
                         <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('user_push.recent_logs') }}</h3>
                         <button @click="logsModalOpen = false" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
                             <span class="material-icons text-[18px]">close</span>
                         </button>
                     </div>
                     <div class="overflow-y-auto flex-1">
-                        <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-                            <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+                            <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                 <tr>
                                     <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.time') }}</th>
                                     <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.module') }}</th>
@@ -274,11 +274,11 @@
                                     <th class="px-4 py-2.5 text-left font-semibold">{{ t('common.status') }}</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                            <tbody class="divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
                                 <tr v-if="recentLogs.length === 0">
                                     <td colspan="5" class="px-4 py-6 text-center text-slate-400 text-xs">{{ t('push.logs_empty') }}</td>
                                 </tr>
-                                <tr v-for="log in recentLogs" :key="log.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <tr v-for="log in recentLogs" :key="log.id" class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40">
                                     <td class="px-4 py-2.5 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ formatDate(log.created_at) }}</td>
                                     <td class="px-4 py-2.5 text-xs text-slate-700 dark:text-slate-300">{{ channelLabel(log.push_module_id) }}</td>
                                     <td class="px-4 py-2.5 text-xs text-slate-700 dark:text-slate-300">{{ log.recipient }}</td>

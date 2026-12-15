@@ -1,8 +1,8 @@
 <template>
     <transition name="modal">
-        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-            <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
-                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('classification.onnx_download_btn') }}</h3>
                     <button @click="$emit('close')" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
                         <span class="material-icons text-[18px]">close</span>
@@ -31,7 +31,7 @@
 
                     <div
                         v-if="activeJob"
-                        class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-2"
+                        class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-[#18181c]/80 space-y-2"
                     >
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2 min-w-0">
@@ -57,10 +57,10 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-[#28282e] overflow-hidden">
                             <div
                                 v-if="isJobIndeterminate(activeJob)"
-                                class="h-full bg-blue-600 dark:bg-blue-500 rounded-full ui-progress-indeterminate"
+                                class="h-full bg-emerald-500 dark:bg-[#63e2b7] dark:bg-emerald-500 rounded-full ui-progress-indeterminate"
                             ></div>
                             <div
                                 v-else
@@ -82,7 +82,7 @@
                             <div
                                 v-for="item in (grp.models || [])"
                                 :key="item.hf_repo"
-                                class="p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 flex flex-col justify-between gap-2.5"
+                                class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80 flex flex-col justify-between gap-2.5"
                             >
                                 <div>
                                     <div class="flex items-center justify-between gap-2">
@@ -96,7 +96,7 @@
                                     <button
                                         @click="$emit('download', item.hf_repo)"
                                         :disabled="submitting || isRunning(item.hf_repo)"
-                                        class="ui-btn-secondary text-xs py-1 px-2.5 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                                        class="ui-btn-secondary text-xs py-1 px-2.5 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
                                     >
                                         <span>{{ isRunning(item.hf_repo) ? t('classification.onnx_downloading') : t('classification.onnx_download_btn') }}</span>
                                     </button>
@@ -106,7 +106,7 @@
                     </div>
                 </div>
 
-                <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end bg-slate-50/60 dark:bg-slate-950/30">
+                <div class="px-5 py-3 border-t border-slate-200 dark:border-white/[0.09] flex justify-end bg-slate-50/60 dark:bg-[#18181c]/60">
                     <button @click="$emit('close')" class="ui-btn-secondary text-xs">{{ t('common.close') }}</button>
                 </div>
             </div>

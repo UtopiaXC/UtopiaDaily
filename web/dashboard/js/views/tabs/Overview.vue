@@ -10,7 +10,7 @@
                             <span v-if="stats.version" class="text-xs font-mono text-slate-400">v{{ stats.version }}</span>
                         </div>
                     </div>
-                    <div class="p-2 rounded-md border border-blue-200 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                    <div class="p-2 rounded-md border border-emerald-200 dark:border-[#63e2b7]/25 bg-emerald-50 dark:bg-[#63e2b7]/[0.15] text-[#18a058] dark:text-[#63e2b7]">
                         <span class="material-icons text-[20px]">api</span>
                     </div>
                 </div>
@@ -22,7 +22,7 @@
                         <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{{ t('dashboard.db_status') }}</p>
                         <p class="text-lg font-semibold text-slate-900 dark:text-white mt-1.5">{{ t('common.connected') }}</p>
                     </div>
-                    <div class="p-2 rounded-md border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                    <div class="p-2 rounded-md border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-[#18a058] dark:text-[#63e2b7]">
                         <span class="material-icons text-[20px]">storage</span>
                     </div>
                 </div>
@@ -68,7 +68,7 @@
                             <span>{{ stats.classification_slot?.pending_tasks || 0 }}</span>
                         </p>
                     </div>
-                    <div class="p-2 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    <div class="p-2 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50 dark:bg-[#28282e] text-slate-600 dark:text-slate-300">
                         <span class="material-icons text-[20px]">auto_awesome</span>
                     </div>
                 </div>

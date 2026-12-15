@@ -1,51 +1,48 @@
 <template>
     <div class="relative inline-block text-left w-full" ref="dropdown">
-        <button
+        <n-select
             v-if="variant === 'default'"
-            @click="!disabled && toggle()"
-            type="button"
+            :value="modelValue"
+            @update:value="$emit('update:modelValue', $event)"
+            :options="normalizedOptions"
             :disabled="disabled"
-            class="flex items-center justify-between w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition text-slate-900 dark:text-slate-100 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-            <span class="block truncate mr-2">{{ selectedLabel }}</span>
-            <span class="material-icons text-slate-400 text-[18px]">expand_more</span>
-        </button>
+            :consistent-menu-width="false"
+        />
 
-        <button
-            v-else-if="variant === 'icon'"
-            @click="!disabled && toggle()"
-            type="button"
-            :disabled="disabled"
-            class="p-1.5 rounded-md border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-            <span class="material-icons text-[18px] leading-none block">language</span>
-        </button>
+        <template v-else>
+            <n-button
+                quaternary
+                size="small"
+                :disabled="disabled"
+                @click="!disabled && toggle()"
+            >
+                <template #icon>
+                    <span class="material-icons-outlined text-[18px]">language</span>
+                </template>
+            </n-button>
 
-        <div
-            v-if="isOpen"
-            :class="[
-                'absolute z-[100] mt-1 bg-white dark:bg-slate-900 rounded-md py-1 text-sm overflow-auto focus:outline-none max-h-60 border border-slate-200 dark:border-slate-700',
-                'min-w-full w-max max-w-xs',
-                variant === 'icon' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
-            ]"
-        >
-            <ul tabindex="-1" role="listbox">
-                <li
-                    v-for="option in normalizedOptions"
-                    :key="option.value"
-                    @click="select(option)"
-                    class="text-slate-800 dark:text-slate-200 cursor-pointer select-none relative py-1.5 pl-3 pr-9 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    role="option"
-                >
-                    <span :class="['block truncate', isSelected(option) ? 'font-semibold text-blue-600 dark:text-blue-400' : 'font-normal']">
-                        {{ option.label }}
-                    </span>
-                    <span v-if="isSelected(option)" class="text-blue-600 dark:text-blue-400 absolute inset-y-0 right-0 flex items-center pr-3">
-                        <span class="material-icons text-[16px]">check</span>
-                    </span>
-                </li>
-            </ul>
-        </div>
+            <div
+                v-if="isOpen"
+                class="absolute right-0 origin-top-right z-[100] mt-1 bg-white dark:bg-[#222227] rounded-lg py-1 text-sm overflow-auto focus:outline-none max-h-60 min-w-full w-max max-w-xs border border-zinc-200 dark:border-white/[0.09] shadow-lg"
+            >
+                <ul tabindex="-1" role="listbox">
+                    <li
+                        v-for="option in normalizedOptions"
+                        :key="option.value"
+                        @click="select(option)"
+                        class="text-zinc-800 dark:text-zinc-200 cursor-pointer select-none relative py-1.5 pl-3 pr-9 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors"
+                        role="option"
+                    >
+                        <span :class="['block truncate', isSelected(option) ? 'font-semibold text-[#18a058] dark:text-[#63e2b7]' : 'font-normal']">
+                            {{ option.label }}
+                        </span>
+                        <span v-if="isSelected(option)" class="text-[#18a058] dark:text-[#63e2b7] absolute inset-y-0 right-0 flex items-center pr-3">
+                            <span class="material-icons text-[16px]">check</span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+        </template>
     </div>
 </template>
 
@@ -80,10 +77,6 @@ export default {
                 }
                 return { label: String(opt), value: opt };
             });
-        },
-        selectedLabel() {
-            const option = this.normalizedOptions.find(o => o.value === this.modelValue);
-            return option ? option.label : this.modelValue;
         }
     },
     methods: {

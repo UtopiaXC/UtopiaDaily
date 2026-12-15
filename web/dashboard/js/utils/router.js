@@ -3,12 +3,14 @@ export const DASHBOARD_BASE = '/dashboard';
 const SUBTAB_DEFAULTS = {
     system_config: 'system',
     user_manager: 'users',
-    classification: 'engine'
+    classification: 'engine',
+    user_settings: 'profile'
 };
 
 const KNOWN_SUBTABS = {
     user_manager: ['users', 'roles'],
-    classification: ['engine', 'profiles', 'queue']
+    classification: ['engine', 'profiles', 'queue'],
+    user_settings: ['profile', 'security']
 };
 
 export function tabHasDefaultSubtab(tab) {

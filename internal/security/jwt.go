@@ -221,3 +221,47 @@ func (jm *JWTManager) signAccessToken(user *model.User, sessionID string, now ti
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString(jm.secret)
 }
+
+type TwoFAPendingClaims struct {
+	UserID       uint   `json:"uid"`
+	TokenVersion int64  `json:"ver"`
+	RememberMe   bool   `json:"rem"`
+	Purpose      string `json:"purpose"`
+	jwt.RegisteredClaims
+}
+
+const twoFAPendingPurpose = "2fa_pending"
+
+func (jm *JWTManager) Issue2FAPendingToken(user *model.User, rememberMe bool, ttl time.Duration) (string, error) {
+	now := time.Now()
+	jti, _ := GenerateRandomToken(12)
+	claims := TwoFAPendingClaims{
+		UserID:       user.ID,
+		TokenVersion: user.TokenVersion,
+		RememberMe:   rememberMe,
+		Purpose:      twoFAPendingPurpose,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   strconv.FormatUint(uint64(user.ID), 10),
+			Issuer:    "utopia-daily-2fa",
+			ID:        jti,
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
+		},
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	return token.SignedString(jm.secret)
+}
+
+func (jm *JWTManager) Verify2FAPendingToken(tokenStr string) (userID uint, tokenVersion int64, rememberMe bool, err error) {
+	claims := &TwoFAPendingClaims{}
+	parsed, err := jwt.ParseWithClaims(tokenStr, claims, func(token *jwt.Token) (any, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, errors.New("unexpected signing method")
+		}
+		return jm.secret, nil
+	})
+	if err != nil || !parsed.Valid || claims.Purpose != twoFAPendingPurpose || claims.UserID == 0 {
+		return 0, 0, false, errors.New("invalid 2fa pending token")
+	}
+	return claims.UserID, claims.TokenVersion, claims.RememberMe, nil
+}

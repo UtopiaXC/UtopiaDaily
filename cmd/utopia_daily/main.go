@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/registry"
 	pkgi18n "github.com/UtopiaXC/UtopiaDaily/internal/pkg/i18n"
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/runner"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"github.com/UtopiaXC/UtopiaDaily/internal/scheduler"
@@ -63,6 +65,7 @@ func main() {
 	}
 
 	userRepo := repository.NewUserRepository(db)
+	passkeyRepo := repository.NewPasskeyRepository(db)
 	sessionRepo := repository.NewSessionRepository(db)
 	roleRepo := repository.NewRoleRepository(db)
 	cfgRepo := repository.NewConfigRepository(db)
@@ -82,6 +85,18 @@ func main() {
 	if permLvl, err := cfgRepo.Get("log_permanent_level"); err == nil && permLvl != "" {
 		logger.SetPermanentLevel(permLvl)
 	}
+
+	netutil.SetProxyProvider(func() netutil.ProxyConfig {
+		cfgMap, err := cfgRepo.GetMap()
+		if err != nil {
+			return netutil.ProxyConfig{}
+		}
+		return netutil.ProxyConfig{
+			Enabled: strings.EqualFold(strings.TrimSpace(cfgMap["proxy_enabled"]), "true"),
+			URL:     strings.TrimSpace(cfgMap["proxy_url"]),
+			NoProxy: strings.TrimSpace(cfgMap["proxy_no_proxy"]),
+		}
+	})
 
 	bus := event.NewBus()
 	recorder := event.NewDatabaseRecorder(eventRepo, cfgRepo)
@@ -108,6 +123,7 @@ func main() {
 	classifier := classification.NewNoopClassifier()
 
 	authSvc := service.NewAuthService(userRepo, roleRepo, cfgRepo, jwtMgr, captchaProvider, attemptsTracker, bus, cfg)
+	authSvc.AttachPasskeyRepository(passkeyRepo)
 	cfgSvc := service.NewConfigService(cfgRepo, userRepo, scraperRepo, i18nAssembler, classifier, bus, cfg)
 	themeSvc := service.NewThemeService(themeRegistry, themeRepo, cfgRepo, bus)
 	cfgSvc.AttachThemeService(themeSvc)
@@ -126,6 +142,7 @@ func main() {
 	newsSvc.AttachClassificationRepository(clsRepo)
 	dataSvc := service.NewDataService(scraperRepo, clsRepo, clsSvc)
 	storeSvc := service.NewStoreService(storeRepo, modRepo, themeRepo, scraperSvc, themeSvc, cfg, bus)
+	storeSvc.AttachPushService(pushSvc)
 	mcpServer := mcp.NewServer(scraperRepo, clsRepo, modRepo, cfgRepo)
 	mcpSvc := service.NewMCPService(mcpRepo, cfgRepo, mcpServer)
 

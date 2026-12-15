@@ -51,9 +51,10 @@ func (r *Registry) ReloadAll() error {
 	r.mu.Unlock()
 
 	if r.i18nManager != nil {
+		r.i18nManager.ResetThemes()
 		for _, d := range next {
 			if len(d.Locales) > 0 {
-				r.i18nManager.RegisterModuleLocales("theme_"+d.ID, d.Locales)
+				r.i18nManager.RegisterThemeLocales("theme_"+d.ID, d.Locales)
 			}
 		}
 		r.i18nManager.Rebuild()

@@ -85,6 +85,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.Role{},
 		&model.RolePermission{},
 		&model.User{},
+		&model.UserPasskey{},
 		&model.UserSession{},
 		&model.VerificationToken{},
 		&model.SystemConfig{},

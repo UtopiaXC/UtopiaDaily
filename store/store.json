@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T05:45:16Z",
+  "generated_at": "2026-12-15T14:32:40Z",
   "repository": {
     "name": "UtopiaDaily Official Store",
     "description": "Official UtopiaDaily scrapers, push channels, newspaper themes, and push templates",
@@ -26,7 +26,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bangumi_anime-0.0.1.zip",
-      "sha256": "d443189069c3baab52456ab0d3484c44acaf7114953f8814ab415242ed1b35f6",
+      "sha256": "43f3707dba55cebd8c72639c2f16cbb9e8aae3d2eea7a8bc0703e3463ced8dbe",
       "tags": [
         "anime",
         "bangumi",
@@ -52,7 +52,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bilibili_ranking_and_update-0.0.1.zip",
-      "sha256": "db59e199916c34f5b654784cf246e4290d25be4117b85eb4adcb3bb05c4e97d0",
+      "sha256": "7a391c3075180a6c6fa3ee68f502aef63ccffa9d6f7c30e261e85a8b63a0f4f2",
       "tags": [
         "video",
         "bilibili",
@@ -76,9 +76,9 @@
       "version": "0.0.1",
       "min_core_version": "0.2.0",
       "author": "UtopiaXC",
-      "runtime": "python",
+      "runtime": "typescript",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/foreverblog-0.0.1.zip",
-      "sha256": "1e77862e573c92a8049e8e79e7de6737961a7a2c05c88174c319e4c1ebadb170",
+      "sha256": "e686488631846c93f9a4541135cadec43c4ba2478b457681416e86fd654aa314",
       "tags": [
         "blog",
         "indie",
@@ -104,7 +104,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/github_trending-0.0.1.zip",
-      "sha256": "b6c7a5148477d074b0e135f2e345bfa6ee19ecac0b986aeb8ac7808a3228319d",
+      "sha256": "b3ffd1eb43e57b1fdb01d7b33b375620cf3bdad0091f9358c7bac0aed3c2f24f",
       "tags": [
         "opensource",
         "github",
@@ -128,9 +128,9 @@
       "version": "0.0.1",
       "min_core_version": "0.2.0",
       "author": "UtopiaXC",
-      "runtime": "python",
+      "runtime": "node",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/hackernews-0.0.1.zip",
-      "sha256": "10624f04c556d8b066ce4c64dbdd0603922bfe9fb67e0a419bd404cb242daa89",
+      "sha256": "f96500cff2bf0abbba7bd80ce64e77302f8ad1dfbc96b8b1a80d34b21450f7ac",
       "tags": [
         "tech",
         "startup",
@@ -154,9 +154,9 @@
       "version": "0.0.1",
       "min_core_version": "0.2.0",
       "author": "UtopiaXC",
-      "runtime": "python",
+      "runtime": "node",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/ithome-0.0.1.zip",
-      "sha256": "ec1374c4d11f90be012d9f0ae73383502e441424c13d0b6c8c5b34e318c69174",
+      "sha256": "209d445cca4489dce6a2bbef10b570fdf329d11301025bfa8996d211b36a5441",
       "tags": [
         "hardware",
         "tech",
@@ -182,7 +182,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/oschina_news-0.0.1.zip",
-      "sha256": "8e93ce1945b442b6d1c5609f4e3644c6fcc161f613dce7e055159fbcd27a4ee3",
+      "sha256": "58c0037d28c414df92b67702804f3fafd79fbe9cc55b74329fbe5388f381159a",
       "tags": [
         "opensource",
         "cn"
@@ -207,7 +207,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/rss_feed-0.0.1.zip",
-      "sha256": "9babbe4d2630045e23af683261c999b32a846d4379111d887785bf1bb31dbf7f",
+      "sha256": "443e7357bdf3d6d79c96197bc672d0898fd16802fc417f0b5bb3393286f23417",
       "tags": [
         "rss",
         "atom",
@@ -233,7 +233,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/ruanyifeng_weekly-0.0.1.zip",
-      "sha256": "5fe359ccd5c87c1d0836d3330318c3e782a6136013e4ee4017490f8ad048aca7",
+      "sha256": "00a1309e709c4fc0680f7a55c4eb5000b350966898c4c28ff1e3c5f227b08a05",
       "tags": [
         "weekly",
         "tech",
@@ -257,9 +257,9 @@
       "version": "0.0.1",
       "min_core_version": "0.2.0",
       "author": "UtopiaXC",
-      "runtime": "python",
+      "runtime": "typescript",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/sspai-0.0.1.zip",
-      "sha256": "093cfeb0ffa296032d46fd73dc81fc52e1c8d3ba5d3e6ab2d0ad83fe2e40a9b8",
+      "sha256": "c35fa2f1d844849d64a0db8a18dfa12c409725d909b3433c2df7ba559154da51",
       "tags": [
         "productivity",
         "tech",
@@ -285,7 +285,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/telegram_channel-0.0.1.zip",
-      "sha256": "34b1af995426e1ef329fa5dd72fdddfcb02a05172c593b476f73780aa78d72ca",
+      "sha256": "b0b69a6b8f13787ebd701f747aab607492e0170b559ef2a518301e9c84a55cf1",
       "tags": [
         "social",
         "telegram",
@@ -311,7 +311,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/v2ex_hot-0.0.1.zip",
-      "sha256": "26cb7544de8f5531430023b4fe438e90f43ddd29ae02ae069f30534bde0ff5ea",
+      "sha256": "cf4237c927426be264e9406d68965f4e28c77076ff9d7b72f8ea628b033c81d4",
       "tags": [
         "forum",
         "dev",
@@ -337,7 +337,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bark_pusher-0.0.1.zip",
-      "sha256": "c346dffbcf3c2afdeeb4d9cdbab7a3f217a854d6d18518cf4e7ea39c886de0d2",
+      "sha256": "e4aafef462f19ec99fcaf1e5c15b3eddb37f5aca94d9d92144e253d256e187f5",
       "tags": [
         "ios",
         "apns",
@@ -363,7 +363,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/dingtalk_pusher-0.0.1.zip",
-      "sha256": "fba8431c901a78be72b54ae5e96a16bab563d498b6eaf49b6d2308a11bdbd596",
+      "sha256": "2b614eb2eba24ec401aa0a0ed30442e40c3bd6b8bd500b9eac135979669be476",
       "tags": [
         "dingtalk",
         "bot",
@@ -389,7 +389,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/discord_pusher-0.0.1.zip",
-      "sha256": "8262b33c587e930e03ddcc81beec1952ecca78453245de2324bdad5e6b832ec2",
+      "sha256": "704a6c593a12c3ce93cfcd11638a65100e79479ee7e4a2cff3c937dc218d3789",
       "tags": [
         "discord",
         "webhook"
@@ -414,7 +414,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feishu_pusher-0.0.1.zip",
-      "sha256": "54852f1f67730e42f9efa43f5c9b2daf99e99c18bd267e67a086837b4273c387",
+      "sha256": "7d8aba6822a9d665f1ef9d0c84326e8489232f8f7da291702f3e615e2002d0ea",
       "tags": [
         "feishu",
         "bot",
@@ -440,7 +440,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/gotify_pusher-0.0.1.zip",
-      "sha256": "4a5b46aa79fe39329617525fbe03c2f890aa6d8a83368eedc667af64b2f75253",
+      "sha256": "78863bd2ef2096a4fc316eea2cdc943df10d7904223a72d545559903c8ea907d",
       "tags": [
         "self-hosted",
         "push"
@@ -465,7 +465,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/qq_onebot_pusher-0.0.1.zip",
-      "sha256": "59929f35e12725bc2fe33f7808f4163ea866f260ede314c00fc4c6e6b1849f4c",
+      "sha256": "b99a314ea555b5e97b08fe3323cf73e8618fa59cf0ae723a7a115ae2d05839fd",
       "tags": [
         "qq",
         "onebot",
@@ -491,7 +491,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/telegram_pusher-0.0.1.zip",
-      "sha256": "946981f3dab2cd3a382f53851ac9df5222c5d48e648ef0c486f64179b00f99e9",
+      "sha256": "e954637250e91c2fde40cc56f69345595e141dede9820f8c53469f21c909bc73",
       "tags": [
         "telegram",
         "bot"
@@ -516,7 +516,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/webhook_pusher-0.0.1.zip",
-      "sha256": "d53eb05f7023dfe19bff43a6b6ec0979f6d860214676f3b20be172dd06057e17",
+      "sha256": "c429d5f5416e49095e4d1d724ca149f88c27abb0fc69a7716539023531f752be",
       "tags": [
         "webhook",
         "http"
@@ -541,7 +541,7 @@
       "author": "UtopiaXC",
       "runtime": "python",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/wecom_pusher-0.0.1.zip",
-      "sha256": "92e6ad68f60afecb07b214bff671001e35ce213ecaf610c6826accf236a92cfc",
+      "sha256": "edc98b80dd84cae9569d99cb4ed12619b1c417b540b71437446891570a23615b",
       "tags": [
         "wecom",
         "bot",

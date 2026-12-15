@@ -5,6 +5,14 @@ import html
 import http.cookiejar
 import json
 import sys
+
+def _ensure_utf8_stdio():
+    for s in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(s, 'reconfigure'):
+            s.reconfigure(encoding='utf-8', errors='replace')
+
+
+_ensure_utf8_stdio()
 import time
 import urllib.parse
 import urllib.request

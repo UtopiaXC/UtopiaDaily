@@ -56,27 +56,27 @@
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                <div class="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                     <div class="text-[11px] text-slate-500">{{ t('classification.queue_pending') }}</div>
                     <div class="text-lg font-semibold font-mono text-slate-900 dark:text-white">{{ queueStatus.stats?.pending || 0 }}</div>
                 </div>
-                <div class="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                     <div class="text-[11px] text-slate-500">{{ t('classification.queue_running') }}</div>
-                    <div class="text-lg font-semibold font-mono text-blue-600 dark:text-blue-400">{{ queueStatus.stats?.running || 0 }}</div>
+                    <div class="text-lg font-semibold font-mono text-[#18a058] dark:text-[#63e2b7]">{{ queueStatus.stats?.running || 0 }}</div>
                 </div>
-                <div class="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                     <div class="text-[11px] text-slate-500">{{ t('classification.queue_completed') }}</div>
-                    <div class="text-lg font-semibold font-mono text-emerald-600 dark:text-emerald-400">{{ queueStatus.stats?.completed || 0 }}</div>
+                    <div class="text-lg font-semibold font-mono text-[#18a058] dark:text-[#63e2b7]">{{ queueStatus.stats?.completed || 0 }}</div>
                 </div>
-                <div class="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                     <div class="text-[11px] text-slate-500">{{ t('classification.queue_failed') }}</div>
                     <div class="text-lg font-semibold font-mono text-rose-600 dark:text-rose-400">{{ queueStatus.stats?.failed || 0 }}</div>
                 </div>
-                <div class="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                     <div class="text-[11px] text-slate-500">{{ t('classification.queue_skipped') }}</div>
                     <div class="text-lg font-semibold font-mono text-slate-600 dark:text-slate-300">{{ queueStatus.stats?.skipped || 0 }}</div>
                 </div>
-                <div class="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                     <div class="text-[11px] text-slate-500">{{ t('classification.queue_cancelled') }}</div>
                     <div class="text-lg font-semibold font-mono text-slate-500">{{ queueStatus.stats?.cancelled || 0 }}</div>
                 </div>
@@ -84,23 +84,23 @@
         </div>
 
         <div class="ui-card overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 bg-slate-50/70 dark:bg-slate-900/60">
+            <div class="px-4 py-2.5 border-b border-slate-200 dark:border-white/[0.09] flex flex-wrap gap-2 bg-slate-50/70 dark:bg-[#18181c]">
                 <button
                     v-for="st in queueStatusFilters"
                     :key="st.value"
                     @click="$emit('change-filter', st.value)"
                     class="px-2.5 py-1 rounded text-xs font-medium border transition-colors"
                     :class="queueFilter === st.value
-                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600'
-                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#63e2b7] dark:text-[#09130d] dark:border-[#63e2b7]'
+                        : 'bg-white dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12] hover:bg-slate-50 dark:hover:bg-[#28282e]'"
                 >
                     {{ st.label }}
                 </button>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-                    <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+                    <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <tr>
                             <th class="px-4 py-2.5 text-left font-semibold">{{ t('classification.queue_col_article') }}</th>
                             <th class="px-4 py-2.5 text-left font-semibold w-28">{{ t('classification.queue_col_status') }}</th>
@@ -109,18 +109,18 @@
                             <th class="px-4 py-2.5 text-right font-semibold w-36">{{ t('common.actions') }}</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                    <tbody class="divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
                         <tr v-if="queueTasks.length === 0">
                             <td colspan="5" class="px-4 py-8 text-center text-xs text-slate-400">
                                 {{ t('classification.no_tasks') }}
                             </td>
                         </tr>
-                        <tr v-for="task in queueTasks" :key="task.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <tr v-for="task in queueTasks" :key="task.id" class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40">
                             <td class="px-4 py-3 max-w-md">
                                 <button
                                     type="button"
                                     @click="$emit('open-detail', task.id)"
-                                    class="text-left font-medium text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate block w-full"
+                                    class="text-left font-medium text-slate-900 dark:text-white hover:text-[#18a058] dark:hover:text-[#63e2b7] transition-colors truncate block w-full"
                                 >
                                     {{ plainText(task.article_title) || `#${task.result_id}` }}
                                 </button>
@@ -162,7 +162,7 @@
                                     <button
                                         v-else-if="canEdit && (task.status === 'failed' || task.status === 'cancelled' || task.status === 'skipped')"
                                         @click="$emit('retry-task', task.id)"
-                                        class="ui-btn-secondary text-xs py-1 px-2 text-blue-600 dark:text-blue-400"
+                                        class="ui-btn-secondary text-xs py-1 px-2 text-[#18a058] dark:text-[#63e2b7]"
                                     >
                                         {{ t('classification.queue_retry') }}
                                     </button>
@@ -173,7 +173,7 @@
                 </table>
             </div>
 
-            <div v-if="queueTotalPages > 1" class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+            <div v-if="queueTotalPages > 1" class="px-4 py-3 border-t border-slate-200 dark:border-white/[0.09] flex items-center justify-between text-xs text-slate-500">
                 <span>{{ t('common.page_info').replace('{page}', String(queuePage)).replace('{total}', String(queueTotalPages)) }}</span>
                 <div class="flex gap-2">
                     <button @click="$emit('change-page', queuePage - 1)" :disabled="queuePage <= 1" class="ui-btn-secondary text-xs py-1 px-2.5">
@@ -221,12 +221,12 @@ export default {
         workerStateBadgeClass() {
             const st = this.queueStatus?.worker_state || 'idle';
             if (st === 'running') {
-                return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900';
+                return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30';
             }
             if (st === 'paused') {
                 return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900';
             }
-            return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+            return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]';
         },
         queueStatusFilters() {
             return [
@@ -248,13 +248,13 @@ export default {
                 case 'completed':
                     return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
                 case 'running':
-                    return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900';
+                    return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30';
                 case 'failed':
                     return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
                 case 'pending':
                     return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900';
                 default:
-                    return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                    return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]';
             }
         }
     }

@@ -88,6 +88,34 @@ func TestVenvPathAndStateStamp(t *testing.T) {
 	}
 }
 
+func TestPythonResolveCommandWithoutVenv(t *testing.T) {
+	if _, _, err := findValidPython(t.Context()); err != nil {
+		t.Skip("no host Python available in test environment")
+	}
+	tmp := t.TempDir()
+	mainPy := filepath.Join(tmp, "main.py")
+	if err := os.WriteFile(mainPy, []byte("print('ok')\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	pyProv := NewPythonProvider()
+	if _, err := pyProv.PrepareEnv(t.Context(), tmp, nil); err != nil {
+		t.Fatalf("PrepareEnv failed: %v", err)
+	}
+	if !pyProv.IsEnvReady(tmp) {
+		t.Fatal("expected IsEnvReady=true after PrepareEnv")
+	}
+	cmd, err := pyProv.ResolveCommand(tmp, "main.py", nil)
+	if err != nil {
+		t.Fatalf("ResolveCommand failed: %v", err)
+	}
+	if len(cmd) != 2 || cmd[1] != "main.py" {
+		t.Fatalf("unexpected resolved command: %v", cmd)
+	}
+	if !fileExists(cmd[0]) {
+		t.Fatalf("resolved python executable does not exist: %s", cmd[0])
+	}
+}
+
 func TestParseNodeVersion(t *testing.T) {
 	maj, min := parseNodeVersion("v22.12.0\n")
 	if maj != 22 || min != 12 {

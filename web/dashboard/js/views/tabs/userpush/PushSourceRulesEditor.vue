@@ -7,8 +7,8 @@
                     {{ t('user_push.sources') }}
                 </span>
                 <div class="relative group flex items-center">
-                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
+                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
                         {{ t('user_push.sources_hint') }}
                     </div>
                 </div>
@@ -28,8 +28,8 @@
                 :key="mod.module_id"
                 class="rounded-lg border transition-colors"
                 :class="isSelected(mod.module_id)
-                    ? 'border-blue-300 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-950/15'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30'"
+                    ? 'border-blue-300 dark:border-[#63e2b7]/30 bg-emerald-50/30 dark:bg-blue-950/15'
+                    : 'border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#18181c]/60'"
             >
                 <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                     <label class="inline-flex items-center gap-2.5 cursor-pointer min-w-0">
@@ -37,7 +37,7 @@
                             type="checkbox"
                             :checked="isSelected(mod.module_id)"
                             @change="toggleSource(mod.module_id, $event.target.checked)"
-                            class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                            class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                         >
                         <span class="text-sm font-medium text-slate-900 dark:text-white truncate">
                             {{ t(mod.name, mod.module_id) }}
@@ -52,11 +52,11 @@
                             {{ clsMeta(mod.module_id).profile_name || t('user_push.cls_linked') }}
                         </span>
                         <div v-else class="relative group flex items-center gap-1">
-                            <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
+                            <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-slate-100 text-slate-500 border-slate-200 dark:bg-[#28282e] dark:text-slate-400 dark:border-white/[0.12]">
                                 {{ t('user_push.cls_disabled') }}
                             </span>
-                            <span class="material-icons text-slate-400 text-[14px] cursor-help hover:text-blue-500">help_outline</span>
-                            <div class="absolute right-0 bottom-full mb-1.5 w-56 p-2 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                            <span class="material-icons text-slate-400 text-[14px] cursor-help hover:text-emerald-500">help_outline</span>
+                            <div class="absolute right-0 bottom-full mb-1.5 w-56 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                 {{ t('user_push.cls_disabled_hint') }}
                             </div>
                         </div>
@@ -65,7 +65,7 @@
                             v-if="isSelected(mod.module_id)"
                             type="button"
                             @click="toggleExpand(mod.module_id)"
-                            class="p-1 rounded text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800 flex items-center gap-0.5 text-xs"
+                            class="p-1 rounded text-slate-500 hover:bg-slate-200/60 dark:hover:bg-[#28282e] flex items-center gap-0.5 text-xs"
                         >
                             <span>{{ t('user_push.source_detail') }}</span>
                             <span class="material-icons text-[16px]">
@@ -78,7 +78,7 @@
                 <!-- Per-Source Detail Rules -->
                 <div
                     v-if="isSelected(mod.module_id) && expanded[mod.module_id]"
-                    class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 space-y-3 bg-white/70 dark:bg-slate-900/40"
+                    class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-200/80 dark:border-white/[0.09] space-y-3 bg-white/70 dark:bg-[#222227]"
                 >
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div>
@@ -117,7 +117,7 @@
                                     type="checkbox"
                                     :checked="Boolean(ruleFor(mod.module_id).summary_only)"
                                     @change="updateRule(mod.module_id, 'summary_only', $event.target.checked)"
-                                    class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                    class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                                 >
                                 <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
                                     {{ t('user_push.summary_only') }}

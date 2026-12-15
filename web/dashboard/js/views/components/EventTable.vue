@@ -18,7 +18,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                    <tr class="bg-slate-50 dark:bg-[#18181c]/95 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-white/[0.09]">
                         <th class="p-3 font-semibold cursor-pointer hover:text-slate-800 dark:hover:text-slate-200 select-none w-32" @click="toggleSort('level')">
                             <div class="flex items-center gap-1">
                                 <span>{{ t('events.level') }}</span>
@@ -41,7 +41,7 @@
                         <th class="p-3 font-semibold text-right w-24">{{ t('common.actions') }}</th>
                     </tr>
 
-                    <tr class="bg-slate-50/50 dark:bg-slate-950/40 border-b border-slate-200 dark:border-slate-800">
+                    <tr class="bg-slate-50/50 dark:bg-[#18181c]/80 border-b border-slate-200 dark:border-white/[0.09]">
                         <th class="p-2">
                             <select
                                 v-model="filters.level"
@@ -100,10 +100,10 @@
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                <tbody class="divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
                     <tr v-if="loading">
                         <td colspan="5" class="p-8 text-center">
-                            <div class="inline-block animate-spin rounded-full h-5 w-5 border-2 border-slate-200 dark:border-slate-700 border-t-slate-900 dark:border-t-blue-500"></div>
+                            <div class="inline-block animate-spin rounded-full h-5 w-5 border-2 border-slate-200 dark:border-white/[0.12] border-t-slate-900 dark:border-t-emerald-400"></div>
                             <p class="mt-2 text-slate-400 text-xs">{{ t('common.loading') }}</p>
                         </td>
                     </tr>
@@ -113,7 +113,7 @@
                             <p class="text-xs">{{ t('events.no_events') }}</p>
                         </td>
                     </tr>
-                    <tr v-for="ev in events" :key="ev.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors text-sm">
+                    <tr v-for="ev in events" :key="ev.id" class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40 transition-colors text-sm">
                         <td class="p-3 whitespace-nowrap align-top">
                             <span :class="getLevelClass(ev.level)" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border">
                                 {{ t('event.level.' + ev.level, ev.level) }}
@@ -141,7 +141,7 @@
                         <td class="p-3 text-right align-top">
                             <button
                                 @click="openDetails(ev)"
-                                class="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 text-xs font-medium hover:underline"
+                                class="text-[#18a058] hover:text-emerald-700 dark:text-[#63e2b7] dark:hover:text-blue-300 text-xs font-medium hover:underline"
                             >
                                 {{ t('events.details') }}
                             </button>
@@ -151,7 +151,7 @@
             </table>
         </div>
 
-        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs rounded-b-lg">
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-[#18181c] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs rounded-b-lg">
             <span class="text-slate-500 dark:text-slate-400">
                 {{ pageInfoText }}
             </span>
@@ -324,7 +324,7 @@ export default {
                 case 'FATAL':
                     return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
                 default:
-                    return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900';
+                    return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30';
             }
         },
         formatDate(iso) {

@@ -120,9 +120,7 @@ func (s *ScraperService) SyncAllModules() error {
 		loadedIDs[meta.ID] = true
 		envReady := true
 		if meta.Source == module.SourceExternal && meta.EntryDir != "" {
-			if rtMgr.HasDependencies(meta.Runtime, meta.EntryDir) {
-				envReady = rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)
-			}
+			envReady = rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)
 		}
 		if err := s.modRepo.SyncModule(m, envReady, "", ""); err != nil {
 			return err
@@ -191,19 +189,38 @@ func (s *ScraperService) TestConfig(ctx context.Context, id string, overrides ma
 	return contract.TestConfig(ctx, acc), nil
 }
 
+type RunTaskResult struct {
+	Fetched  int `json:"fetched"`
+	Inserted int `json:"inserted"`
+}
+
 func (s *ScraperService) RunTask(ctx context.Context, id, taskKey string) (int, error) {
+	res, err := s.RunTaskDetailed(ctx, id, taskKey)
+	if err != nil {
+		return 0, err
+	}
+	return res.Inserted, nil
+}
+
+func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string) (*RunTaskResult, error) {
 	contract, ok := s.reg.GetScraper(id)
 	if !ok {
-		return 0, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
 	modRec, err := s.modRepo.GetByID(id)
 	if err != nil {
-		return 0, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
-	if meta := contract.Meta(); meta.Source == module.SourceExternal && !modRec.EnvReady && runtime.DefaultManager().HasDependencies(meta.Runtime, meta.EntryDir) {
-		if _, err := s.PrepareEnv(ctx, id); err != nil {
-			_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", err.Error())
-			return 0, err
+	if meta := contract.Meta(); meta.Source == module.SourceExternal {
+		rtMgr := runtime.DefaultManager()
+		if !modRec.EnvReady || (meta.EntryDir != "" && !rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)) {
+			if !modRec.EnvReady {
+				_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", "module runtime environment is not initialized")
+				return nil, common.NewAPIError(http.StatusPreconditionFailed, common.ErrModuleEnvNotReady)
+			}
+			_ = s.modRepo.SetEnvReady(id, false)
+			_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", "module runtime environment verification failed")
+			return nil, common.NewAPIError(http.StatusPreconditionFailed, common.ErrModuleEnvNotReady)
 		}
 	}
 
@@ -220,13 +237,13 @@ func (s *ScraperService) RunTask(ctx context.Context, id, taskKey string) (int, 
 				"task":   taskKey,
 			}, map[string]any{"error": scrapeErr.Error()}, "scraper", id)
 		}
-		return 0, common.NewAPIError(http.StatusBadGateway, common.ErrModuleExecutionFailed, map[string]any{"detail": scrapeErr.Error()})
+		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrModuleExecutionFailed, map[string]any{"detail": scrapeErr.Error()})
 	}
 
 	inserted, savedRecords, saveErr := s.scraperRepo.SaveScrapedItems(id, taskKey, items)
 	if saveErr != nil {
 		_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", saveErr.Error())
-		return 0, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 
 	if inserted > 0 {
@@ -265,7 +282,10 @@ func (s *ScraperService) RunTask(ctx context.Context, id, taskKey string) (int, 
 			"inserted": inserted,
 		}, map[string]any{"total_fetched": len(items), "inserted": inserted}, "scraper", id)
 	}
-	return inserted, nil
+	return &RunTaskResult{
+		Fetched:  len(items),
+		Inserted: inserted,
+	}, nil
 }
 
 func (s *ScraperService) GenerateBilibiliQR(ctx context.Context) (*BilibiliQRSession, error) {
@@ -446,9 +466,7 @@ func reloadAllModulesCommon(
 		loadedIDs[meta.ID] = true
 		envReady := true
 		if meta.Source == module.SourceExternal && meta.EntryDir != "" {
-			if rtMgr.HasDependencies(meta.Runtime, meta.EntryDir) {
-				envReady = rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)
-			}
+			envReady = rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)
 		}
 		if err := modRepo.SyncModule(m, envReady, "", ""); err != nil {
 			return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
@@ -524,7 +542,7 @@ func enableModuleCommon(
 	meta := contract.Meta()
 	rtMgr := runtime.DefaultManager()
 	if meta.Source == module.SourceExternal && meta.EntryDir != "" {
-		if rtMgr.HasDependencies(meta.Runtime, meta.EntryDir) && !rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir) {
+		if !rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir) {
 			if _, err := rtMgr.PrepareEnv(ctx, meta.Runtime, meta.EntryDir, nil); err != nil {
 				_ = modRepo.SetEnvReady(id, false)
 				if bus != nil {

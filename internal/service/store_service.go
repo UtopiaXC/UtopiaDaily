@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -41,10 +43,15 @@ type StoreService struct {
 	modRepo    *repository.ModuleRepository
 	themeRepo  *repository.ThemeRepository
 	scraperSvc *ScraperService
+	pushSvc    *PushService
 	themeSvc   *ThemeService
 	installer  *store.Installer
 	baseCfg    *config.Config
 	bus        *event.Bus
+}
+
+func (s *StoreService) AttachPushService(pushSvc *PushService) {
+	s.pushSvc = pushSvc
 }
 
 func NewStoreService(
@@ -94,7 +101,15 @@ func (s *StoreService) CreateRepository(in StoreRepoInput) (*model.StoreReposito
 	}
 	prio := in.Priority
 	if prio <= 0 {
-		prio = 100
+		maxPrio := 0
+		if existing, listErr := s.repo.ListRepositories(false); listErr == nil {
+			for _, ex := range existing {
+				if ex.Priority > maxPrio {
+					maxPrio = ex.Priority
+				}
+			}
+		}
+		prio = maxPrio + 10
 	}
 	rec := &model.StoreRepository{
 		Name:     name,
@@ -274,9 +289,27 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 		return nil, err
 	}
 
-	_, targetDir, err := s.resolvePackageDirs(in.PackageID, in.Kind)
+	baseDir, targetDir, err := s.resolvePackageDirs(in.PackageID, in.Kind)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{"detail": err.Error()})
+	}
+
+	var backupDir string
+	hadExisting := false
+	if st, statErr := os.Stat(targetDir); statErr == nil && st.IsDir() {
+		hadExisting = true
+		tmpBak, mkErr := os.MkdirTemp("", "utd-store-bak-*")
+		if mkErr == nil {
+			bakTarget := filepath.Join(tmpBak, targetItem.ID)
+			if cpErr := copyDirRecursive(targetDir, bakTarget); cpErr == nil {
+				backupDir = tmpBak
+			} else {
+				_ = os.RemoveAll(tmpBak)
+			}
+		}
+	}
+	if backupDir != "" {
+		defer func() { _ = os.RemoveAll(backupDir) }()
 	}
 
 	actualSHA, err := s.installer.DownloadAndInstall(
@@ -291,6 +324,58 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrOperationFailed, map[string]any{"detail": err.Error()})
 	}
 
+	rollback := func() {
+		_ = store.SafeUninstall(baseDir, targetItem.ID)
+		if hadExisting && backupDir != "" {
+			_ = copyDirRecursive(filepath.Join(backupDir, targetItem.ID), targetDir)
+		}
+		s.reloadTargetSubsystem(in.Kind)
+	}
+
+	s.reloadTargetSubsystem(in.Kind)
+
+	if in.Kind == store.KindScraper {
+		if s.scraperSvc != nil {
+			if _, prepErr := s.scraperSvc.PrepareEnv(ctx, targetItem.ID); prepErr != nil {
+				rollback()
+				return nil, prepErr
+			}
+			testRes, testErr := s.scraperSvc.TestConfig(ctx, targetItem.ID, map[string]any{"install_check": true})
+			if testErr != nil {
+				rollback()
+				return nil, testErr
+			}
+			if !testRes.Success {
+				rollback()
+				detail := strings.TrimSpace(testRes.Detail)
+				if detail == "" {
+					detail = testRes.MessageKey
+				}
+				return nil, common.NewAPIError(http.StatusBadRequest, common.ErrModuleTestFailed, map[string]any{"detail": detail})
+			}
+		}
+	} else if in.Kind == store.KindPush {
+		if s.pushSvc != nil {
+			if _, prepErr := s.pushSvc.PrepareEnv(ctx, targetItem.ID); prepErr != nil {
+				rollback()
+				return nil, prepErr
+			}
+			testRes, testErr := s.pushSvc.TestConfig(ctx, targetItem.ID, map[string]any{"install_check": true})
+			if testErr != nil {
+				rollback()
+				return nil, testErr
+			}
+			if !testRes.Success {
+				rollback()
+				detail := strings.TrimSpace(testRes.Detail)
+				if detail == "" {
+					detail = testRes.MessageKey
+				}
+				return nil, common.NewAPIError(http.StatusBadRequest, common.ErrModuleTestFailed, map[string]any{"detail": detail})
+			}
+		}
+	}
+
 	repoID := repoRec.ID
 	inst := &model.StoreInstallation{
 		PackageID:        targetItem.ID,
@@ -303,10 +388,9 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 		UpdatedAt:        time.Now().UTC(),
 	}
 	if err := s.repo.SaveInstallation(inst); err != nil {
+		rollback()
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
-
-	s.reloadTargetSubsystem(in.Kind)
 
 	if s.bus != nil {
 		s.bus.Emit(model.EventLevelNormal, model.EventCategoryModule, "event.store.installed", map[string]any{
@@ -395,4 +479,35 @@ func (s *StoreService) reloadTargetSubsystem(kind string) {
 	if s.themeSvc != nil {
 		_ = s.themeSvc.SyncAllThemes()
 	}
+}
+
+func copyDirRecursive(src, dst string) error {
+	return filepath.WalkDir(src, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if d.IsDir() {
+			return os.MkdirAll(target, 0755)
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+			return err
+		}
+		in, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = in.Close() }()
+		out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = out.Close() }()
+		_, err = io.Copy(out, in)
+		return err
+	})
 }

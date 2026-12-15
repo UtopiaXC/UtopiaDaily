@@ -34,7 +34,8 @@ func nodeDepsHash(dir string) string {
 
 func (p *NodeProvider) IsEnvReady(dir string) bool {
 	if !p.HasDependencies(dir) {
-		return true
+		_, _, _, _, err := findNodeExecutable(context.Background())
+		return err == nil
 	}
 	if !dirExists(filepath.Join(dir, "node_modules")) {
 		return false
@@ -44,7 +45,8 @@ func (p *NodeProvider) IsEnvReady(dir string) bool {
 			return false
 		}
 	}
-	return true
+	_, _, _, _, err := findNodeExecutable(context.Background())
+	return err == nil
 }
 
 func (p *NodeProvider) DetectHost(ctx context.Context) RuntimeStatus {
@@ -106,7 +108,7 @@ func (p *NodeProvider) PrepareEnv(ctx context.Context, dir string, onLine func(s
 	}
 
 	_ = writeStateStamp(absDir, RuntimeNode, nodeDepsHash(absDir))
-	return out.String(), nil
+	return "", nil
 }
 
 func (p *NodeProvider) ResolveCommand(dir string, entry string, rawCommand []string) ([]string, error) {
@@ -290,7 +292,7 @@ func (p *TypeScriptProvider) PrepareEnv(ctx context.Context, dir string, onLine 
 	}
 
 	_ = writeStateStamp(absDir, RuntimeTypeScript, nodeDepsHash(absDir))
-	return out.String(), nil
+	return "", nil
 }
 
 func (p *TypeScriptProvider) ResolveCommand(dir string, entry string, rawCommand []string) ([]string, error) {

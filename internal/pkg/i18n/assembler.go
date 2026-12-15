@@ -15,13 +15,14 @@ type LanguageInfo struct {
 }
 
 type Assembler struct {
-	mu          sync.RWMutex
-	baseFS      fs.FS
-	cacheDir    string
-	languages   []LanguageInfo
-	baseLocales map[string]map[string]string
-	modLocales  map[string]map[string]map[string]string
-	assembled   map[string]map[string]string
+	mu           sync.RWMutex
+	baseFS       fs.FS
+	cacheDir     string
+	languages    []LanguageInfo
+	baseLocales  map[string]map[string]string
+	modLocales   map[string]map[string]map[string]string
+	themeLocales map[string]map[string]map[string]string
+	assembled    map[string]map[string]string
 }
 
 func NewAssembler(baseFS fs.FS, cacheDir ...string) (*Assembler, error) {
@@ -30,11 +31,12 @@ func NewAssembler(baseFS fs.FS, cacheDir ...string) (*Assembler, error) {
 		dir = cacheDir[0]
 	}
 	a := &Assembler{
-		baseFS:      baseFS,
-		cacheDir:    dir,
-		baseLocales: make(map[string]map[string]string),
-		modLocales:  make(map[string]map[string]map[string]string),
-		assembled:   make(map[string]map[string]string),
+		baseFS:       baseFS,
+		cacheDir:     dir,
+		baseLocales:  make(map[string]map[string]string),
+		modLocales:   make(map[string]map[string]map[string]string),
+		themeLocales: make(map[string]map[string]map[string]string),
+		assembled:    make(map[string]map[string]string),
 	}
 	if err := a.loadBase(); err != nil {
 		return nil, err
@@ -76,6 +78,18 @@ func (a *Assembler) RegisterModuleLocales(moduleID string, locales map[string]ma
 	a.mu.Unlock()
 }
 
+func (a *Assembler) ResetThemes() {
+	a.mu.Lock()
+	a.themeLocales = make(map[string]map[string]map[string]string)
+	a.mu.Unlock()
+}
+
+func (a *Assembler) RegisterThemeLocales(themeID string, locales map[string]map[string]string) {
+	a.mu.Lock()
+	a.themeLocales[themeID] = locales
+	a.mu.Unlock()
+}
+
 func (a *Assembler) Rebuild() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -88,6 +102,11 @@ func (a *Assembler) Rebuild() {
 		}
 		for _, modDicts := range a.modLocales {
 			if dict, ok := modDicts[lang.Code]; ok {
+				maps.Copy(m, dict)
+			}
+		}
+		for _, themeDicts := range a.themeLocales {
+			if dict, ok := themeDicts[lang.Code]; ok {
 				maps.Copy(m, dict)
 			}
 		}

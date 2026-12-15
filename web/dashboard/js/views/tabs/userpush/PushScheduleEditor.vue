@@ -7,13 +7,13 @@
                     {{ t('user_push.schedule_title') }}
                 </span>
                 <div class="relative group flex items-center">
-                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
+                    <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
                         {{ t('user_push.schedule_hint').replace('{min}', String(quotas.min_interval_minutes || 0)) }}
                     </div>
                 </div>
             </div>
-            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.12]">
                 {{ modelValue.length }} / {{ quotas.max_schedules || 4 }}
             </span>
         </div>
@@ -27,7 +27,7 @@
                 <div
                     v-for="(item, idx) in modelValue"
                     :key="idx"
-                    class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/40"
+                    class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.12] bg-slate-50/70 dark:bg-[#18181c]/80"
                 >
                     <input
                         type="time"
@@ -38,7 +38,7 @@
                     <select
                         :value="item.frequency"
                         @change="updateItem(idx, 'frequency', $event.target.value)"
-                        class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-[11px] text-slate-700 dark:text-slate-200 focus:outline-none"
+                        class="bg-white dark:bg-[#18181c] border border-slate-200 dark:border-white/[0.12] rounded px-1.5 py-0.5 text-[11px] text-slate-700 dark:text-slate-200 focus:outline-none"
                     >
                         <option value="daily">{{ t('user_push.freq.daily') }}</option>
                         <option value="weekdays">{{ t('user_push.freq.weekdays') }}</option>
@@ -55,7 +55,7 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.09]">
                 <input
                     v-model="draftTime"
                     type="time"

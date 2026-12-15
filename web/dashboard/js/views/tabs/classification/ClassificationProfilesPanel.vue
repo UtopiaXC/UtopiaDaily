@@ -26,14 +26,14 @@
                     @click="$emit('select-profile', p)"
                     class="p-3 rounded-md border cursor-pointer transition-colors"
                     :class="profileDraft && profileDraft.id === p.id
-                        ? 'bg-blue-50/70 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900'
-                        : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50'"
+                        ? 'bg-emerald-50/70 border-emerald-200 dark:bg-[#63e2b7]/[0.12] dark:border-[#63e2b7]/30'
+                        : 'border-transparent hover:bg-slate-50 dark:hover:bg-[#28282e]/50'"
                 >
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ p.name }}</span>
                         <span
                             v-if="p.is_default"
-                            class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900 font-medium flex-shrink-0"
+                            class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30 font-medium flex-shrink-0"
                         >
                             {{ t('classification.profile_default') }}
                         </span>
@@ -58,7 +58,7 @@
                         <span class="font-semibold text-slate-900 dark:text-white text-sm truncate">{{ profileDraft.name }}</span>
                         <span
                             v-if="profileDraft.is_default"
-                            class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900 font-medium"
+                            class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30 font-medium"
                         >
                             {{ t('classification.profile_default') }}
                         </span>
@@ -78,19 +78,19 @@
                             </button>
                             <div
                                 v-if="templateMenuOpen"
-                                class="absolute right-0 mt-1 w-44 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg py-1 z-20"
+                                class="absolute right-0 mt-1 w-44 rounded-md bg-white dark:bg-[#18181c] border border-slate-200 dark:border-white/[0.12] shadow-lg py-1 z-20"
                             >
                                 <button
                                     type="button"
                                     @click="triggerTemplate('zh_CN')"
-                                    class="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                    class="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#28282e]"
                                 >
                                     {{ t('classification.profile_load_zh') }}
                                 </button>
                                 <button
                                     type="button"
                                     @click="triggerTemplate('en_US')"
-                                    class="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                    class="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#28282e]"
                                 >
                                     {{ t('classification.profile_load_en') }}
                                 </button>
@@ -138,7 +138,7 @@
                                     type="checkbox"
                                     v-model="profileDraft.is_default"
                                     :disabled="!canEdit"
-                                    class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                    class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                                 >
                                 <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
                                     {{ t('classification.profile_set_default') }}
@@ -148,7 +148,7 @@
                     </div>
 
                     <!-- Groups Header -->
-                    <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-white/[0.09]">
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                                 {{ t('classification.groups_title') }}
@@ -157,7 +157,7 @@
                                 v-if="profileDraft.groups.length > 0"
                                 type="button"
                                 @click="toggleAllGroups"
-                                class="text-[11px] text-blue-600 dark:text-blue-400 hover:underline"
+                                class="text-[11px] text-[#18a058] dark:text-[#63e2b7] hover:underline"
                             >
                                 {{ allExpanded ? t('classification.collapse_all') : t('classification.expand_all') }}
                             </button>
@@ -177,11 +177,11 @@
                         <div
                             v-for="(grp, gIdx) in profileDraft.groups"
                             :key="gIdx"
-                            class="border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50/40 dark:bg-slate-950/30 overflow-hidden"
+                            class="border border-slate-200 dark:border-white/[0.09] rounded-lg bg-slate-50/40 dark:bg-[#18181c]/60 overflow-hidden"
                         >
                             <div
                                 @click="toggleGroup(gIdx)"
-                                class="px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-900/60 select-none"
+                                class="px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-[#222227]/60 select-none"
                             >
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     <span class="material-icons text-slate-400 text-[18px]">
@@ -190,7 +190,7 @@
                                     <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">
                                         {{ grp.name || t('classification.unnamed_group') }}
                                     </span>
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium">
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.12] font-medium">
                                         {{ t('classification.mode.' + (grp.selection_mode || 'limit')) }}
                                     </span>
                                     <span class="text-[11px] font-mono text-slate-400">
@@ -208,7 +208,7 @@
                                 </button>
                             </div>
 
-                            <div v-if="isExpanded(gIdx)" class="p-3.5 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-white/50 dark:bg-slate-900/40">
+                            <div v-if="isExpanded(gIdx)" class="p-3.5 pt-2 border-t border-slate-200 dark:border-white/[0.09] space-y-3 bg-white/50 dark:bg-[#222227]">
                                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                                     <div class="md:col-span-4">
                                         <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
@@ -251,11 +251,11 @@
                                 </div>
 
                                 <!-- Tag Items with Keyword Chips -->
-                                <div class="space-y-2 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                                <div class="space-y-2 pt-2 border-t border-slate-200/80 dark:border-white/[0.09]">
                                     <div
                                         v-for="(tag, tIdx) in grp.tags"
                                         :key="tIdx"
-                                        class="p-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+                                        class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#18181c] space-y-2"
                                     >
                                         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                                             <div class="md:col-span-3">
@@ -301,7 +301,7 @@
                                             <span
                                                 v-for="(kw, kIdx) in parseKeywords(tag)"
                                                 :key="kIdx"
-                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900"
+                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30"
                                             >
                                                 <span>{{ kw }}</span>
                                                 <button
@@ -319,7 +319,7 @@
                                                 @keydown.enter.prevent="addKeyword(tag, kwKey(gIdx, tIdx))"
                                                 type="text"
                                                 :placeholder="t('classification.keyword_add_placeholder')"
-                                                class="px-2 py-0.5 text-[11px] rounded border border-dashed border-slate-300 dark:border-slate-700 bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500 w-28"
+                                                class="px-2 py-0.5 text-[11px] rounded border border-dashed border-slate-300 dark:border-white/[0.12] bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#18a058] dark:border-[#63e2b7] w-28"
                                             >
                                         </div>
                                     </div>

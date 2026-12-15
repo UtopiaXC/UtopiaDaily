@@ -1,0 +1,17 @@
+{
+  "id": "telegram_channel",
+  "kind": "scraper",
+  "runtime": "python",
+  "entry": "main.py",
+  "version": "0.0.1",
+  "author": "UtopiaXC",
+  "configs": [
+    { "key": "channels", "type": "array", "default_items": ["telegram"], "sort_order": 1 },
+    { "key": "lookback_days", "type": "int", "default_value": "3", "sort_order": 2 },
+    { "key": "timezone", "type": "int", "default_value": "0", "sort_order": 3 },
+    { "key": "max_pages", "type": "int", "default_value": "5", "sort_order": 4 }
+  ],
+  "tasks": [
+    { "key": "fetch_news", "default_cron": "0 */1 * * *", "default_enabled": false }
+  ]
+}

@@ -8,15 +8,15 @@
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
                     : state === 'error'
                         ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 cursor-pointer'
-                        : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer hover:border-blue-500'
+                        : 'bg-slate-50 dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-700 dark:text-slate-200 cursor-pointer hover:border-[#18a058] dark:border-[#63e2b7]'
             ]"
         >
             <div class="flex items-center gap-2">
                 <span
                     class="material-icons text-[16px]"
                     :class="[
-                        state === 'solving' ? 'animate-spin text-blue-500' : '',
-                        state === 'verified' ? 'text-emerald-600 dark:text-emerald-400' : '',
+                        state === 'solving' ? 'animate-spin text-emerald-500' : '',
+                        state === 'verified' ? 'text-[#18a058] dark:text-[#63e2b7]' : '',
                         state === 'error' ? 'text-rose-500' : '',
                         state === 'idle' ? 'text-slate-400' : ''
                     ]"

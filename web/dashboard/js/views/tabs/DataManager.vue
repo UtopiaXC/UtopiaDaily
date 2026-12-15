@@ -1,7 +1,7 @@
 <template>
     <div class="ui-surface flex flex-col h-full">
         <div class="ui-surface-header flex flex-wrap justify-between items-center gap-3">
-            <h3 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('data.title') }}</h3>
+            <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('data.title') }}</h1>
             <button @click="fetchArticles(page)" class="ui-btn-secondary">
                 <span class="material-icons text-[16px]" :class="{ 'animate-spin': loading }">refresh</span>
                 <span>{{ t('common.refresh') }}</span>
@@ -9,7 +9,7 @@
         </div>
 
         <!-- Filter Bar -->
-        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30 space-y-3">
+        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#18181c]/60 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
                 <div class="lg:col-span-4 relative">
                     <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
@@ -55,7 +55,7 @@
                         type="checkbox"
                         v-model="filters.untagged"
                         @change="applyFilters"
-                        class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                        class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                     >
                     <span class="font-medium text-slate-700 dark:text-slate-300">{{ t('data.untagged_only') }}</span>
                 </label>
@@ -85,7 +85,7 @@
         <!-- Batch Action Bar -->
         <div
             v-if="canEdit && selectedIds.length > 0"
-            class="px-5 py-2.5 border-b border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/30 flex flex-wrap items-center justify-between gap-3"
+            class="px-5 py-2.5 border-b border-emerald-200 dark:border-[#63e2b7]/30 bg-emerald-50/70 dark:bg-[#63e2b7]/[0.12] flex flex-wrap items-center justify-between gap-3"
         >
             <span class="text-xs font-semibold text-blue-800 dark:text-blue-200">
                 {{ t('data.selected_count').replace('{count}', String(selectedIds.length)) }}
@@ -118,15 +118,15 @@
 
         <!-- Data Table -->
         <div class="flex-1 overflow-auto">
-            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-                <thead class="bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky top-0 z-10">
+            <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+                <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky top-0 z-10">
                     <tr>
                         <th v-if="canEdit" class="px-4 py-2.5 w-10 text-left">
                             <input
                                 type="checkbox"
                                 :checked="allPageSelected"
                                 @change="toggleSelectAll"
-                                class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                             >
                         </th>
                         <th class="px-4 py-2.5 text-left font-semibold">{{ t('data.col_title') }}</th>
@@ -136,10 +136,10 @@
                         <th class="px-4 py-2.5 text-right font-semibold w-36">{{ t('common.actions') }}</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                <tbody class="divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
                     <tr v-if="loading">
                         <td :colspan="canEdit ? 6 : 5" class="p-10 text-center text-slate-400 text-xs">
-                            <span class="material-icons animate-spin text-2xl text-blue-600 mb-1 block">sync</span>
+                            <span class="material-icons animate-spin text-2xl text-[#18a058] mb-1 block">sync</span>
                             <span>{{ t('common.loading') }}</span>
                         </td>
                     </tr>
@@ -152,21 +152,21 @@
                     <tr
                         v-for="item in articles"
                         :key="item.id"
-                        class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                        class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40 transition-colors"
                     >
                         <td v-if="canEdit" class="px-4 py-3 align-top">
                             <input
                                 type="checkbox"
                                 :value="item.id"
                                 v-model="selectedIds"
-                                class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                             >
                         </td>
                         <td class="px-4 py-3 align-top max-w-md">
                             <button
                                 type="button"
                                 @click="openDetail(item.id)"
-                                class="text-left font-medium text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors line-clamp-1"
+                                class="text-left font-medium text-slate-900 dark:text-white hover:text-[#18a058] dark:hover:text-[#63e2b7] transition-colors line-clamp-1"
                             >
                                 {{ plainText(item.title) || `#${item.id}` }}
                             </button>
@@ -183,14 +183,14 @@
                                 <span
                                     v-for="tag in item.tags"
                                     :key="tag.tag_id"
-                                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900"
+                                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30"
                                 >
                                     #{{ tag.tag }}
                                 </span>
                             </div>
                             <span
                                 v-else
-                                class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                                class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200 dark:bg-[#28282e] dark:text-slate-400 dark:border-white/[0.12]"
                             >
                                 {{ t('data.untagged_badge') }}
                             </span>
@@ -202,7 +202,7 @@
                             <div class="inline-flex items-center gap-1.5">
                                 <button
                                     @click="openDetail(item.id)"
-                                    class="ui-btn-secondary text-xs py-1 px-2 text-blue-600 dark:text-blue-400"
+                                    class="ui-btn-secondary text-xs py-1 px-2 text-[#18a058] dark:text-[#63e2b7]"
                                 >
                                     {{ t('events.details') }}
                                 </button>
@@ -221,7 +221,7 @@
         </div>
 
         <!-- Pagination Footer -->
-        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-[#18181c] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <span class="text-slate-500 dark:text-slate-400">{{ pageInfoText }}</span>
             <div class="flex items-center gap-2">
                 <button
@@ -245,9 +245,9 @@
 
         <!-- Article Detail & Tag Management Modal -->
         <transition name="modal">
-            <div v-if="detailModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-                <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-                    <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div v-if="detailModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] flex items-center justify-between gap-3">
                         <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('data.detail_title') }}</h3>
                         <button @click="closeDetail" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
                             <span class="material-icons text-[18px]">close</span>
@@ -255,7 +255,7 @@
                     </div>
 
                     <div v-if="detailModal.loading" class="p-12 text-center text-slate-400 text-xs flex-1">
-                        <span class="material-icons animate-spin text-2xl text-blue-600 mb-2 block">sync</span>
+                        <span class="material-icons animate-spin text-2xl text-[#18a058] mb-2 block">sync</span>
                         <span>{{ t('common.loading') }}</span>
                     </div>
 
@@ -274,7 +274,7 @@
                                     :href="safeUrl(detailModal.item.from_url)"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
+                                    class="inline-flex items-center gap-1 text-[#18a058] dark:text-[#63e2b7] hover:underline"
                                 >
                                     <span>{{ t('data.open_original') }}</span>
                                     <span class="material-icons text-[13px]">open_in_new</span>
@@ -283,7 +283,7 @@
                         </div>
 
                         <!-- Current Tags & Tag Management -->
-                        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 space-y-3">
+                        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                                     {{ t('data.col_tags') }}
@@ -292,7 +292,7 @@
                                     v-if="canEdit"
                                     @click="reclassifyDetail"
                                     :disabled="detailModal.busy"
-                                    class="ui-btn-secondary text-xs py-1 px-2.5 text-blue-600 dark:text-blue-400"
+                                    class="ui-btn-secondary text-xs py-1 px-2.5 text-[#18a058] dark:text-[#63e2b7]"
                                 >
                                     <span class="material-icons text-[14px]">auto_awesome</span>
                                     <span>{{ t('data.reclassify_single') }}</span>
@@ -309,11 +309,11 @@
                                 <span
                                     v-for="tag in (detailModal.item.tags || [])"
                                     :key="tag.tag_id"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-white dark:bg-[#18181c] border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-slate-200"
                                 >
                                     <span v-if="tag.group_name" class="text-[11px] text-slate-400">{{ tag.group_name }} /</span>
                                     <span>{{ tag.tag }}</span>
-                                    <span class="text-[10px] font-mono px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                    <span class="text-[10px] font-mono px-1 py-0.2 rounded bg-slate-100 dark:bg-[#28282e] text-slate-500">
                                         {{ formatTagProvider(tag) }}
                                     </span>
                                     <button
@@ -329,7 +329,7 @@
                                 </span>
                             </div>
 
-                            <div v-if="canEdit" class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                            <div v-if="canEdit" class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200 dark:border-white/[0.09]">
                                 <div class="flex-1">
                                     <CustomSelect
                                         v-model="detailModal.selectedTagId"
@@ -349,11 +349,11 @@
 
                         <div
                             v-if="detailModal.item.ai_title || detailModal.item.ai_summary || detailModal.item.translated_title || detailModal.item.translated_summary"
-                            class="p-3.5 rounded-lg border border-blue-200/70 dark:border-blue-900/50 bg-blue-50/40 dark:bg-blue-950/20 space-y-2 text-xs"
+                            class="p-3.5 rounded-lg border border-emerald-200/70 dark:border-[#63e2b7]/30/50 bg-emerald-50/40 dark:bg-[#63e2b7]/[0.12] space-y-2 text-xs"
                         >
                             <div class="flex items-center justify-between gap-2">
-                                <span class="font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">{{ t('data.ai_enrichment_title') }}</span>
-                                <span v-if="detailModal.item.translated_language" class="font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300">
+                                <span class="font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{{ t('data.ai_enrichment_title') }}</span>
+                                <span v-if="detailModal.item.translated_language" class="font-mono px-1.5 py-0.5 rounded bg-white dark:bg-[#18181c] border border-emerald-200 dark:border-[#63e2b7]/30 text-emerald-700 dark:text-emerald-300">
                                     {{ detailModal.item.translated_language }}
                                 </span>
                             </div>
@@ -365,7 +365,7 @@
 
                         <blockquote
                             v-if="detailModal.item.quotation && detailModal.item.quotation.content"
-                            class="p-3 rounded-md border-l-4 border-slate-400 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-600 dark:text-slate-300"
+                            class="p-3 rounded-md border-l-4 border-slate-400 bg-slate-50 dark:bg-[#101014]/75 text-xs text-slate-600 dark:text-slate-300"
                         >
                             <div v-if="detailModal.item.quotation.from" class="font-semibold mb-1">{{ detailModal.item.quotation.from }}</div>
                             <div>{{ detailModal.item.quotation.content }}</div>
@@ -393,12 +393,12 @@
                                 :src="att.url"
                                 loading="lazy"
                                 :alt="plainText(detailModal.item.title)"
-                                class="rounded border border-slate-200 dark:border-slate-800 max-h-64 object-contain bg-slate-50 dark:bg-slate-950"
+                                class="rounded border border-slate-200 dark:border-white/[0.09] max-h-64 object-contain bg-slate-50 dark:bg-[#101014]"
                             >
                         </div>
                     </div>
 
-                    <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 flex justify-end">
+                    <div class="px-5 py-3 border-t border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-[#18181c] flex justify-end">
                         <button @click="closeDetail" class="ui-btn-secondary text-xs">{{ t('common.close') }}</button>
                     </div>
                 </div>

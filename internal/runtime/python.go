@@ -67,15 +67,49 @@ func pythonDepsHash(dir string) string {
 	return computeFilesHash(dir, "requirements.txt", "pyproject.toml")
 }
 
+func cleanPythonEnv() []string {
+	base := os.Environ()
+	out := make([]string, 0, len(base)+3)
+	for _, entry := range base {
+		k, _, ok := strings.Cut(entry, "=")
+		if !ok {
+			continue
+		}
+		if strings.EqualFold(k, "PYTHONHOME") || strings.EqualFold(k, "PYTHONPATH") ||
+			strings.EqualFold(k, "PYTHONUTF8") || strings.EqualFold(k, "PYTHONIOENCODING") {
+			continue
+		}
+		out = append(out, entry)
+	}
+	out = append(out, "PYTHONUTF8=1", "PYTHONIOENCODING=utf-8")
+	return out
+}
+
 func (p *PythonProvider) IsEnvReady(dir string) bool {
+	if !p.HasDependencies(dir) {
+		if py := VenvPythonPath(dir); fileExists(py) {
+			if _, _, ok := probePythonExecutable(context.Background(), py); ok {
+				return true
+			}
+			return false
+		}
+		stamp, err := readStateStamp(dir)
+		if err != nil || stamp.Runtime != RuntimePython {
+			return false
+		}
+		_, _, err = findValidPython(context.Background())
+		return err == nil
+	}
 	py := VenvPythonPath(dir)
 	if !fileExists(py) {
 		return false
 	}
-	if stamp, err := readStateStamp(dir); err == nil && stamp.Runtime == RuntimePython && stamp.DepHash != "" {
-		if stamp.DepHash != pythonDepsHash(dir) {
-			return false
-		}
+	stamp, err := readStateStamp(dir)
+	if err != nil || stamp.Runtime != RuntimePython {
+		return false
+	}
+	if stamp.DepHash != "" && stamp.DepHash != pythonDepsHash(dir) {
+		return false
 	}
 	return true
 }
@@ -93,8 +127,9 @@ func probePythonExecutable(ctx context.Context, exe string, preArgs ...string) (
 	defer cancel()
 
 	args := append([]string{}, preArgs...)
-	args = append(args, "-c", "import sys; print(sys.executable); print(sys.version.split()[0])")
+	args = append(args, "-c", "import sys, json, ssl, urllib.request; print(sys.executable); print(sys.version.split()[0])")
 	cmd := exec.CommandContext(probeCtx, exe, args...)
+	cmd.Env = cleanPythonEnv()
 	out, err := cmd.Output()
 	if err != nil {
 		return "", "", false
@@ -209,10 +244,21 @@ func (p *PythonProvider) PrepareEnv(ctx context.Context, dir string, onLine func
 	hasReq := fileExists(reqFile)
 	hasPyproj := fileExists(pyprojFile)
 
+	if !hasReq && !hasPyproj {
+		if _, _, err := findValidPython(ctx); err != nil {
+			return "", err
+		}
+		if err := writeStateStamp(absDir, RuntimePython, pythonDepsHash(absDir)); err != nil {
+			return "", err
+		}
+		return "", nil
+	}
+
 	out := NewLineNotifyWriter(onLine)
 	runStep := func(name string, args ...string) error {
 		cmd := exec.CommandContext(ctx, name, args...)
 		cmd.Dir = absDir
+		cmd.Env = cleanPythonEnv()
 		cmd.Stdout = out
 		cmd.Stderr = io.Writer(out)
 		return cmd.Run()
@@ -251,8 +297,11 @@ func (p *PythonProvider) PrepareEnv(ctx context.Context, dir string, onLine func
 			}
 		}
 
+		if _, _, ok := probePythonExecutable(ctx, pyBin); !ok {
+			return out.String(), errors.New("prepared virtual environment python failed health check")
+		}
 		_ = writeStateStamp(absDir, RuntimePython, pythonDepsHash(absDir))
-		return out.String(), nil
+		return "", nil
 	}
 
 	pyHost, _, err := findValidPython(ctx)
@@ -291,18 +340,22 @@ func (p *PythonProvider) PrepareEnv(ctx context.Context, dir string, onLine func
 		}
 	}
 
+	if _, _, ok := probePythonExecutable(ctx, pyBin); !ok {
+		return out.String(), errors.New("prepared virtual environment python failed health check")
+	}
 	_ = writeStateStamp(absDir, RuntimePython, pythonDepsHash(absDir))
-	return out.String(), nil
+	return "", nil
 }
 
 func (p *PythonProvider) ResolveCommand(dir string, entry string, rawCommand []string) ([]string, error) {
 	pyExe := ""
-	if p.IsEnvReady(dir) || fileExists(VenvPythonPath(dir)) {
-		absPy, err := filepath.Abs(VenvPythonPath(dir))
+	venvPy := VenvPythonPath(dir)
+	if fileExists(venvPy) {
+		absPy, err := filepath.Abs(venvPy)
 		if err == nil {
 			pyExe = absPy
 		} else {
-			pyExe = VenvPythonPath(dir)
+			pyExe = venvPy
 		}
 	} else if hostPy, _, err := findValidPython(context.Background()); err == nil {
 		pyExe = hostPy

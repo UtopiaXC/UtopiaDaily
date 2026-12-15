@@ -1,13 +1,15 @@
 <template>
-    <div class="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 transition-colors duration-150 p-4">
+    <div class="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-[#101014] transition-colors duration-150 p-4">
         <div
-            class="bg-white dark:bg-slate-900 p-7 rounded-lg w-full relative border border-slate-200 dark:border-slate-800 transition-colors duration-150"
+            class="bg-white dark:bg-[#18181c] p-8 rounded-xl w-full relative border border-zinc-200 dark:border-white/[0.09] transition-colors duration-150"
             :class="mode === 'setup' ? 'max-w-lg' : 'max-w-md'"
         >
             <div class="absolute top-4 right-4 flex items-center gap-1.5">
-                <button @click="$emit('toggle-dark-mode')" type="button" class="p-1.5 rounded-md border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none">
-                    <span class="material-icons text-[18px] leading-none block">{{ isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
-                </button>
+                <n-button quaternary size="small" @click="$emit('toggle-dark-mode')">
+                    <template #icon>
+                        <span class="material-icons-outlined text-[18px]">{{ isDarkMode ? 'light_mode' : 'dark_mode' }}</span>
+                    </template>
+                </n-button>
                 <CustomSelect
                     :model-value="currentLocale"
                     @update:model-value="$emit('update:locale', $event)"
@@ -17,9 +19,8 @@
             </div>
 
             <div class="mb-6 mt-1">
-                <div class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-slate-900 dark:bg-blue-600 text-white text-xs font-bold mb-3">UD</div>
-                <h2 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{{ mode === 'setup' ? t('setup.title') : serverName }}</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ modeSubtitle }}</p>
+                <h2 class="text-2xl font-bold text-[#18a058] dark:text-[#63e2b7] tracking-tight">{{ mode === 'setup' ? t('setup.title') : serverName }}</h2>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{{ modeSubtitle }}</p>
             </div>
 
             <div v-if="error" class="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-400 px-3 py-2.5 rounded-md mb-4 text-xs flex items-start">
@@ -27,17 +28,17 @@
                 <span>{{ error }}</span>
             </div>
 
-            <div v-if="notice" class="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-400 px-3 py-2.5 rounded-md mb-4 text-xs flex items-start">
+            <div v-if="notice" class="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-[#63e2b7] px-3 py-2.5 rounded-md mb-4 text-xs flex items-start">
                 <span class="material-icons text-[16px] mr-2 mt-0.5">check_circle</span>
                 <span>{{ notice }}</span>
             </div>
 
             <div v-if="mode === 'activate'" class="text-center py-4 space-y-4">
                 <div v-if="loading" class="flex flex-col items-center gap-2 text-gray-500 dark:text-gray-400">
-                    <span class="material-icons animate-spin text-3xl text-blue-500">sync</span>
+                    <span class="material-icons animate-spin text-3xl text-emerald-500">sync</span>
                     <span class="text-sm">{{ t('auth.activate.verifying') }}</span>
                 </div>
-                <button @click="switchMode('login')" class="w-full py-2.5 px-4 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition">
+                <button @click="switchMode('login')" class="w-full py-2.5 px-4 rounded-md text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 dark:bg-[#63e2b7] dark:hover:bg-emerald-300 dark:text-[#09130d] transition">
                     {{ t('auth.login.back_to_login') }}
                 </button>
             </div>
@@ -52,7 +53,7 @@
                         :class="[
                             'py-2 px-2 rounded-lg border text-center transition-colors truncate',
                             setupStep === idx + 1
-                                ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-500 text-blue-700 dark:text-blue-300'
+                                ? 'bg-emerald-50 dark:bg-[#63e2b7]/[0.15] border-[#18a058] dark:border-[#63e2b7] text-emerald-700 dark:text-emerald-300'
                                 : setupStep > idx + 1
                                     ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-400 text-emerald-700 dark:text-emerald-300'
                                     : 'bg-gray-50 dark:bg-gray-700/40 border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400'
@@ -65,23 +66,23 @@
                 <div v-if="setupStep === 1" class="space-y-4">
                     <div>
                         <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('setup.site_name') }}</label>
-                        <input v-model="setupForm.site_name" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500/20 focus:border-blue-500">
+                        <input v-model="setupForm.site_name" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                     </div>
                     <div>
                         <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('setup.site_desc') }}</label>
-                        <input v-model="setupForm.site_description" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500/20 focus:border-blue-500">
+                        <input v-model="setupForm.site_description" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                     </div>
                     <div>
                         <div class="flex items-center gap-1.5 mb-1.5">
                             <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('setup.base_url') }}</label>
                             <div class="relative group flex items-center">
-                                <span class="material-icons text-gray-400 text-sm cursor-help hover:text-blue-500">help_outline</span>
+                                <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
                                 <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('setup.base_url_hint') }}
                                 </div>
                             </div>
                         </div>
-                        <input v-model="setupForm.base_url" type="url" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500/20 focus:border-blue-500">
+                        <input v-model="setupForm.base_url" type="url" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                     </div>
                     <div>
                         <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('setup.default_locale') }}</label>
@@ -95,18 +96,18 @@
 
                 <div v-else-if="setupStep === 2" class="space-y-4">
                     <label class="flex items-center gap-2 cursor-pointer py-1">
-                        <input v-model="setupForm.smtp_enabled" type="checkbox" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded">
+                        <input v-model="setupForm.smtp_enabled" type="checkbox" class="h-4 w-4 text-[#18a058] focus:ring-emerald-500 border-gray-300 dark:border-gray-600 rounded">
                         <span class="text-sm font-medium text-gray-800 dark:text-gray-200">{{ t('setup.smtp_enable') }}</span>
                     </label>
 
                     <div v-if="setupForm.smtp_enabled" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-gray-700 dark:text-gray-300 text-xs font-medium mb-1">{{ t('config.smtp.host.desc') }}</label>
-                            <input v-model="setupForm.smtp_host" type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                            <input v-model="setupForm.smtp_host" type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                         </div>
                         <div>
                             <label class="block text-gray-700 dark:text-gray-300 text-xs font-medium mb-1">{{ t('config.smtp.port.desc') }}</label>
-                            <input v-model.number="setupForm.smtp_port" type="number" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                            <input v-model.number="setupForm.smtp_port" type="number" class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                         </div>
                         <div>
                             <label class="block text-gray-700 dark:text-gray-300 text-xs font-medium mb-1">{{ t('config.smtp.encryption.desc') }}</label>
@@ -114,19 +115,19 @@
                         </div>
                         <div>
                             <label class="block text-gray-700 dark:text-gray-300 text-xs font-medium mb-1">{{ t('config.smtp.user.desc') }}</label>
-                            <input v-model="setupForm.smtp_user" type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                            <input v-model="setupForm.smtp_user" type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                         </div>
                         <div>
                             <label class="block text-gray-700 dark:text-gray-300 text-xs font-medium mb-1">{{ t('config.smtp.password.desc') }}</label>
-                            <input v-model="setupForm.smtp_password" type="password" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                            <input v-model="setupForm.smtp_password" type="password" class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                         </div>
                         <div>
                             <label class="block text-gray-700 dark:text-gray-300 text-xs font-medium mb-1">{{ t('config.smtp.from.desc') }}</label>
-                            <input v-model="setupForm.smtp_from" type="email" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                            <input v-model="setupForm.smtp_from" type="email" class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-gray-700 dark:text-gray-300 text-xs font-medium mb-1">{{ t('config.smtp.from_name.desc') }}</label>
-                            <input v-model="setupForm.smtp_from_name" type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                            <input v-model="setupForm.smtp_from_name" type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                         </div>
                     </div>
                 </div>
@@ -136,39 +137,39 @@
                         <div class="flex items-center gap-1.5 mb-1.5">
                             <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('setup.admin_username') }}</label>
                             <div class="relative group flex items-center">
-                                <span class="material-icons text-gray-400 text-sm cursor-help hover:text-blue-500">help_outline</span>
+                                <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
                                 <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-56 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('setup.admin_username_hint') }}
                                 </div>
                             </div>
                         </div>
-                        <input v-model="setupForm.username" type="text" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500/20 focus:border-blue-500">
+                        <input v-model="setupForm.username" type="text" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('setup.admin_nickname') }}</label>
-                            <input v-model="setupForm.nickname" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500/20 focus:border-blue-500">
+                            <input v-model="setupForm.nickname" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                         </div>
                         <div>
                             <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('setup.admin_email') }}</label>
-                            <input v-model="setupForm.email" type="email" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500/20 focus:border-blue-500">
+                            <input v-model="setupForm.email" type="email" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                         </div>
                     </div>
                     <div>
                         <div class="flex items-center gap-1.5 mb-1.5">
                             <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('setup.admin_password') }}</label>
                             <div class="relative group flex items-center">
-                                <span class="material-icons text-gray-400 text-sm cursor-help hover:text-blue-500">help_outline</span>
+                                <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
                                 <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-48 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('auth.register.password_hint') }}
                                 </div>
                             </div>
                         </div>
-                        <input v-model="setupForm.password" type="password" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500/20 focus:border-blue-500">
+                        <input v-model="setupForm.password" type="password" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                     </div>
                     <div>
                         <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('setup.confirm_password') }}</label>
-                        <input v-model="setupForm.confirmPassword" type="password" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500/20 focus:border-blue-500">
+                        <input v-model="setupForm.confirmPassword" type="password" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                     </div>
                 </div>
 
@@ -187,7 +188,7 @@
                         v-if="setupStep < 3"
                         type="button"
                         @click="setupStep++"
-                        class="px-5 py-2 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition"
+                        class="px-5 py-2 rounded-md text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 dark:bg-[#63e2b7] dark:hover:bg-emerald-300 dark:text-[#09130d] transition"
                     >
                         {{ t('setup.next') }}
                     </button>
@@ -195,7 +196,7 @@
                         v-else
                         :disabled="loading"
                         type="submit"
-                        class="flex items-center justify-center py-2 px-5 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition"
+                        class="flex items-center justify-center py-2 px-5 rounded-md text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 dark:bg-[#63e2b7] dark:hover:bg-emerald-300 dark:text-[#09130d] disabled:opacity-50 transition"
                     >
                         <span v-if="loading" class="material-icons animate-spin text-sm mr-2">sync</span>
                         {{ t('setup.finish') }}
@@ -208,48 +209,48 @@
                     <div class="flex items-center gap-1.5 mb-1.5">
                         <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('auth.register.username') }}</label>
                         <div class="relative group flex items-center">
-                            <span class="material-icons text-gray-400 text-sm cursor-help hover:text-blue-500">help_outline</span>
+                            <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
                             <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-56 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                 {{ t('auth.register.username_hint') }}
                             </div>
                         </div>
                     </div>
-                    <input v-model="registerForm.username" type="text" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <input v-model="registerForm.username" type="text" required class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                 </div>
                 <div>
                     <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.register.nickname') }}</label>
-                    <input v-model="registerForm.nickname" type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <input v-model="registerForm.nickname" type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                 </div>
                 <div>
                     <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.register.email') }}</label>
-                    <input v-model="registerForm.email" type="email" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <input v-model="registerForm.email" type="email" required class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                 </div>
                 <div>
                     <div class="flex items-center gap-1.5 mb-1.5">
                         <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('auth.register.password') }}</label>
                         <div class="relative group flex items-center">
-                            <span class="material-icons text-gray-400 text-sm cursor-help hover:text-blue-500">help_outline</span>
+                            <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
                             <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-48 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                 {{ t('auth.register.password_hint') }}
                             </div>
                         </div>
                     </div>
-                    <input v-model="registerForm.password" type="password" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <input v-model="registerForm.password" type="password" required class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                 </div>
                 <div>
                     <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.register.confirm_password') }}</label>
-                    <input v-model="registerForm.confirmPassword" type="password" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <input v-model="registerForm.confirmPassword" type="password" required class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                 </div>
                 <div>
                     <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.pow.label') }}</label>
                     <PowWidget ref="powWidget" v-model="powPayload" :t="t" />
                 </div>
-                <button :disabled="loading" type="submit" class="w-full flex justify-center py-2.5 px-4 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition">
+                <button :disabled="loading" type="submit" class="w-full flex justify-center py-2.5 px-4 rounded-md text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 dark:bg-[#63e2b7] dark:hover:bg-emerald-300 dark:text-[#09130d] disabled:opacity-50 transition">
                     <span v-if="loading" class="material-icons animate-spin text-sm mr-2">sync</span>
                     {{ t('auth.register.submit') }}
                 </button>
                 <div class="text-center pt-1">
-                    <button type="button" @click="switchMode('login')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                    <button type="button" @click="switchMode('login')" class="text-xs text-[#18a058] dark:text-[#63e2b7] hover:underline">
                         {{ t('auth.login.back_to_login') }}
                     </button>
                 </div>
@@ -258,18 +259,18 @@
             <form v-else-if="mode === 'forgot'" @submit.prevent="submitForgot" class="space-y-4">
                 <div>
                     <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.forgot.email') }}</label>
-                    <input v-model="forgotEmail" type="email" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <input v-model="forgotEmail" type="email" required class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                 </div>
                 <div>
                     <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.pow.label') }}</label>
                     <PowWidget ref="powWidget" v-model="powPayload" :t="t" />
                 </div>
-                <button :disabled="loading" type="submit" class="w-full flex justify-center py-2.5 px-4 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition">
+                <button :disabled="loading" type="submit" class="w-full flex justify-center py-2.5 px-4 rounded-md text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 dark:bg-[#63e2b7] dark:hover:bg-emerald-300 dark:text-[#09130d] disabled:opacity-50 transition">
                     <span v-if="loading" class="material-icons animate-spin text-sm mr-2">sync</span>
                     {{ t('auth.forgot.submit') }}
                 </button>
                 <div class="text-center pt-1">
-                    <button type="button" @click="switchMode('login')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                    <button type="button" @click="switchMode('login')" class="text-xs text-[#18a058] dark:text-[#63e2b7] hover:underline">
                         {{ t('auth.login.back_to_login') }}
                     </button>
                 </div>
@@ -280,24 +281,52 @@
                     <div class="flex items-center gap-1.5 mb-1.5">
                         <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('auth.reset.new_password') }}</label>
                         <div class="relative group flex items-center">
-                            <span class="material-icons text-gray-400 text-sm cursor-help hover:text-blue-500">help_outline</span>
+                            <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
                             <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-48 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                 {{ t('auth.register.password_hint') }}
                             </div>
                         </div>
                     </div>
-                    <input v-model="resetForm.password" type="password" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <input v-model="resetForm.password" type="password" required class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                 </div>
                 <div>
                     <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.reset.confirm_password') }}</label>
-                    <input v-model="resetForm.confirmPassword" type="password" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <input v-model="resetForm.confirmPassword" type="password" required class="w-full px-3 py-2 border border-slate-300 dark:border-white/[0.12] rounded-md text-sm bg-white dark:bg-[#101014] text-slate-900 dark:text-slate-100">
                 </div>
-                <button :disabled="loading" type="submit" class="w-full flex justify-center py-2.5 px-4 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition">
+                <button :disabled="loading" type="submit" class="w-full flex justify-center py-2.5 px-4 rounded-md text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 dark:bg-[#63e2b7] dark:hover:bg-emerald-300 dark:text-[#09130d] disabled:opacity-50 transition">
                     <span v-if="loading" class="material-icons animate-spin text-sm mr-2">sync</span>
                     {{ t('auth.reset.submit') }}
                 </button>
                 <div class="text-center pt-1">
-                    <button type="button" @click="switchMode('login')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                    <button type="button" @click="switchMode('login')" class="text-xs text-[#18a058] dark:text-[#63e2b7] hover:underline">
+                        {{ t('auth.login.back_to_login') }}
+                    </button>
+                </div>
+            </form>
+
+            <form v-else-if="mode === '2fa'" @submit.prevent="submit2FA" class="space-y-4">
+                <p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    {{ t('auth.2fa.prompt') }}
+                </p>
+                <div>
+                    <label class="block text-zinc-700 dark:text-zinc-300 text-sm font-medium mb-1.5">{{ t('auth.2fa.code_label') }}</label>
+                    <input
+                        v-model="twoFACode"
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="6"
+                        autocomplete="one-time-code"
+                        autofocus
+                        :placeholder="t('user_settings.security.code_placeholder')"
+                        class="ui-input font-mono text-center text-base tracking-[0.4em] py-2.5"
+                    >
+                </div>
+                <button :disabled="loading || twoFACode.trim().length < 6" type="submit" class="w-full ui-btn-primary py-2.5">
+                    <span v-if="loading" class="material-icons animate-spin text-[16px]">sync</span>
+                    {{ t('auth.2fa.submit') }}
+                </button>
+                <div class="text-center pt-1">
+                    <button type="button" @click="cancel2FA" class="text-xs text-[#18a058] dark:text-[#63e2b7] hover:underline">
                         {{ t('auth.login.back_to_login') }}
                     </button>
                 </div>
@@ -305,35 +334,35 @@
 
             <form v-else @submit.prevent="submitLogin" class="space-y-4">
                 <div>
-                    <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.login.account') }}</label>
+                    <label class="block text-zinc-700 dark:text-zinc-300 text-sm font-medium mb-1.5">{{ t('auth.login.account') }}</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <span class="material-icons text-gray-400 text-sm">person</span>
+                            <span class="material-icons text-zinc-400 text-sm">person</span>
                         </span>
-                        <input v-model="loginForm.account" type="text" class="pl-9 block w-full border border-slate-300 dark:border-slate-700 rounded-md focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm py-2 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                        <input v-model="loginForm.account" type="text" class="pl-9 ui-input py-2">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.login.password') }}</label>
+                    <label class="block text-zinc-700 dark:text-zinc-300 text-sm font-medium mb-1.5">{{ t('auth.login.password') }}</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <span class="material-icons text-gray-400 text-sm">lock</span>
+                            <span class="material-icons text-zinc-400 text-sm">lock</span>
                         </span>
-                        <input v-model="loginForm.password" type="password" class="pl-9 block w-full border border-slate-300 dark:border-slate-700 rounded-md focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm py-2 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                        <input v-model="loginForm.password" type="password" class="pl-9 ui-input py-2">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('auth.pow.label') }}</label>
+                    <label class="block text-zinc-700 dark:text-zinc-300 text-sm font-medium mb-1.5">{{ t('auth.pow.label') }}</label>
                     <PowWidget ref="powWidget" v-model="powPayload" :t="t" />
                 </div>
 
                 <div class="flex items-center justify-between pt-1">
                     <label class="flex items-center cursor-pointer">
-                        <input id="remember_me" v-model="loginForm.rememberMe" type="checkbox" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700">
-                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">{{ t('auth.login.remember_me') }}</span>
+                        <input id="remember_me" v-model="loginForm.rememberMe" type="checkbox" class="h-4 w-4 text-emerald-500 focus:ring-emerald-500 border-zinc-300 dark:border-[#2d3039] rounded bg-white dark:bg-[#28282e]">
+                        <span class="ml-2 text-sm text-zinc-700 dark:text-zinc-300">{{ t('auth.login.remember_me') }}</span>
                     </label>
-                    <button type="button" @click="switchMode('forgot')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                    <button type="button" @click="switchMode('forgot')" class="text-xs text-[#18a058] dark:text-[#63e2b7] hover:underline">
                         {{ t('auth.login.forgot_link') }}
                     </button>
                 </div>
@@ -343,8 +372,24 @@
                     {{ loading ? t('auth.login.signing_in') : t('auth.login.submit') }}
                 </button>
 
+                <template v-if="passkeySupported">
+                    <n-divider class="!my-3">{{ t('auth.passkey.or') }}</n-divider>
+                    <n-button
+                        secondary
+                        block
+                        :loading="passkeyLoading"
+                        :disabled="loading"
+                        @click="submitPasskeyLogin"
+                    >
+                        <template #icon>
+                            <span class="material-icons-outlined text-[18px]">fingerprint</span>
+                        </template>
+                        {{ t('auth.passkey.login_btn') }}
+                    </n-button>
+                </template>
+
                 <div v-if="systemInfo.allow_registration" class="text-center pt-1">
-                    <button type="button" @click="switchMode('register')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                    <button type="button" @click="switchMode('register')" class="text-xs text-[#18a058] dark:text-[#63e2b7] hover:underline">
                         {{ t('auth.login.register_link') }}
                     </button>
                 </div>
@@ -357,6 +402,7 @@
 import CustomSelect from '../components/CustomSelect.vue';
 import PowWidget from '../components/PowWidget.vue';
 import http, { formatAPIError } from '../utils/http.js';
+import { isPasskeySupported, startPasskeyAuthentication } from '../utils/webauthn.js';
 
 export default {
     components: { CustomSelect, PowWidget },
@@ -387,6 +433,9 @@ export default {
                 password: '',
                 rememberMe: true
             },
+            twoFATempToken: '',
+            twoFACode: '',
+            passkeyLoading: false,
             setupForm: {
                 site_name: 'Utopia Daily',
                 site_description: 'Modular news aggregation platform',
@@ -421,6 +470,9 @@ export default {
         };
     },
     computed: {
+        passkeySupported() {
+            return isPasskeySupported();
+        },
         setupSteps() {
             return [
                 this.t('setup.step_site'),
@@ -442,6 +494,7 @@ export default {
                 case 'forgot': return this.t('auth.forgot.title');
                 case 'reset': return this.t('auth.reset.title');
                 case 'activate': return this.t('auth.activate.title');
+                case '2fa': return this.t('auth.2fa.title');
                 default: return this.t('common.dashboard');
             }
         }
@@ -587,12 +640,70 @@ export default {
                     pow_payload: this.powPayload,
                     remember_me: this.loginForm.rememberMe
                 });
+                if (res.data?.requires_2fa && res.data?.temp_token) {
+                    this.twoFATempToken = res.data.temp_token;
+                    this.twoFACode = '';
+                    this.mode = '2fa';
+                    return;
+                }
                 this.$emit('login-success', { auth: res.data, rememberMe: this.loginForm.rememberMe });
             } catch (err) {
                 this.error = formatAPIError(err, this.t);
                 this.resetPow();
             } finally {
                 this.loading = false;
+            }
+        },
+        cancel2FA() {
+            this.twoFATempToken = '';
+            this.twoFACode = '';
+            this.switchMode('login');
+            this.resetPow();
+        },
+        async submit2FA() {
+            if (!this.twoFATempToken || this.twoFACode.trim().length < 6) {
+                this.error = this.t('auth.2fa.code_required');
+                return;
+            }
+            this.loading = true;
+            this.error = null;
+            try {
+                const res = await http.post('/api/auth/2fa/verify', {
+                    temp_token: this.twoFATempToken,
+                    code: this.twoFACode.trim()
+                });
+                this.$emit('login-success', { auth: res.data, rememberMe: this.loginForm.rememberMe });
+            } catch (err) {
+                this.error = formatAPIError(err, this.t);
+            } finally {
+                this.loading = false;
+            }
+        },
+        async submitPasskeyLogin() {
+            this.error = null;
+            this.notice = null;
+            this.passkeyLoading = true;
+            try {
+                const beginRes = await http.post('/api/auth/passkey/login/begin', {
+                    account: String(this.loginForm.account || '').trim(),
+                    remember_me: this.loginForm.rememberMe
+                });
+                const { session_id, options } = beginRes.data || {};
+                const assertion = await startPasskeyAuthentication(options);
+                const finishRes = await http.post(
+                    '/api/auth/passkey/login/finish',
+                    assertion,
+                    { params: { session_id } }
+                );
+                this.$emit('login-success', { auth: finishRes.data, rememberMe: this.loginForm.rememberMe });
+            } catch (err) {
+                if (err?.name === 'NotAllowedError' || err?.message === 'WEBAUTHN_CANCELLED') {
+                    this.error = this.t('user_settings.passkey.cancelled');
+                } else {
+                    this.error = formatAPIError(err, this.t);
+                }
+            } finally {
+                this.passkeyLoading = false;
             }
         },
         async submitRegister() {

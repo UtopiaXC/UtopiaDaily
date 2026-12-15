@@ -78,6 +78,9 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			authGroup.GET("/login-policy", deps.Auth.LoginPolicy)
 			authGroup.GET("/captcha", deps.Auth.Captcha)
 			authGroup.POST("/login", deps.Auth.Login)
+			authGroup.POST("/2fa/verify", deps.Auth.Verify2FA)
+			authGroup.POST("/passkey/login/begin", deps.Auth.BeginPasskeyLogin)
+			authGroup.POST("/passkey/login/finish", deps.Auth.FinishPasskeyLogin)
 			authGroup.POST("/refresh", deps.Auth.Refresh)
 			authGroup.POST("/logout", deps.Auth.Logout)
 			authGroup.POST("/register", deps.Auth.Register)
@@ -92,6 +95,14 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				authed.PATCH("/me", deps.Auth.UpdateProfile)
 				authed.POST("/me/password", deps.Auth.ChangePassword)
 				authed.POST("/me/logout-all", deps.Auth.LogoutAll)
+				authed.POST("/me/2fa/setup", deps.Auth.Setup2FA)
+				authed.POST("/me/2fa/enable", deps.Auth.Enable2FA)
+				authed.POST("/me/2fa/disable", deps.Auth.Disable2FA)
+				authed.GET("/me/passkeys", deps.Auth.ListPasskeys)
+				authed.POST("/me/passkeys/register/begin", deps.Auth.BeginPasskeyRegister)
+				authed.POST("/me/passkeys/register/finish", deps.Auth.FinishPasskeyRegister)
+				authed.PATCH("/me/passkeys/:id", deps.Auth.RenamePasskey)
+				authed.DELETE("/me/passkeys/:id", deps.Auth.DeletePasskey)
 			}
 		}
 

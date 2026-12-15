@@ -1,16 +1,16 @@
 <template>
     <div class="flex flex-col md:flex-row h-full gap-4 md:gap-5 relative">
         <div
-            class="ui-surface flex flex-col"
+            class="ui-card flex flex-col overflow-hidden"
             :class="selectedModule ? 'hidden md:flex md:w-72 lg:w-80 flex-shrink-0' : 'w-full flex-1 md:w-72 lg:w-80 md:flex-none'"
         >
-            <div class="ui-surface-header px-4 py-3 flex justify-between items-center gap-2">
-                <h3 class="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('scraper.modules') }}</h3>
+            <div class="ui-card-header px-4 py-3.5">
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('scraper.modules') }}</h3>
                 <div class="flex items-center gap-1.5">
                     <button
                         v-if="canViewStore"
                         @click="storeOpen = true"
-                        class="ui-btn-secondary py-1 px-2 text-xs text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                        class="ui-btn-secondary py-1 px-2 text-xs text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
                         :title="t('store.title')"
                     >
                         <span class="material-icons text-[15px]">storefront</span>
@@ -41,8 +41,8 @@
                     @click="selectModule(mod)"
                     class="p-3 rounded-md cursor-pointer transition-colors flex flex-col gap-2 border"
                     :class="selectedModule && selectedModule.module_id === mod.module_id
-                        ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-transparent'"
+                        ? 'bg-emerald-50/70 dark:bg-[#63e2b7]/[0.12] border-emerald-200 dark:border-[#63e2b7]/30'
+                        : 'hover:bg-slate-50 dark:hover:bg-[#28282e]/50 border-transparent'"
                 >
                     <div class="flex justify-between items-start gap-2">
                         <div class="font-medium text-sm text-slate-900 dark:text-white truncate">{{ t(mod.name, mod.module_id) }}</div>
@@ -54,7 +54,7 @@
                             class="text-[10px] px-1.5 py-0.5 rounded border font-medium uppercase tracking-wider"
                             :class="mod.source === 'external'
                                 ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900'
-                                : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900'"
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30'"
                         >
                             {{ t('scraper.source.' + mod.source, mod.source) }}
                         </span>
@@ -68,7 +68,7 @@
                         </span>
                         <span
                             v-if="mod.runtime && mod.runtime !== 'builtin'"
-                            class="text-[10px] px-1.5 py-0.5 rounded border font-mono font-medium bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                            class="text-[10px] px-1.5 py-0.5 rounded border font-mono font-medium bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]"
                         >
                             {{ t('scraper.runtime.' + mod.runtime, mod.runtime) }}
                         </span>
@@ -91,11 +91,11 @@
             :class="selectedModule ? 'w-full flex-1' : 'hidden md:flex md:flex-1'"
         >
             <div v-if="selectedModule" class="flex flex-col h-full">
-                <div class="p-4 md:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40">
+                <div class="p-4 md:p-5 border-b border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#222227]">
                     <div class="flex items-start gap-3 mb-3">
                         <button
                             @click="clearSelectedModule"
-                            class="md:hidden p-1 -ml-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"
+                            class="md:hidden p-1 -ml-1 rounded-md hover:bg-slate-100 dark:hover:bg-[#28282e] text-slate-500"
                         >
                             <span class="material-icons">arrow_back</span>
                         </button>
@@ -136,7 +136,7 @@
                         <button
                             v-if="selectedModule.module_id === 'bilibili_ranking_and_update'"
                             @click="openBilibiliQR"
-                            class="ui-btn-secondary text-xs py-1.5 px-3 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60"
+                            class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
                         >
                             <span class="material-icons text-[16px]">qr_code_2</span>
                             <span>{{ t('scraper.bilibili_qr.button') }}</span>
@@ -152,8 +152,8 @@
                                 <span>{{ preparingEnv ? t('scraper.env.rebuilding') : t('scraper.prepare_env') }}</span>
                             </button>
                             <div class="relative group flex items-center">
-                                <span class="material-icons text-slate-400 text-[16px] cursor-help hover:text-blue-500">help_outline</span>
-                                <div class="absolute right-0 bottom-full mb-2 w-60 p-2 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                <span class="material-icons text-slate-400 text-[16px] cursor-help hover:text-emerald-500">help_outline</span>
+                                <div class="absolute right-0 bottom-full mb-2 w-60 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('scraper.prepare_env_hint') }}
                                 </div>
                             </div>
@@ -175,7 +175,7 @@
 
                 <div class="flex-1 overflow-y-auto p-4 md:p-5 space-y-6">
                     <div v-if="loadingDetail" class="flex justify-center py-12">
-                        <span class="material-icons animate-spin text-2xl text-blue-600">sync</span>
+                        <span class="material-icons animate-spin text-2xl text-[#18a058]">sync</span>
                     </div>
 
                     <template v-else-if="moduleDetail">
@@ -223,8 +223,8 @@
                                                 {{ t(field.description, field.key) }}
                                             </label>
                                             <div v-if="hasTranslation(field.hint)" class="relative group flex items-center">
-                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                                     {{ t(field.hint) }}
                                                 </div>
                                             </div>
@@ -235,7 +235,7 @@
                                                 <span
                                                     v-for="(item, idx) in (formValues[field.key] || [])"
                                                     :key="idx"
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30"
                                                 >
                                                     <span>{{ item }}</span>
                                                     <button
@@ -331,12 +331,12 @@
                                         type="checkbox"
                                         v-model="clsConfig.override_system"
                                         :disabled="!canEditClassification"
-                                        class="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                        class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                                     >
                                     <span class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ t('scraper.cls.override') }}</span>
                                 </label>
 
-                                <div v-if="clsConfig.override_system" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+                                <div v-if="clsConfig.override_system" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-white/[0.09]">
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                                             {{ t('config.classification.provider.desc') }}
@@ -383,8 +383,8 @@
                                                 {{ t('config.classification.max_input_chars.desc') }}
                                             </label>
                                             <div class="relative group flex items-center">
-                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                                <div class="absolute left-0 top-full mt-1.5 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                                <div class="absolute left-0 top-full mt-1.5 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                                     {{ t('config.classification.max_input_chars.hint') }}
                                                 </div>
                                             </div>
@@ -405,8 +405,8 @@
                                                 {{ t('config.classification.truncate_strategy.desc') }}
                                             </label>
                                             <div class="relative group flex items-center">
-                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                                <div class="absolute left-0 top-full mt-1.5 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                                <div class="absolute left-0 top-full mt-1.5 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                                     {{ t('config.classification.truncate_strategy.hint') }}
                                                 </div>
                                             </div>
@@ -507,7 +507,7 @@
                                 </div>
                             </div>
 
-                            <div class="divide-y divide-slate-200 dark:divide-slate-800">
+                            <div class="divide-y divide-slate-200 dark:divide-white/[0.08]">
                                 <div
                                     v-for="task in (moduleDetail.tasks || [])"
                                     :key="task.task_key"
@@ -518,7 +518,7 @@
                                             <span class="font-medium text-sm text-slate-900 dark:text-white">
                                                 {{ t(task.name, task.task_key) }}
                                             </span>
-                                            <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                            <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.12]">
                                                 {{ task.cron_expr }}
                                             </span>
                                         </div>
@@ -530,8 +530,9 @@
                                     <button
                                         v-if="canEdit"
                                         @click="runTask(task.task_key)"
-                                        :disabled="runningTask === task.task_key"
-                                        class="ui-btn-secondary text-xs py-1.5 px-3 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/60 flex-shrink-0"
+                                        :disabled="runningTask === task.task_key || (selectedModule.source === 'external' && !selectedModule.env_ready)"
+                                        :title="selectedModule.source === 'external' && !selectedModule.env_ready ? t('scraper.env_required_hint') : ''"
+                                        class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-emerald-900/60 flex-shrink-0"
                                     >
                                         <span class="material-icons text-[15px]" :class="{ 'animate-spin': runningTask === task.task_key }">
                                             {{ runningTask === task.task_key ? 'sync' : 'play_circle' }}
@@ -552,8 +553,8 @@
         </div>
 
         <transition name="modal">
-            <div v-if="biliModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-                <div class="bg-white dark:bg-slate-900 rounded-lg p-6 w-full max-w-sm border border-slate-200 dark:border-slate-800">
+            <div v-if="biliModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div class="bg-white dark:bg-[#18181c] rounded-lg p-6 w-full max-w-sm border border-slate-200 dark:border-white/[0.09]">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-base font-semibold text-slate-900 dark:text-white">{{ t('scraper.bilibili_qr.title') }}</h3>
                         <button @click="closeBilibiliQR" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
@@ -562,9 +563,9 @@
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">{{ t('scraper.bilibili_qr.desc') }}</p>
 
-                    <div class="flex flex-col items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg mb-4 min-h-[252px]">
+                    <div class="flex flex-col items-center justify-center p-4 bg-slate-50 dark:bg-[#101014] border border-slate-200 dark:border-white/[0.09] rounded-lg mb-4 min-h-[252px]">
                         <div v-if="biliModal.loading" class="flex flex-col items-center text-slate-400">
-                            <span class="material-icons animate-spin text-2xl text-blue-600 mb-2">sync</span>
+                            <span class="material-icons animate-spin text-2xl text-[#18a058] mb-2">sync</span>
                             <span class="text-xs">{{ t('common.loading') }}</span>
                         </div>
                         <canvas v-else ref="biliQrCanvas" class="rounded bg-white"></canvas>
@@ -615,6 +616,7 @@
             :show="storeOpen"
             :kinds="['scraper']"
             :current-user="currentUser"
+            :current-locale="currentLocale"
             :t="t"
             @close="storeOpen = false"
             @changed="fetchModules"
@@ -649,9 +651,12 @@ function defaultClsConfig() {
 
 export default {
     components: { CustomSelect, ConfirmModal, InfoModal, StoreModal },
-    props: ['t', 'currentUser', 'subtab'],
+    props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
-    inject: ['showToast'],
+    inject: {
+        showToast: { from: 'showToast' },
+        reloadI18n: { from: 'reloadI18n', default: null }
+    },
     data() {
         return {
             modules: [],
@@ -753,9 +758,9 @@ export default {
                 return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
             }
             if (this.biliModal.status === 'scanned') {
-                return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900';
+                return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30';
             }
-            return 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+            return 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]';
         }
     },
     watch: {
@@ -820,6 +825,9 @@ export default {
             this.reloading = true;
             try {
                 await http.post('/api/dashboard/scraper/modules/reload');
+                if (typeof this.reloadI18n === 'function') {
+                    await this.reloadI18n();
+                }
                 await this.fetchModules();
                 if (this.selectedModule) {
                     await this.fetchModuleDetail(this.selectedModule.module_id);
@@ -951,16 +959,9 @@ export default {
             if (!this.selectedModule) return;
             this.preparingEnv = true;
             try {
-                const res = await http.post(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/prepare-env`);
+                await http.post(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/prepare-env`);
                 await this.fetchModules();
                 this.showToast(this.t('scraper.env.ready'), 'success');
-                if (res.data?.output && res.data.output.trim()) {
-                    this.outputModal = {
-                        show: true,
-                        title: this.t('scraper.prepare_env'),
-                        message: res.data.output.trim()
-                    };
-                }
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
@@ -1053,13 +1054,29 @@ export default {
         },
         async runTask(taskKey) {
             if (!this.selectedModule) return;
+            if (this.selectedModule.source === 'external' && !this.selectedModule.env_ready) {
+                this.showToast(this.t('scraper.env_required_hint'), 'error');
+                return;
+            }
             this.runningTask = taskKey;
             try {
                 const res = await http.post(
                     `/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/tasks/${encodeURIComponent(taskKey)}/run`
                 );
-                const inserted = res.data?.inserted ?? 0;
-                this.showToast(this.t('scraper.task_inserted').replace('{inserted}', String(inserted)), 'success');
+                const fetched = Number(res.data?.fetched ?? 0);
+                const inserted = Number(res.data?.inserted ?? 0);
+                if (fetched > 0 && inserted > 0) {
+                    const msg = this.t('scraper.run_result_inserted')
+                        .replace('{fetched}', String(fetched))
+                        .replace('{inserted}', String(inserted));
+                    this.showToast(msg, 'success');
+                } else if (fetched > 0 && inserted === 0) {
+                    const msg = this.t('scraper.run_result_deduped')
+                        .replace('{fetched}', String(fetched));
+                    this.showToast(msg, 'success');
+                } else {
+                    this.showToast(this.t('scraper.run_result_empty'), 'success');
+                }
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {

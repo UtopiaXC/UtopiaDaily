@@ -1,150 +1,156 @@
 <template>
-    <div class="ui-surface flex flex-col h-full">
-        <div class="ui-surface-header pb-0">
-            <div class="flex justify-between items-center pb-3">
-                <h3 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">{{ t('menu.system_config') }}</h3>
-                <button @click="fetchSystemConfigs" class="ui-btn-secondary">
-                    <span class="material-icons text-[16px]" :class="{ 'animate-spin': loading }">refresh</span>
-                    <span>{{ t('common.refresh') }}</span>
-                </button>
-            </div>
-
-            <div class="flex gap-6 overflow-x-auto">
-                <button
-                    v-for="tab in sortedTabs"
-                    :key="tab"
-                    @click="switchTab(tab)"
-                    :class="[
-                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
-                        currentTab === tab
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                    ]"
-                >
-                    {{ t('config.tab.' + tab, tab) }}
-                </button>
-            </div>
+    <div class="space-y-6">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+            <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
+                {{ t('menu.system_config') }}
+            </h1>
+            <n-button secondary size="small" :loading="loading" @click="fetchSystemConfigs">
+                <template #icon>
+                    <span class="material-icons-outlined text-[16px]">refresh</span>
+                </template>
+                {{ t('common.refresh') }}
+            </n-button>
         </div>
 
-        <div v-if="loading" class="p-12 text-center text-slate-500 dark:text-slate-400 flex-1">
-            <span class="material-icons animate-spin text-2xl mb-2 text-blue-600">sync</span>
+        <n-tabs type="line" :value="currentTab" @update:value="switchTab">
+            <n-tab
+                v-for="tab in sortedTabs"
+                :key="tab"
+                :name="tab"
+                :tab="t('config.tab.' + tab, tab)"
+            />
+        </n-tabs>
+
+        <div v-if="loading" class="py-16 flex flex-col items-center justify-center gap-3 text-zinc-500 dark:text-zinc-400">
+            <n-spin size="medium" />
             <p class="text-xs">{{ t('common.loading') }}</p>
         </div>
 
-        <div v-else class="p-5 space-y-5 overflow-y-auto flex-1">
-            <div v-if="Object.keys(currentTabGroups).length === 0" class="text-center text-slate-400 py-8 text-sm">
-                {{ t('common.no_data') }}
-            </div>
+        <div v-else class="space-y-6">
+            <n-empty v-if="Object.keys(currentTabGroups).length === 0" :description="t('common.no_data')" class="py-12" />
 
-            <div v-for="(items, group) in currentTabGroups" :key="group" class="ui-card">
-                <div class="ui-card-header">
-                    <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider">
+            <n-card
+                v-for="(items, group) in currentTabGroups"
+                :key="group"
+                :bordered="true"
+                class="max-w-4xl"
+            >
+                <template #header>
+                    <span class="text-base font-semibold text-zinc-900 dark:text-zinc-100">
                         {{ t('config.group.' + group, group) }}
                     </span>
-                    <button
+                </template>
+                <template #header-extra>
+                    <n-button
                         v-if="canEdit && groupHasEditable(items)"
+                        type="primary"
+                        size="small"
+                        :loading="savingGroup === group"
                         @click="saveGroup(group, items)"
-                        :disabled="savingGroup === group"
-                        class="ui-btn-primary text-xs py-1.5 px-3"
                     >
-                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': savingGroup === group }">
-                            {{ savingGroup === group ? 'sync' : 'save' }}
-                        </span>
-                        <span>{{ savingGroup === group ? t('common.saving') : t('common.save') }}</span>
-                    </button>
-                </div>
+                        <template #icon>
+                            <span class="material-icons-outlined text-[15px]">save</span>
+                        </template>
+                        {{ savingGroup === group ? t('common.saving') : t('common.save') }}
+                    </n-button>
+                </template>
 
-                <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div v-for="conf in items" :key="conf.key" class="flex flex-col gap-1.5">
-                        <div class="flex items-center gap-1.5">
-                            <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                {{ t(conf.description, conf.key) }}
-                            </label>
-                            <div v-if="conf.hint" class="relative group flex items-center">
-                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500 transition-colors">help_outline</span>
-                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                                    {{ t(conf.hint) }}
-                                </div>
+                <div class="space-y-5">
+                    <div
+                        v-for="conf in items"
+                        :key="conf.key"
+                        class="grid grid-cols-1 sm:grid-cols-[190px_minmax(0,440px)] sm:items-center gap-2 sm:gap-6"
+                    >
+                        <label class="text-sm text-zinc-600 dark:text-zinc-300 font-normal">
+                            {{ t(conf.description, conf.key) }}
+                        </label>
+
+                        <div class="flex items-center gap-2.5">
+                            <div class="flex-1 min-w-0">
+                                <n-select
+                                    v-if="conf.type === 'select'"
+                                    :value="conf.value"
+                                    @update:value="val => conf.value = val"
+                                    :options="formatOptions(conf.options)"
+                                    :disabled="!conf.is_editable || !canEdit"
+                                />
+
+                                <n-switch
+                                    v-else-if="conf.type === 'boolean'"
+                                    :value="conf.value === 'true'"
+                                    @update:value="val => conf.value = val ? 'true' : 'false'"
+                                    :disabled="!conf.is_editable || !canEdit"
+                                />
+
+                                <n-input-number
+                                    v-else-if="conf.type === 'int'"
+                                    :value="Number(conf.value || 0)"
+                                    @update:value="val => conf.value = String(val ?? 0)"
+                                    :disabled="!conf.is_editable || !canEdit"
+                                    class="w-44"
+                                />
+
+                                <n-input
+                                    v-else-if="conf.type === 'password' || conf.is_secret"
+                                    type="password"
+                                    show-password-on="click"
+                                    :value="conf.value"
+                                    @update:value="val => conf.value = val"
+                                    :disabled="!conf.is_editable || !canEdit"
+                                />
+
+                                <n-input
+                                    v-else
+                                    :value="conf.value"
+                                    @update:value="val => conf.value = val"
+                                    :disabled="!conf.is_editable || !canEdit"
+                                />
                             </div>
-                        </div>
 
-                        <div>
-                            <CustomSelect
-                                v-if="conf.type === 'select' && conf.is_editable && canEdit"
-                                v-model="conf.value"
-                                :options="formatOptions(conf.options)"
-                            />
-                            <CustomSelect
-                                v-else-if="conf.type === 'boolean' && conf.is_editable && canEdit"
-                                v-model="conf.value"
-                                :options="[
-                                    { label: t('common.true'), value: 'true' },
-                                    { label: t('common.false'), value: 'false' }
-                                ]"
-                            />
-                            <input
-                                v-else-if="conf.type === 'int'"
-                                v-model="conf.value"
-                                type="number"
-                                :disabled="!conf.is_editable || !canEdit"
-                                class="ui-input"
-                            >
-                            <input
-                                v-else-if="conf.type === 'password' || conf.is_secret"
-                                v-model="conf.value"
-                                type="password"
-                                :disabled="!conf.is_editable || !canEdit"
-                                class="ui-input"
-                            >
-                            <input
-                                v-else
-                                v-model="conf.value"
-                                type="text"
-                                :disabled="!conf.is_editable || !canEdit"
-                                class="ui-input"
-                            >
+                            <n-tooltip v-if="conf.hint" trigger="hover" placement="right">
+                                <template #trigger>
+                                    <span class="material-icons-outlined text-zinc-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] text-[17px] cursor-help flex-shrink-0 transition-colors">
+                                        info
+                                    </span>
+                                </template>
+                                <div class="max-w-xs text-xs">{{ t(conf.hint) }}</div>
+                            </n-tooltip>
                         </div>
                     </div>
                 </div>
-            </div>
+            </n-card>
 
-            <div v-if="currentTab === 'smtp' && canEdit" class="ui-card">
-                <div class="ui-card-header">
-                    <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider">
+            <n-card v-if="currentTab === 'smtp' && canEdit" :bordered="true" class="max-w-4xl">
+                <template #header>
+                    <span class="text-base font-semibold text-zinc-900 dark:text-zinc-100">
                         {{ t('config.smtp.test_title') }}
                     </span>
-                </div>
-                <div class="p-4 flex flex-col sm:flex-row gap-3 sm:items-center">
-                    <input
-                        v-model="testRecipient"
-                        type="email"
+                </template>
+                <div class="flex flex-col sm:flex-row gap-3 sm:items-center max-w-xl">
+                    <n-input
+                        v-model:value="testRecipient"
+                        type="text"
                         :placeholder="t('config.smtp.test_recipient')"
-                        class="ui-input flex-1"
-                    >
-                    <button
-                        @click="testSMTP"
-                        :disabled="testingSMTP"
-                        class="ui-btn-emerald flex-shrink-0"
-                    >
-                        <span class="material-icons text-[16px]" :class="{ 'animate-spin': testingSMTP }">
-                            {{ testingSMTP ? 'sync' : 'mail_outline' }}
-                        </span>
-                        <span>{{ testingSMTP ? t('common.testing') : t('config.smtp.test_send') }}</span>
-                    </button>
+                        class="flex-1"
+                    />
+                    <n-button type="primary" :loading="testingSMTP" @click="testSMTP">
+                        <template #icon>
+                            <span class="material-icons-outlined text-[16px]">mail_outline</span>
+                        </template>
+                        {{ testingSMTP ? t('common.testing') : t('config.smtp.test_send') }}
+                    </n-button>
                 </div>
-            </div>
+            </n-card>
         </div>
     </div>
 </template>
 
 <script>
 import http, { formatAPIError } from '../../utils/http.js';
-import CustomSelect from '../../components/CustomSelect.vue';
 
 const TAB_ORDER = ['system', 'security', 'smtp'];
 
 export default {
-    components: { CustomSelect },
     props: ['t', 'currentUser', 'subtab'],
     emits: ['navigate-tab', 'update:subtab'],
     inject: ['showToast'],

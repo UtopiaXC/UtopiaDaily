@@ -18,6 +18,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
 const (
@@ -76,7 +78,8 @@ func (in *Installer) fetchBytesHTTP(ctx context.Context, rawURL string, limit in
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "UtopiaDaily-Store/1.0")
-	resp, err := in.httpClient.Do(req)
+	client := netutil.NewHTTPClient(60 * time.Second)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

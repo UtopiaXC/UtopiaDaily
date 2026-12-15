@@ -2,13 +2,16 @@ package service
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
 	"github.com/UtopiaXC/UtopiaDaily/internal/mcp"
+	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 )
 
@@ -42,6 +45,9 @@ type MCPService struct {
 	mcpRepo *repository.MCPRepository
 	cfgRepo *repository.ConfigRepository
 	server  *mcp.Server
+
+	rateMu  sync.Mutex
+	rateHit map[string][]time.Time
 }
 
 func NewMCPService(
@@ -53,6 +59,7 @@ func NewMCPService(
 		mcpRepo: mcpRepo,
 		cfgRepo: cfgRepo,
 		server:  server,
+		rateHit: make(map[string][]time.Time),
 	}
 }
 
@@ -64,22 +71,68 @@ func (s *MCPService) HandleRequest(ctx context.Context, raw []byte) (*mcp.Respon
 	return s.server.HandleRequest(ctx, raw)
 }
 
-func (s *MCPService) AuthenticateRequest(rawToken string) error {
+func (s *MCPService) AuthenticateRequest(rawToken string) (*model.MCPToken, error) {
 	st := s.server.GetSettings()
 	if !st.Enabled {
-		return common.NewAPIError(http.StatusServiceUnavailable, common.ErrValidationFailed)
+		return nil, common.NewAPIError(http.StatusServiceUnavailable, common.ErrValidationFailed)
 	}
 	if !st.RequireAuth {
-		return nil
+		return nil, nil
 	}
 	tok := strings.TrimSpace(rawToken)
 	if tok == "" {
-		return common.NewAPIError(http.StatusUnauthorized, common.ErrAuthUnauthorized)
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.ErrAuthUnauthorized)
 	}
-	if _, err := s.mcpRepo.AuthenticateToken(tok); err != nil {
-		return common.NewAPIError(http.StatusUnauthorized, common.ErrAuthUnauthorized)
+	rec, err := s.mcpRepo.AuthenticateToken(tok)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.ErrAuthUnauthorized)
 	}
-	return nil
+	return rec, nil
+}
+
+// CheckRateLimit enforces the configured per-user requests-per-minute limit (mcp_rate_limit_rpm).
+// Returning <= 0 disables rate limiting.
+func (s *MCPService) CheckRateLimit(actorKey string) (allowed bool, limit int, retryAfterSec int) {
+	limit = 60
+	if s.cfgRepo != nil {
+		if raw, err := s.cfgRepo.Get("mcp_rate_limit_rpm"); err == nil && strings.TrimSpace(raw) != "" {
+			if n, convErr := strconv.Atoi(strings.TrimSpace(raw)); convErr == nil {
+				limit = n
+			}
+		}
+	}
+	if limit <= 0 {
+		return true, 0, 0
+	}
+
+	now := time.Now().UTC()
+	cutoff := now.Add(-1 * time.Minute)
+
+	s.rateMu.Lock()
+	defer s.rateMu.Unlock()
+	if s.rateHit == nil {
+		s.rateHit = make(map[string][]time.Time)
+	}
+
+	existing := s.rateHit[actorKey]
+	kept := existing[:0]
+	for _, ts := range existing {
+		if ts.After(cutoff) {
+			kept = append(kept, ts)
+		}
+	}
+	if len(kept) >= limit {
+		s.rateHit[actorKey] = kept
+		wait := time.Until(kept[0].Add(1 * time.Minute)).Seconds()
+		retry := int(math.Ceil(wait))
+		if retry < 1 {
+			retry = 1
+		}
+		return false, limit, retry
+	}
+	kept = append(kept, now)
+	s.rateHit[actorKey] = kept
+	return true, limit, 0
 }
 
 func (s *MCPService) GetOverview() (*MCPOverview, error) {

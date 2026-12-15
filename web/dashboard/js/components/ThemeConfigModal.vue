@@ -1,8 +1,8 @@
 <template>
     <transition name="modal">
-        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-            <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 w-full max-w-lg flex flex-col max-h-[85vh] overflow-hidden">
-                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-lg flex flex-col max-h-[85vh] overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
                         {{ title || t('theme.configure') }}
                     </h3>
@@ -21,8 +21,8 @@
                                 {{ t(field.description, field.key) }}
                             </label>
                             <div v-if="hasTranslation(field.hint)" class="relative group flex items-center">
-                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-blue-500">help_outline</span>
-                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2 bg-slate-900 text-white text-xs rounded-md border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t(field.hint) }}
                                 </div>
                             </div>
@@ -56,7 +56,7 @@
                     </div>
                 </div>
 
-                <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2 bg-slate-50/60 dark:bg-slate-950/30">
+                <div class="px-5 py-3 border-t border-slate-200 dark:border-white/[0.09] flex justify-end gap-2 bg-slate-50/60 dark:bg-[#18181c]/60">
                     <button @click="$emit('close')" class="ui-btn-secondary text-xs">{{ t('common.cancel') }}</button>
                     <button
                         v-if="fields && fields.length > 0"
