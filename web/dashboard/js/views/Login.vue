@@ -171,6 +171,18 @@
                         <label class="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5">{{ t('setup.confirm_password') }}</label>
                         <input v-model="setupForm.confirmPassword" type="password" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
                     </div>
+                    <div>
+                        <div class="flex items-center gap-1.5 mb-1.5">
+                            <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('setup.activation_token') }}</label>
+                            <div class="relative group flex items-center">
+                                <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
+                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                    {{ t('setup.activation_token_hint') }}
+                                </div>
+                            </div>
+                        </div>
+                        <input v-model="setupForm.setup_token" type="text" required :placeholder="t('setup.activation_token_placeholder')" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm font-mono bg-white dark:bg-[#101014] border-slate-300 dark:border-white/[0.12] text-slate-900 dark:text-slate-100 focus:ring-emerald-500/20 focus:border-[#18a058] dark:border-[#63e2b7]">
+                    </div>
                 </div>
 
                 <div class="flex items-center justify-between gap-3 pt-2">
@@ -453,14 +465,16 @@ export default {
                 nickname: '',
                 email: '',
                 password: '',
-                confirmPassword: ''
+                confirmPassword: '',
+                setup_token: ''
             },
             registerForm: {
                 username: '',
                 nickname: '',
                 email: '',
                 password: '',
-                confirmPassword: ''
+                confirmPassword: '',
+                setup_token: ''
             },
             forgotEmail: '',
             resetForm: {
@@ -607,7 +621,8 @@ export default {
                     username: this.setupForm.username,
                     nickname: this.setupForm.nickname,
                     email: this.setupForm.email,
-                    password: this.setupForm.password
+                    password: this.setupForm.password,
+                    setup_token: this.setupForm.setup_token
                 });
                 this.$emit('setup-completed');
                 this.$emit('login-success', { auth: res.data, rememberMe: true });

@@ -123,3 +123,32 @@ type ClassificationTask struct {
 func (ClassificationTask) TableName() string {
 	return "classification_tasks"
 }
+
+// LLMModelProfile stores an ordered LLM classification endpoint/model configuration
+// used as primary and fallback engines in priority order.
+type LLMModelProfile struct {
+	ID                     uint      `gorm:"primaryKey" json:"id"`
+	DisplayName            string    `gorm:"size:128;not null" json:"display_name"`
+	Protocol               string    `gorm:"size:32;default:ollama;not null" json:"protocol"`
+	BaseURL                string    `gorm:"size:512;not null;default:''" json:"base_url"`
+	APIKey                 string    `gorm:"size:512;not null;default:''" json:"api_key"`
+	ModelName              string    `gorm:"size:255;not null" json:"model_name"`
+	Enabled                bool      `gorm:"default:true;not null" json:"enabled"`
+	Priority               int       `gorm:"default:0;not null;index" json:"priority"`
+	Confidence             int       `gorm:"default:60;not null" json:"confidence"`
+	MaxInputChars          int       `gorm:"default:4000;not null" json:"max_input_chars"`
+	TruncateStrategy       string    `gorm:"size:32;default:head;not null" json:"truncate_strategy"`
+	CustomPrompt           string    `gorm:"type:text" json:"custom_prompt,omitempty"`
+	TranslateEnabled       bool      `gorm:"default:false;not null" json:"translate_enabled"`
+	TranslateTarget        string    `gorm:"size:32;default:zh_CN;not null" json:"translate_target"`
+	TranslateTitleMaxLen   int       `gorm:"default:25;not null" json:"translate_title_max_len"`
+	TranslateSummaryMaxLen int       `gorm:"default:120;not null" json:"translate_summary_max_len"`
+	TimeoutSeconds         int       `gorm:"default:90;not null" json:"timeout_seconds"`
+	MaxRetries             int       `gorm:"default:1;not null" json:"max_retries"`
+	CreatedAt              time.Time `json:"created_at"`
+	UpdatedAt              time.Time `json:"updated_at"`
+}
+
+func (LLMModelProfile) TableName() string {
+	return "llm_model_profiles"
+}

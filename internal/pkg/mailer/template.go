@@ -7,15 +7,16 @@ import (
 )
 
 type DigestArticle struct {
-	Title       string
-	Summary     string
-	Content     string
-	SourceName  string
-	Author      string
-	ExternalURL string
-	PublishedAt string
-	SummaryOnly bool
-	Tags        []string
+	Title                    string
+	Summary                  string
+	Content                  string
+	SourceName               string
+	Author                   string
+	ExternalURL              string
+	PublishedAt              string
+	SummaryOnly              bool
+	ShowSummaryBeforeContent bool
+	Tags                     []string
 }
 
 func BuildEmailHTML(siteName, title, username, bodyHTML, buttonText, buttonURL, noteText string) string {

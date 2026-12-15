@@ -36,6 +36,16 @@ func (RolePermission) TableName() string {
 	return "role_permissions"
 }
 
+// RoleModuleAccess stores the 3NF whitelist mapping between roles and allowed scraper modules.
+type RoleModuleAccess struct {
+	RoleID   uint   `gorm:"primaryKey" json:"role_id"`
+	ModuleID string `gorm:"primaryKey;size:128" json:"module_id"`
+}
+
+func (RoleModuleAccess) TableName() string {
+	return "role_module_access"
+}
+
 const (
 	UserStatusActive   = "active"
 	UserStatusInactive = "inactive"

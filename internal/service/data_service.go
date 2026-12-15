@@ -50,6 +50,7 @@ type DataArticleDetailDTO struct {
 type DataService struct {
 	scraperRepo *repository.ScraperRepository
 	clsRepo     *repository.ClassificationRepository
+	roleRepo    *repository.RoleRepository
 	clsSvc      *ClassificationService
 }
 
@@ -65,12 +66,36 @@ func NewDataService(
 	}
 }
 
+func (s *DataService) AttachRoleRepository(roleRepo *repository.RoleRepository) {
+	s.roleRepo = roleRepo
+}
+
 func (s *DataService) ListArticles(params repository.DataQueryParams) ([]DataArticleSummaryDTO, int64, []string, error) {
+	return s.ListArticlesForRole(params, 0, "admin")
+}
+
+func (s *DataService) ListArticlesForRole(params repository.DataQueryParams, roleID uint, roleName string) ([]DataArticleSummaryDTO, int64, []string, error) {
+	isAdmin := true
+	var allowedIDs []string
+	var allowedSet map[string]bool
+	if s.roleRepo != nil {
+		isAdmin, allowedIDs, allowedSet = ResolveAllowedModuleSet(s.roleRepo, roleID, roleName)
+	}
+	if !isAdmin {
+		params.EnforceWhitelist = true
+		params.AllowedModuleIDs = allowedIDs
+	}
 	rows, total, err := s.scraperRepo.QueryPaginated(params)
 	if err != nil {
 		return nil, 0, nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
-	mods, _ := s.scraperRepo.ListDistinctModuleIDs()
+	rawMods, _ := s.scraperRepo.ListDistinctModuleIDs()
+	mods := make([]string, 0, len(rawMods))
+	for _, m := range rawMods {
+		if isAdmin || allowedSet[m] {
+			mods = append(mods, m)
+		}
+	}
 	out := make([]DataArticleSummaryDTO, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, toDataSummaryDTO(r))
@@ -79,9 +104,19 @@ func (s *DataService) ListArticles(params repository.DataQueryParams) ([]DataArt
 }
 
 func (s *DataService) GetArticleDetail(id uint) (*DataArticleDetailDTO, error) {
+	return s.GetArticleDetailForRole(id, 0, "admin")
+}
+
+func (s *DataService) GetArticleDetailForRole(id, roleID uint, roleName string) (*DataArticleDetailDTO, error) {
 	rec, err := s.scraperRepo.GetDetailByID(id)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
+	}
+	if s.roleRepo != nil {
+		isAdmin, _, allowedSet := ResolveAllowedModuleSet(s.roleRepo, roleID, roleName)
+		if !isAdmin && !allowedSet[rec.ModuleID] {
+			return nil, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+		}
 	}
 	dto := &DataArticleDetailDTO{
 		DataArticleSummaryDTO: toDataSummaryDTO(*rec),
@@ -105,8 +140,26 @@ func (s *DataService) GetArticleDetail(id uint) (*DataArticleDetailDTO, error) {
 }
 
 func (s *DataService) DeleteArticles(ids []uint) (int64, error) {
+	return s.DeleteArticlesForRole(ids, 0, "admin")
+}
+
+func (s *DataService) DeleteArticlesForRole(ids []uint, roleID uint, roleName string) (int64, error) {
 	if len(ids) == 0 {
 		return 0, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
+	}
+	if s.roleRepo != nil {
+		isAdmin, _, allowedSet := ResolveAllowedModuleSet(s.roleRepo, roleID, roleName)
+		if !isAdmin {
+			pairs, err := s.scraperRepo.GetBatchModuleMap(ids)
+			if err != nil {
+				return 0, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+			}
+			for _, p := range pairs {
+				if !allowedSet[p.ModuleID] {
+					return 0, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+				}
+			}
+		}
 	}
 	cnt, err := s.scraperRepo.DeleteByIDs(ids)
 	if err != nil {

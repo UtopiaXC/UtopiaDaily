@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/classification"
@@ -79,6 +80,7 @@ type ScraperService struct {
 	cfgRepo     *repository.ConfigRepository
 	classifier  classification.Classifier
 	clsSvc      *ClassificationService
+	roleRepo    *repository.RoleRepository
 	bus         *event.Bus
 	onReload    func()
 }
@@ -103,6 +105,10 @@ func NewScraperService(
 
 func (s *ScraperService) AttachClassificationService(clsSvc *ClassificationService) {
 	s.clsSvc = clsSvc
+}
+
+func (s *ScraperService) AttachRoleRepository(roleRepo *repository.RoleRepository) {
+	s.roleRepo = roleRepo
 }
 
 func (s *ScraperService) SetOnScheduleReload(fn func()) {
@@ -633,6 +639,73 @@ func disableModuleCommon(
 		bus.Emit(model.EventLevelNormal, model.EventCategoryModule, "event.module.disabled", map[string]any{
 			"module": id,
 		}, nil, "module", id)
+	}
+	return nil
+}
+
+type ModuleRoleAccessItem struct {
+	RoleID      uint   `json:"role_id"`
+	RoleName    string `json:"role_name"`
+	Description string `json:"description"`
+	IsSystem    bool   `json:"is_system"`
+	Allowed     bool   `json:"allowed"`
+}
+
+func (s *ScraperService) GetModuleRoleAccess(moduleID string) ([]ModuleRoleAccessItem, error) {
+	modRec, err := s.modRepo.GetByID(moduleID)
+	if err != nil || modRec.Kind != module.KindScraper {
+		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	if s.roleRepo == nil {
+		return []ModuleRoleAccessItem{}, nil
+	}
+	roles, err := s.roleRepo.ListRolesWithCounts()
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	allowedRoleIDs, err := s.roleRepo.GetAllowedRoleIDsForModule(moduleID)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	allowedSet := make(map[uint]bool, len(allowedRoleIDs))
+	for _, rid := range allowedRoleIDs {
+		allowedSet[rid] = true
+	}
+	out := make([]ModuleRoleAccessItem, 0, len(roles))
+	for _, r := range roles {
+		isAdmin := strings.EqualFold(r.Name, "admin")
+		out = append(out, ModuleRoleAccessItem{
+			RoleID:      r.ID,
+			RoleName:    r.Name,
+			Description: r.Description,
+			IsSystem:    r.IsSystem,
+			Allowed:     isAdmin || allowedSet[r.ID],
+		})
+	}
+	return out, nil
+}
+
+func (s *ScraperService) SaveModuleRoleAccess(moduleID string, roleIDs []uint) error {
+	modRec, err := s.modRepo.GetByID(moduleID)
+	if err != nil || modRec.Kind != module.KindScraper {
+		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	if s.roleRepo == nil {
+		return nil
+	}
+	// Filter out admin role ID from stored whitelist since admin is unconditionally allowed
+	var filtered []uint
+	if adminRole, aErr := s.roleRepo.FindByName("admin"); aErr == nil && adminRole != nil {
+		for _, rid := range roleIDs {
+			if rid != 0 && rid != adminRole.ID {
+				filtered = append(filtered, rid)
+			}
+		}
+	} else {
+		filtered = roleIDs
+	}
+	if err := s.roleRepo.SetAllowedRoleIDsForModule(moduleID, filtered); err != nil {
+		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	return nil
 }

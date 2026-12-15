@@ -277,7 +277,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{{ t('roles.description') }}</label>
-                                <input v-model="roleForm.description" type="text" :disabled="isEditingAdminRole" class="ui-input">
+                                <input v-model="roleForm.description" type="text" :disabled="roleModal.editing?.is_system" class="ui-input">
                             </div>
                         </div>
 
@@ -544,9 +544,12 @@ export default {
         openRoleModal(role = null) {
             this.roleModal = { show: true, editing: role };
             if (role) {
+                const desc = role.is_system && role.description
+                    ? this.t(role.description, role.description)
+                    : (role.description || '');
                 this.roleForm = {
                     name: role.name,
-                    description: role.description || '',
+                    description: desc,
                     permissions: Array.isArray(role.permissions) ? [...role.permissions] : []
                 };
             } else {
@@ -557,9 +560,12 @@ export default {
             if (this.isEditingAdminRole) return;
             this.submitting = true;
             try {
+                const desc = this.roleModal.editing?.is_system
+                    ? (this.roleModal.editing.description || '')
+                    : this.roleForm.description;
                 const payload = {
                     name: this.roleForm.name,
-                    description: this.roleForm.description,
+                    description: desc,
                     permissions: this.roleForm.permissions
                 };
                 if (this.roleModal.editing) {

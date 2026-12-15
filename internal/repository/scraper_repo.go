@@ -12,22 +12,26 @@ import (
 )
 
 type DataQueryParams struct {
-	Page         int
-	PageSize     int
-	Search       string
-	ModuleID     string
-	TagID        uint
-	UntaggedOnly bool
-	DateFrom     string
-	DateTo       string
+	Page             int
+	PageSize         int
+	Search           string
+	ModuleID         string
+	TagID            uint
+	UntaggedOnly     bool
+	DateFrom         string
+	DateTo           string
+	EnforceWhitelist bool
+	AllowedModuleIDs []string
 }
 
 type MCPNewsQueryParams struct {
-	Query  string
-	Source string
-	Tag    string
-	Since  *time.Time
-	Limit  int
+	Query            string
+	Source           string
+	Tag              string
+	Since            *time.Time
+	Limit            int
+	EnforceWhitelist bool
+	AllowedModuleIDs []string
 }
 
 type ScraperRepository struct {
@@ -263,6 +267,13 @@ func (r *ScraperRepository) QueryPaginated(p DataQueryParams) ([]model.ScraperRe
 	}
 
 	q := r.db.Model(&model.ScraperResult{})
+	if p.EnforceWhitelist {
+		if len(p.AllowedModuleIDs) == 0 {
+			q = q.Where("1 = 0")
+		} else {
+			q = q.Where("module_id IN ?", p.AllowedModuleIDs)
+		}
+	}
 	if s := strings.TrimSpace(p.Search); s != "" {
 		like := "%" + s + "%"
 		q = q.Where("title LIKE ? OR summary LIKE ? OR source LIKE ? OR author LIKE ?", like, like, like, like)
@@ -312,6 +323,13 @@ func (r *ScraperRepository) MCPQueryNews(p MCPNewsQueryParams) ([]model.ScraperR
 		p.Limit = 100
 	}
 	q := r.db.Model(&model.ScraperResult{})
+	if p.EnforceWhitelist {
+		if len(p.AllowedModuleIDs) == 0 {
+			q = q.Where("1 = 0")
+		} else {
+			q = q.Where("module_id IN ?", p.AllowedModuleIDs)
+		}
+	}
 	if s := strings.TrimSpace(p.Query); s != "" {
 		like := "%" + strings.ToLower(s) + "%"
 		q = q.Where(
@@ -425,7 +443,7 @@ func (r *ScraperRepository) CountResults() (int64, error) {
 	return cnt, err
 }
 
-func (r *ScraperRepository) SaveAIEnrichment(resultID uint, aiTitle, aiSummary, transTitle, transSummary, transLang string) error {
+func (r *ScraperRepository) SaveAIEnrichment(resultID uint, aiTitle, aiSummary, sourceLang, transTitle, transSummary, transLang string) error {
 	if resultID == 0 {
 		return nil
 	}
@@ -436,14 +454,23 @@ func (r *ScraperRepository) SaveAIEnrichment(resultID uint, aiTitle, aiSummary, 
 	if v := strings.TrimSpace(aiSummary); v != "" {
 		updates["ai_summary"] = v
 	}
+	if v := strings.TrimSpace(sourceLang); v != "" {
+		updates["source_language"] = v
+	}
 	if v := strings.TrimSpace(transTitle); v != "" {
 		updates["translated_title"] = v
+	} else if strings.TrimSpace(sourceLang) != "" {
+		updates["translated_title"] = ""
 	}
 	if v := strings.TrimSpace(transSummary); v != "" {
 		updates["translated_summary"] = v
+	} else if strings.TrimSpace(sourceLang) != "" {
+		updates["translated_summary"] = ""
 	}
 	if strings.TrimSpace(transTitle) != "" || strings.TrimSpace(transSummary) != "" {
 		updates["translated_language"] = strings.TrimSpace(transLang)
+	} else if strings.TrimSpace(sourceLang) != "" {
+		updates["translated_language"] = ""
 	}
 	if len(updates) == 0 {
 		return nil

@@ -39,10 +39,18 @@
                       {{range $t := $art.Tags}}<span style="display:inline-block;padding:1px 6px;margin-right:4px;font-size:10px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:4px;">#{{$t}}</span>{{end}}
                     </div>
                   {{end}}
+                  {{if $art.ShowSummaryBeforeContent}}
+                    {{if $art.Summary}}
+                      <div style="margin-bottom:8px;padding:8px 12px;background:#eff6ff;border-left:3px solid {{index $.Config "accent_color"}};border-radius:4px;font-size:13px;line-height:1.55;color:#1e293b;">
+                        <span style="display:inline-block;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:{{index $.Config "accent_color"}};margin-right:6px;">AI Summary</span>
+                        <span>{{truncate (stripMarkdown $art.Summary) 240}}</span>
+                      </div>
+                    {{end}}
+                  {{end}}
                   {{if $art.SummaryOnly}}
-                    {{if $art.Summary}}<div style="font-size:13px;line-height:1.55;color:#334155;">{{truncate (stripMarkdown $art.Summary) 200}}</div>{{end}}
+                    {{if and (not $art.ShowSummaryBeforeContent) $art.Summary}}<div style="font-size:13px;line-height:1.55;color:#334155;">{{truncate (stripMarkdown $art.Summary) 200}}</div>{{end}}
                   {{else}}
-                    {{if and (index $.Config "show_summary") $art.Summary}}
+                    {{if and (not $art.ShowSummaryBeforeContent) (index $.Config "show_summary") $art.Summary}}
                       <div style="font-size:13px;line-height:1.55;color:#334155;">{{truncate (stripMarkdown $art.Summary) 240}}</div>
                     {{else if $art.Content}}
                       <div style="font-size:13px;line-height:1.55;color:#334155;">{{truncate (stripMarkdown $art.Content) 480}}</div>

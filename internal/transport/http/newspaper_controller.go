@@ -13,29 +13,61 @@ import (
 )
 
 type NewspaperController struct {
-	newsSvc *service.NewspaperService
-	cfgSvc  *service.ConfigService
+	newsSvc  *service.NewspaperService
+	cfgSvc   *service.ConfigService
+	roleRepo *repository.RoleRepository
 }
 
 func NewNewspaperController(newsSvc *service.NewspaperService, cfgSvc *service.ConfigService) *NewspaperController {
 	return &NewspaperController{newsSvc: newsSvc, cfgSvc: cfgSvc}
 }
 
+func (ctl *NewspaperController) AttachRoleRepository(roleRepo *repository.RoleRepository) {
+	ctl.roleRepo = roleRepo
+}
+
 func (ctl *NewspaperController) Latest(c *gin.Context) {
-	if ctl.cfgSvc != nil && ctl.cfgSvc.GetNewspaperVisibility() != "public" {
-		user, ok := security.CurrentUser(c)
-		if !ok || user == nil || user.Status != model.UserStatusActive {
-			common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
-			return
-		}
+	var roleID uint
+	var roleName string
+
+	if user, ok := security.CurrentUser(c); ok && user != nil && user.Status == model.UserStatusActive {
 		if !security.HasPermission(c, database.PermNewspaperView) {
 			common.RespondError(c, http.StatusForbidden, common.ErrNewspaperForbidden)
 			return
 		}
+		roleID = user.RoleID
+		if user.Role != nil {
+			roleName = user.Role.Name
+		}
+	} else {
+		if ctl.cfgSvc != nil && ctl.cfgSvc.GetNewspaperVisibility() != "public" {
+			common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
+			return
+		}
+		if ctl.roleRepo != nil {
+			guestRole, err := ctl.roleRepo.FindByName("guest")
+			if err != nil || guestRole == nil {
+				common.RespondError(c, http.StatusForbidden, common.ErrNewspaperForbidden)
+				return
+			}
+			hasPerm := false
+			for _, p := range guestRole.Permissions {
+				if p.Code == database.PermNewspaperView {
+					hasPerm = true
+					break
+				}
+			}
+			if !hasPerm {
+				common.RespondError(c, http.StatusForbidden, common.ErrNewspaperForbidden)
+				return
+			}
+			roleID = guestRole.ID
+			roleName = guestRole.Name
+		}
 	}
 
 	source := c.Query("source")
-	resp, err := ctl.newsSvc.GetLatest(source)
+	resp, err := ctl.newsSvc.GetLatestForRole(source, roleID, roleName)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return

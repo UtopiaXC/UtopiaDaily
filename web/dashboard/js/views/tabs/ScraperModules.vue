@@ -198,16 +198,7 @@
                                         </span>
                                         <span>{{ testing ? t('common.testing') : t('scraper.config.test') }}</span>
                                     </button>
-                                    <button
-                                        @click="saveConfig"
-                                        :disabled="saving"
-                                        class="ui-btn-primary text-xs py-1.5 px-3"
-                                    >
-                                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': saving }">
-                                            {{ saving ? 'sync' : 'save' }}
-                                        </span>
-                                        <span>{{ saving ? t('common.saving') : t('scraper.save_config') }}</span>
-                                    </button>
+                                    <AutoSaveStatus :status="configSaveStatus" :t="t" />
                                 </div>
                             </div>
 
@@ -312,17 +303,7 @@
                                         {{ t('scraper.cls.title') }}
                                     </span>
                                 </div>
-                                <button
-                                    v-if="canEditClassification"
-                                    @click="saveModuleClassification"
-                                    :disabled="savingCls"
-                                    class="ui-btn-primary text-xs py-1.5 px-3"
-                                >
-                                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': savingCls }">
-                                        {{ savingCls ? 'sync' : 'save' }}
-                                    </span>
-                                    <span>{{ savingCls ? t('common.saving') : t('scraper.cls.save') }}</span>
-                                </button>
+                                <AutoSaveStatus v-if="canEditClassification" :status="clsSaveStatus" :t="t" />
                             </div>
 
                             <div class="p-4 space-y-4">
@@ -498,6 +479,62 @@
                         </div>
 
                         <div class="ui-card">
+                            <div class="ui-card-header flex-wrap gap-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">admin_panel_settings</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                        {{ t('scraper.access.title') }}
+                                    </span>
+                                    <n-tooltip trigger="hover" placement="right">
+                                        <template #trigger>
+                                            <span class="material-icons-outlined text-zinc-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] text-[15px] cursor-help">info</span>
+                                        </template>
+                                        <div class="max-w-xs text-xs">{{ t('scraper.access.hint') }}</div>
+                                    </n-tooltip>
+                                </div>
+
+                                <AutoSaveStatus v-if="canEdit" :status="accessSaveStatus" :t="t" />
+                            </div>
+
+                            <div class="p-4">
+                                <div v-if="roleAccessList.length === 0" class="text-xs text-slate-400">
+                                    {{ t('common.no_data') }}
+                                </div>
+                                <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                    <label
+                                        v-for="r in roleAccessList"
+                                        :key="r.role_id"
+                                        class="flex items-start gap-2.5 p-3 rounded-lg border transition-colors"
+                                        :class="[
+                                            r.allowed
+                                                ? 'bg-emerald-50/60 dark:bg-[#63e2b7]/[0.08] border-emerald-200 dark:border-[#63e2b7]/30'
+                                                : 'bg-slate-50/70 dark:bg-[#1f1f24]/60 border-slate-200 dark:border-white/[0.08]',
+                                            (!canEdit || r.role_name === 'admin') ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'
+                                        ]"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            v-model="r.allowed"
+                                            :disabled="!canEdit || r.role_name === 'admin'"
+                                            class="mt-0.5 rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500"
+                                        >
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="text-xs font-semibold text-slate-900 dark:text-slate-100">{{ r.role_name }}</span>
+                                                <span v-if="r.role_name === 'admin'" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-[#63e2b7]/20 text-emerald-700 dark:text-[#63e2b7]">
+                                                    {{ t('scraper.access.locked') }}
+                                                </span>
+                                            </div>
+                                            <div v-if="r.description" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                                {{ r.is_system ? t(r.description, r.description) : r.description }}
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ui-card">
                             <div class="ui-card-header">
                                 <div class="flex items-center gap-2">
                                     <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">playlist_play</span>
@@ -631,6 +668,7 @@ import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
 import StoreModal from '../../components/StoreModal.vue';
+import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 
 function defaultClsConfig() {
     return {
@@ -650,7 +688,7 @@ function defaultClsConfig() {
 }
 
 export default {
-    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal },
+    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal, AutoSaveStatus },
     props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
     inject: {
@@ -670,6 +708,13 @@ export default {
             enabling: false,
             preparingEnv: false,
             saving: false,
+            hydrating: false,
+            configSaveStatus: 'idle',
+            clsSaveStatus: 'idle',
+            accessSaveStatus: 'idle',
+            configSaveTimer: null,
+            clsSaveTimer: null,
+            accessSaveTimer: null,
             testing: false,
             runningTask: '',
             externalConfirm: { show: false },
@@ -680,6 +725,8 @@ export default {
             clsProfiles: [],
             onnxLocalModels: [],
             savingCls: false,
+            roleAccessList: [],
+            savingAccess: false,
 
             biliModal: {
                 show: false,
@@ -781,6 +828,33 @@ export default {
                 this.selectedModule = found;
                 await this.fetchModuleDetail(found.module_id);
             }
+        },
+        formValues: {
+            deep: true,
+            handler() {
+                if (this.hydrating || !this.canEdit || !this.selectedModule) return;
+                clearTimeout(this.configSaveTimer);
+                this.configSaveStatus = 'saving';
+                this.configSaveTimer = setTimeout(() => this.saveConfig(), 450);
+            }
+        },
+        clsConfig: {
+            deep: true,
+            handler() {
+                if (this.hydrating || !this.canEditClassification || !this.selectedModule) return;
+                clearTimeout(this.clsSaveTimer);
+                this.clsSaveStatus = 'saving';
+                this.clsSaveTimer = setTimeout(() => this.saveModuleClassification(), 450);
+            }
+        },
+        roleAccessList: {
+            deep: true,
+            handler() {
+                if (this.hydrating || !this.canEdit || !this.selectedModule) return;
+                clearTimeout(this.accessSaveTimer);
+                this.accessSaveStatus = 'saving';
+                this.accessSaveTimer = setTimeout(() => this.saveModuleAccess(), 200);
+            }
         }
     },
     mounted() {
@@ -788,6 +862,9 @@ export default {
     },
     unmounted() {
         this.stopBilibiliPoll();
+        clearTimeout(this.configSaveTimer);
+        clearTimeout(this.clsSaveTimer);
+        clearTimeout(this.accessSaveTimer);
     },
     methods: {
         hasTranslation(key) {
@@ -853,16 +930,27 @@ export default {
         },
         async fetchModuleDetail(id) {
             this.loadingDetail = true;
+            this.hydrating = true;
+            this.configSaveStatus = 'idle';
+            this.clsSaveStatus = 'idle';
+            this.accessSaveStatus = 'idle';
+            clearTimeout(this.configSaveTimer);
+            clearTimeout(this.clsSaveTimer);
+            clearTimeout(this.accessSaveTimer);
             try {
-                const reqs = [http.get(`/api/dashboard/scraper/modules/${encodeURIComponent(id)}`)];
+                const reqs = [
+                    http.get(`/api/dashboard/scraper/modules/${encodeURIComponent(id)}`),
+                    http.get(`/api/dashboard/scraper/modules/${encodeURIComponent(id)}/access`).catch(() => ({ data: [] }))
+                ];
                 if (this.canViewClassification) {
                     reqs.push(http.get(`/api/dashboard/classification/modules/${encodeURIComponent(id)}`).catch(() => null));
                     reqs.push(http.get('/api/dashboard/classification/profiles').catch(() => null));
                     reqs.push(http.get('/api/dashboard/classification/overview').catch(() => null));
                 }
 
-                const [detailRes, clsRes, profRes, ovRes] = await Promise.all(reqs);
+                const [detailRes, accessRes, clsRes, profRes, ovRes] = await Promise.all(reqs);
                 this.moduleDetail = detailRes.data;
+                this.roleAccessList = Array.isArray(accessRes?.data) ? accessRes.data : [];
                 const vals = {};
                 const drafts = {};
                 (detailRes.data?.config || []).forEach(f => {
@@ -900,6 +988,7 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.loadingDetail = false;
+                this.$nextTick(() => { this.hydrating = false; });
             }
         },
         addArrayItem(key) {
@@ -986,14 +1075,16 @@ export default {
         async saveConfig() {
             if (!this.selectedModule) return;
             this.saving = true;
+            this.configSaveStatus = 'saving';
             try {
                 await http.post(
                     `/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/config`,
                     this.buildConfigPayload()
                 );
+                this.configSaveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');
-                await this.fetchModuleDetail(this.selectedModule.module_id);
             } catch (err) {
+                this.configSaveStatus = 'error';
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.saving = false;
@@ -1020,6 +1111,7 @@ export default {
         async saveModuleClassification() {
             if (!this.selectedModule) return;
             this.savingCls = true;
+            this.clsSaveStatus = 'saving';
             try {
                 const rawMaxChars = this.clsConfig.max_input_chars;
                 let maxInputChars = null;
@@ -1044,12 +1136,33 @@ export default {
                     llm_model: String(this.clsConfig.llm_model || '').trim(),
                     llm_prompt: String(this.clsConfig.llm_prompt || '').trim()
                 });
+                this.clsSaveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');
-                await this.fetchModuleDetail(this.selectedModule.module_id);
             } catch (err) {
+                this.clsSaveStatus = 'error';
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.savingCls = false;
+            }
+        },
+        async saveModuleAccess() {
+            if (!this.selectedModule) return;
+            this.savingAccess = true;
+            this.accessSaveStatus = 'saving';
+            try {
+                const roleIds = this.roleAccessList
+                    .filter(r => r.allowed && r.role_name !== 'admin')
+                    .map(r => r.role_id);
+                await http.put(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/access`, {
+                    role_ids: roleIds
+                });
+                this.accessSaveStatus = 'saved';
+                this.showToast(this.t('common.saved_success'), 'success');
+            } catch (err) {
+                this.accessSaveStatus = 'error';
+                this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.savingAccess = false;
             }
         },
         async runTask(taskKey) {

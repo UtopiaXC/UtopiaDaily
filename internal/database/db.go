@@ -84,6 +84,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.Permission{},
 		&model.Role{},
 		&model.RolePermission{},
+		&model.RoleModuleAccess{},
 		&model.User{},
 		&model.UserPasskey{},
 		&model.UserSession{},
@@ -103,6 +104,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.ScraperResultTag{},
 		&model.ModuleClassificationConfig{},
 		&model.ClassificationTask{},
+		&model.LLMModelProfile{},
 		&model.NewspaperModuleConfig{},
 		&model.NewspaperModuleTag{},
 		&model.UserPushSubscription{},
@@ -204,6 +206,29 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 				if err := db.Model(&userRole).Association("Permissions").Append(&p); err != nil {
 					return err
 				}
+			}
+		}
+	}
+
+	var guestRole model.Role
+	guestRoleCreated := false
+	if err := db.Where("name = ?", "guest").First(&guestRole).Error; err != nil {
+		guestRole = model.Role{
+			Name:        "guest",
+			Description: "role.guest.desc",
+			IsSystem:    true,
+			CreatedAt:   now,
+			UpdatedAt:   now,
+		}
+		if err := db.Create(&guestRole).Error; err != nil {
+			return err
+		}
+		guestRoleCreated = true
+	}
+	if guestRoleCreated {
+		if p, ok := permByCode[PermNewspaperView]; ok {
+			if err := db.Model(&guestRole).Association("Permissions").Replace([]model.Permission{p}); err != nil {
+				return err
 			}
 		}
 	}

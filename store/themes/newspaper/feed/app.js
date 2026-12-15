@@ -1,6 +1,7 @@
 (function () {
   var state = null;
   var localeMenuOpen = false;
+  var themeMenuOpen = false;
 
   function esc(raw) {
     return String(raw || '')
@@ -97,7 +98,12 @@
         return '<span class="feed-item-tag">#' + esc(tg.tag || tg) + '</span>';
       }).join('') + '</div>';
     }
-    var summaryHtml = showSummary(item, cfg) ? '<p class="feed-item-summary">' + esc(plainText(item.summary)) + '</p>' : '';
+    var summaryHtml = '';
+    if (item && item.show_summary_before_content && item.summary) {
+      summaryHtml = '<div class="feed-ai-summary"><span class="feed-ai-badge">' + esc(t('newspaper.ai_summary_badge', 'AI Summary')) + '</span><p class="feed-ai-text">' + esc(plainText(item.summary)) + '</p></div>';
+    } else if (showSummary(item, cfg)) {
+      summaryHtml = '<p class="feed-item-summary">' + esc(plainText(item.summary)) + '</p>';
+    }
     var quoteHtml = '';
     if (item.quotation && item.quotation.content) {
       quoteHtml = '<blockquote class="feed-item-quote"><strong>' + esc(t('newspaper.quote', 'Quote')) + ' ' + esc(item.quotation.from || source) + ':</strong> ' + esc(item.quotation.content) + '</blockquote>';
@@ -143,10 +149,19 @@
     var themes = Array.isArray(state.availableThemes) ? state.availableThemes : [];
     var themeSwitchHtml = '';
     if (cfg.allow_theme_switch && themes.length > 1) {
-      themeSwitchHtml = '<div class="feed-theme-switch">' + themes.map(function (th) {
-        var active = th.theme_id === state.activeTheme ? ' active' : '';
-        return '<button type="button" class="feed-seg-btn' + active + '" data-theme="' + esc(th.theme_id) + '">' + esc(t(th.name, th.theme_id)) + '</button>';
-      }).join('') + '</div>';
+      var activeThemeObj = themes.find(function (th) { return th.theme_id === state.activeTheme; });
+      var themeMenuHtml = themeMenuOpen
+        ? '<div class="ud-locale-menu">' + themes.map(function (th) {
+            var active = th.theme_id === state.activeTheme;
+            return '<button type="button" class="ud-locale-item' + (active ? ' active' : '') + '" data-theme="' + esc(th.theme_id) + '"><span>' + esc(t(th.name, th.theme_id)) + '</span>' + (active ? '<span class="ud-locale-dot"></span>' : '') + '</button>';
+          }).join('') + '</div>'
+        : '';
+      themeSwitchHtml = '<div class="ud-locale-wrap">' +
+        '<button type="button" class="ud-locale-trigger" data-action="toggle-theme">' +
+        '<svg class="ud-locale-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c2 0 3.6-1.6 3.6-3.6C21 6.7 17 3 12 3z"/><circle cx="8.5" cy="10.5" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor"/></svg>' +
+        '<span>' + esc(activeThemeObj ? t(activeThemeObj.name, activeThemeObj.theme_id) : (state.activeTheme || 'Theme')) + '</span>' +
+        '<svg class="ud-locale-chev" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd"/></svg>' +
+        '</button>' + themeMenuHtml + '</div>';
     }
 
     var langs = Array.isArray(state.languages) ? state.languages : [];
@@ -226,16 +241,25 @@
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('button');
     if (!btn) {
-      if (localeMenuOpen) { localeMenuOpen = false; render(); }
+      if (localeMenuOpen || themeMenuOpen) { localeMenuOpen = false; themeMenuOpen = false; render(); }
+      return;
+    }
+    if (btn.dataset.action === 'toggle-theme') {
+      e.stopPropagation();
+      themeMenuOpen = !themeMenuOpen;
+      localeMenuOpen = false;
+      render();
       return;
     }
     if (btn.dataset.theme) {
+      themeMenuOpen = false;
       parent.postMessage({ type: 'utopia:switch-theme', payload: btn.dataset.theme }, '*');
       return;
     }
     if (btn.dataset.action === 'toggle-locale') {
       e.stopPropagation();
       localeMenuOpen = !localeMenuOpen;
+      themeMenuOpen = false;
       render();
       return;
     }

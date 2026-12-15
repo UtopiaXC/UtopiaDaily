@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T14:32:40Z",
+  "generated_at": "2026-12-15T15:52:00Z",
   "repository": {
     "name": "UtopiaDaily Official Store",
     "description": "Official UtopiaDaily scrapers, push channels, newspaper themes, and push templates",
@@ -567,7 +567,7 @@
       "author": "UtopiaXC",
       "runtime": "",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feed-0.0.1.zip",
-      "sha256": "4b943b1b01e219710152a2acd3e67b35d4c99c2012b26880f83738fbdcc1345a",
+      "sha256": "241dec402c2ca0e291a4cd7af3d7c1679a85d1ccc736a14c70c1150c067ff3e4",
       "tags": [
         "timeline",
         "compact"
@@ -592,7 +592,7 @@
       "author": "UtopiaXC",
       "runtime": "",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/modern-0.0.1.zip",
-      "sha256": "7136bdd52055d3d7519c1a1ca32ec0f2fde450be1d3066580dab71feeaba0af4",
+      "sha256": "0ef18f65840353cd2d387e02c331b8f337206128681af83dad0d21542cd1f856",
       "tags": [
         "masonry",
         "minimal",
@@ -618,7 +618,7 @@
       "author": "UtopiaXC",
       "runtime": "",
       "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/push_modern-0.0.1.zip",
-      "sha256": "6812dbb3fd00c2c57820182b45892337cb16dad2873cefc5e1331d26396ec81f",
+      "sha256": "db314e9583f272621691bb73c6e0fac688e3bc1046828a80a18f5e31685e797c",
       "tags": [
         "card",
         "digest",

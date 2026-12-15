@@ -6,6 +6,7 @@ import (
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
+	"github.com/UtopiaXC/UtopiaDaily/internal/security"
 	"github.com/UtopiaXC/UtopiaDaily/internal/service"
 	"github.com/gin-gonic/gin"
 )
@@ -19,13 +20,25 @@ func NewDataController(dataSvc *service.DataService, clsSvc *service.Classificat
 	return &DataController{dataSvc: dataSvc, clsSvc: clsSvc}
 }
 
+func currentRoleFromContext(c *gin.Context) (uint, string) {
+	if u, ok := security.CurrentUser(c); ok && u != nil {
+		rName := ""
+		if u.Role != nil {
+			rName = u.Role.Name
+		}
+		return u.RoleID, rName
+	}
+	return 0, ""
+}
+
 func (ctl *DataController) List(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "20"))
 	tagID64, _ := strconv.ParseUint(c.Query("tag_id"), 10, 64)
 	untagged := c.Query("untagged") == "true" || c.Query("untagged") == "1"
 
-	items, total, mods, err := ctl.dataSvc.ListArticles(repository.DataQueryParams{
+	roleID, roleName := currentRoleFromContext(c)
+	items, total, mods, err := ctl.dataSvc.ListArticlesForRole(repository.DataQueryParams{
 		Page:         page,
 		PageSize:     pageSize,
 		Search:       c.Query("search"),
@@ -34,7 +47,7 @@ func (ctl *DataController) List(c *gin.Context) {
 		UntaggedOnly: untagged,
 		DateFrom:     c.Query("date_from"),
 		DateTo:       c.Query("date_to"),
-	})
+	}, roleID, roleName)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
@@ -63,7 +76,8 @@ func (ctl *DataController) Detail(c *gin.Context) {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	dto, err := ctl.dataSvc.GetArticleDetail(uint(id))
+	roleID, roleName := currentRoleFromContext(c)
+	dto, err := ctl.dataSvc.GetArticleDetailForRole(uint(id), roleID, roleName)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
@@ -77,7 +91,8 @@ func (ctl *DataController) DeleteOne(c *gin.Context) {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	cnt, err := ctl.dataSvc.DeleteArticles([]uint{uint(id)})
+	roleID, roleName := currentRoleFromContext(c)
+	cnt, err := ctl.dataSvc.DeleteArticlesForRole([]uint{uint(id)}, roleID, roleName)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
@@ -93,7 +108,8 @@ func (ctl *DataController) DeleteBatch(c *gin.Context) {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	cnt, err := ctl.dataSvc.DeleteArticles(req.IDs)
+	roleID, roleName := currentRoleFromContext(c)
+	cnt, err := ctl.dataSvc.DeleteArticlesForRole(req.IDs, roleID, roleName)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return

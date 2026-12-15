@@ -492,7 +492,7 @@ func TestLLMClassifierAITitleSummaryAndConditionalTranslation(t *testing.T) {
 	defer srv.Close()
 
 	cls := NewLLMClassifier()
-	item := InputItem{Title: "Original Title", Content: "AI inference engine release notes"}
+	item := InputItem{Title: "本地推理引擎发布说明", Content: "研究人员发布新一代高效轻量级本地推理引擎更新"}
 
 	outOff, err := cls.ClassifyItemWithExtras(context.Background(), item, EngineOptions{
 		Provider:         "llm",
@@ -564,11 +564,56 @@ func TestSameLanguagePreservesFullTitleAndSummary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ClassifyItemWithExtras failed: %v", err)
 	}
-	if out.TranslatedTitle != out.AITitle {
-		t.Fatalf("expected same-language translated_title to match ai_title %q, got %q", out.AITitle, out.TranslatedTitle)
+	if out.SourceLanguage != "zh-CN" {
+		t.Fatalf("expected source_language zh-CN, got %q", out.SourceLanguage)
 	}
-	if out.TranslatedSummary != out.AISummary {
-		t.Fatalf("expected same-language translated_summary to preserve full ai_summary %q, got %q", out.AISummary, out.TranslatedSummary)
+	if out.TranslatedTitle != "" {
+		t.Fatalf("expected same-language translated_title to be omitted, got %q", out.TranslatedTitle)
+	}
+	if out.TranslatedSummary != "" {
+		t.Fatalf("expected same-language translated_summary to be omitted, got %q", out.TranslatedSummary)
+	}
+}
+
+func TestChineseArticleEnglishAIOutputAutoRepairsToChinese(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		// Simulate qwen3.5:4b writing ai_title/ai_summary in English while translated_* is in Chinese
+		resp := `{"source_lang":"en","ai_title":"Songsheng Blog Celebrates Fifth Anniversary","ai_summary":"The author reflects on five years of running the blog.","translated_title":"松声博客迎来五周年","translated_summary":"作者回顾个人博客运营五周年的历程与感悟。","groups":{"Topic":{"reason":"个人博客随笔","tags":[{"tag":"Tech","confidence":0.9}]}}}`
+		_ = json.NewEncoder(w).Encode(map[string]any{"message": map[string]string{"content": resp}})
+	}))
+	defer srv.Close()
+
+	cls := NewLLMClassifier()
+	out, err := cls.ClassifyItemWithExtras(context.Background(), InputItem{
+		Title:   "松声 | 廿六年·十二月中·初雪到",
+		Content: "logo和五年子夜松声已经五周年了，时间过得真快啊！说起来，一个个人站能够存活超过两年其实都已经很不容易。",
+	}, EngineOptions{
+		Provider:               "llm",
+		LLMProtocol:            "ollama",
+		LLMURL:                 srv.URL,
+		LLMModel:               "qwen3.5:4b",
+		Confidence:             60,
+		TranslateEnabled:       true,
+		TranslateTarget:        "zh_CN",
+		TranslateTitleMaxLen:   25,
+		TranslateSummaryMaxLen: 120,
+		Profile:                testClassificationProfile(),
+	})
+	if err != nil {
+		t.Fatalf("ClassifyItemWithExtras failed: %v", err)
+	}
+	if out.SourceLanguage != "zh-CN" {
+		t.Fatalf("expected source_language zh-CN from original text, got %q", out.SourceLanguage)
+	}
+	if out.AITitle != "松声博客迎来五周年" {
+		t.Fatalf("expected ai_title repaired to Chinese, got %q", out.AITitle)
+	}
+	if out.AISummary != "作者回顾个人博客运营五周年的历程与感悟。" {
+		t.Fatalf("expected ai_summary repaired to Chinese, got %q", out.AISummary)
+	}
+	if out.TranslatedTitle != "" || out.TranslatedSummary != "" {
+		t.Fatalf("expected same-language translated fields to be cleared, got title=%q summary=%q", out.TranslatedTitle, out.TranslatedSummary)
 	}
 }
 

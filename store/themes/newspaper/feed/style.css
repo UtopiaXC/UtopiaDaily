@@ -211,6 +211,32 @@ html, body {
   padding-left: 10px;
   border-left: 2px solid #cbd5e1;
 }
+.feed-ai-summary {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background-color: rgba(15, 23, 42, 0.03);
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid var(--accent, #0f172a);
+  font-size: 0.87rem;
+  color: #1e293b;
+}
+.feed-ai-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  margin-bottom: 5px;
+  border-radius: 4px;
+  background-color: var(--accent, #0f172a);
+  color: #ffffff;
+}
+.feed-ai-text {
+  margin: 0;
+  line-height: 1.55;
+}
 .feed-item-quote {
   margin: 10px 0;
   padding: 8px 12px;

@@ -282,7 +282,7 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 	}
 
 	var assignments []classification.TagAssignment
-	var aiTitle, aiSummary, transTitle, transSummary string
+	var aiTitle, aiSummary, sourceLang, transTitle, transSummary, transTarget string
 	var runModel string
 	var runErr error
 
@@ -291,13 +291,18 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 		runModel = opts.ModelName
 		assignments, runErr = s.onnxMgr.ClassifyItem(ctx, item, opts)
 	case "llm":
-		runModel = opts.LLMModel
-		clsOut, llmErr := s.llmCls.ClassifyItemWithExtras(ctx, item, opts)
+		clsOut, usedModel, usedTarget, llmErr := s.classifyWithLLMFallback(ctx, task.ModuleID, item, opts)
+		runModel = usedModel
+		if runModel == "" {
+			runModel = opts.LLMModel
+		}
 		assignments = clsOut.Tags
 		aiTitle = clsOut.AITitle
 		aiSummary = clsOut.AISummary
+		sourceLang = clsOut.SourceLanguage
 		transTitle = clsOut.TranslatedTitle
 		transSummary = clsOut.TranslatedSummary
+		transTarget = usedTarget
 		runErr = llmErr
 	default:
 		_ = s.clsRepo.SkipTask(task.ID, "unsupported provider: "+opts.Provider)
@@ -310,8 +315,11 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 		return true
 	}
 
-	if s.scraperRepo != nil && (aiTitle != "" || aiSummary != "" || transTitle != "" || transSummary != "") {
-		_ = s.scraperRepo.SaveAIEnrichment(task.ResultID, aiTitle, aiSummary, transTitle, transSummary, opts.TranslateTarget)
+	if s.scraperRepo != nil && (aiTitle != "" || aiSummary != "" || sourceLang != "" || transTitle != "" || transSummary != "") {
+		if transTarget == "" {
+			transTarget = opts.TranslateTarget
+		}
+		_ = s.scraperRepo.SaveAIEnrichment(task.ResultID, aiTitle, aiSummary, sourceLang, transTitle, transSummary, transTarget)
 	}
 
 	if len(assignments) == 0 {
@@ -933,6 +941,50 @@ func (s *ClassificationService) LoadDefaultProfileTemplate(id uint, locale strin
 	return updated, nil
 }
 
+// ApplyDefaultProfileForLocale populates the system default tag profile using the
+// template matching the specified locale code.
+func (s *ClassificationService) ApplyDefaultProfileForLocale(locale string) error {
+	defProf, err := s.clsRepo.GetDefaultProfile()
+	if err != nil || defProf == nil {
+		return err
+	}
+	tpl := classification.DefaultTemplate(locale)
+	groups := make([]repository.ProfileGroupInput, 0, len(tpl.Groups))
+	for _, g := range tpl.Groups {
+		tags := make([]repository.ProfileTagInput, 0, len(g.Tags))
+		for _, t := range g.Tags {
+			tags = append(tags, repository.ProfileTagInput{
+				Name:        t.Name,
+				Description: t.Description,
+				Priority:    t.Priority,
+				Keywords:    t.Keywords,
+			})
+		}
+		groups = append(groups, repository.ProfileGroupInput{
+			Name:          g.Name,
+			Description:   g.Description,
+			SelectionMode: g.SelectionMode,
+			MaxResults:    g.MaxResults,
+			Tags:          tags,
+		})
+	}
+	name := tpl.Name
+	if strings.TrimSpace(name) == "" {
+		name = defProf.Name
+	}
+	desc := tpl.Description
+	if strings.TrimSpace(desc) == "" {
+		desc = defProf.Description
+	}
+	_, err = s.clsRepo.UpdateProfile(defProf.ID, repository.ProfileSaveInput{
+		Name:        name,
+		Description: desc,
+		IsDefault:   true,
+		Groups:      groups,
+	})
+	return err
+}
+
 func (s *ClassificationService) GetModuleConfig(moduleID string) (*ModuleClassificationConfigView, error) {
 	if _, err := s.modRepo.GetByID(moduleID); err != nil {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
@@ -1099,4 +1151,260 @@ func (s *ClassificationService) ListAllTags() ([]model.Tag, error) {
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	return tags, nil
+}
+
+func (s *ClassificationService) isModuleLLMOverride(moduleID string) bool {
+	if strings.TrimSpace(moduleID) == "" {
+		return false
+	}
+	modCfg, err := s.clsRepo.GetModuleConfig(moduleID)
+	if err != nil || modCfg == nil || !modCfg.OverrideSystem {
+		return false
+	}
+	return strings.TrimSpace(modCfg.LLMModel) != "" || strings.TrimSpace(modCfg.LLMURL) != ""
+}
+
+func (s *ClassificationService) classifyWithLLMFallback(
+	ctx context.Context,
+	moduleID string,
+	item classification.InputItem,
+	baseOpts classification.EngineOptions,
+) (classification.ClassificationOutput, string, string, error) {
+	var candidates []model.LLMModelProfile
+	isModOverride := s.isModuleLLMOverride(moduleID)
+	if !isModOverride {
+		if list, err := s.clsRepo.ListEnabledLLMProfiles(); err == nil && len(list) > 0 {
+			candidates = list
+		}
+	}
+	if len(candidates) == 0 {
+		if isModOverride && strings.TrimSpace(baseOpts.LLMModel) != "" {
+			candidates = []model.LLMModelProfile{{
+				DisplayName:            baseOpts.LLMModel,
+				Protocol:               baseOpts.LLMProtocol,
+				BaseURL:                baseOpts.LLMURL,
+				APIKey:                 baseOpts.LLMAPIKey,
+				ModelName:              baseOpts.LLMModel,
+				Enabled:                true,
+				Confidence:             baseOpts.Confidence,
+				MaxInputChars:          baseOpts.MaxInputChars,
+				TruncateStrategy:       baseOpts.TruncateStrategy,
+				CustomPrompt:           baseOpts.LLMPrompt,
+				TranslateEnabled:       baseOpts.TranslateEnabled,
+				TranslateTarget:        baseOpts.TranslateTarget,
+				TranslateTitleMaxLen:   baseOpts.TranslateTitleMaxLen,
+				TranslateSummaryMaxLen: baseOpts.TranslateSummaryMaxLen,
+				TimeoutSeconds:         90,
+				MaxRetries:             1,
+			}}
+		} else {
+			return classification.ClassificationOutput{}, "", baseOpts.TranslateTarget, errors.New("no enabled LLM model profile configured")
+		}
+	}
+
+	var errs []string
+	var lastZeroTagOut *classification.ClassificationOutput
+	var lastZeroModel, lastZeroTarget string
+
+	for _, prof := range candidates {
+		runOpts := baseOpts
+		if p := strings.ToLower(strings.TrimSpace(prof.Protocol)); p != "" {
+			runOpts.LLMProtocol = p
+		}
+		runOpts.LLMURL = strings.TrimSpace(prof.BaseURL)
+		if runOpts.LLMURL == "" {
+			runOpts.LLMURL = classification.DefaultProtocolBaseURL(runOpts.LLMProtocol)
+		}
+		runOpts.LLMAPIKey = strings.TrimSpace(prof.APIKey)
+		runOpts.LLMModel = strings.TrimSpace(prof.ModelName)
+		if prof.Confidence > 0 {
+			runOpts.Confidence = prof.Confidence
+		}
+		if prof.MaxInputChars >= 0 {
+			runOpts.MaxInputChars = prof.MaxInputChars
+		}
+		if strings.TrimSpace(prof.TruncateStrategy) != "" {
+			runOpts.TruncateStrategy = classification.NormalizeTruncateStrategy(prof.TruncateStrategy)
+		}
+		runOpts.LLMPrompt = strings.TrimSpace(prof.CustomPrompt)
+		runOpts.TranslateEnabled = prof.TranslateEnabled
+		if strings.TrimSpace(prof.TranslateTarget) != "" {
+			runOpts.TranslateTarget = strings.TrimSpace(prof.TranslateTarget)
+		}
+		if prof.TranslateTitleMaxLen > 0 {
+			runOpts.TranslateTitleMaxLen = prof.TranslateTitleMaxLen
+		}
+		if prof.TranslateSummaryMaxLen > 0 {
+			runOpts.TranslateSummaryMaxLen = prof.TranslateSummaryMaxLen
+		}
+
+		retries := prof.MaxRetries
+		if retries < 0 {
+			retries = 0
+		}
+		if retries > 3 {
+			retries = 3
+		}
+		timeoutSec := prof.TimeoutSeconds
+		if timeoutSec <= 0 {
+			timeoutSec = 90
+		}
+
+		for attempt := 0; attempt <= retries; attempt++ {
+			if ctx.Err() != nil {
+				return classification.ClassificationOutput{}, runOpts.LLMModel, runOpts.TranslateTarget, ctx.Err()
+			}
+			attemptCtx, cancel := context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
+			out, err := s.llmCls.ClassifyItemWithExtras(attemptCtx, item, runOpts)
+			cancel()
+
+			if err == nil {
+				if len(out.Tags) > 0 {
+					return out, runOpts.LLMModel, runOpts.TranslateTarget, nil
+				}
+				copyOut := out
+				lastZeroTagOut = &copyOut
+				lastZeroModel = runOpts.LLMModel
+				lastZeroTarget = runOpts.TranslateTarget
+				errs = append(errs, fmt.Sprintf("%s: no tags assigned", runOpts.LLMModel))
+				break
+			}
+			errs = append(errs, fmt.Sprintf("%s#%d: %v", runOpts.LLMModel, attempt+1, err))
+			if attempt < retries {
+				select {
+				case <-ctx.Done():
+					return classification.ClassificationOutput{}, runOpts.LLMModel, runOpts.TranslateTarget, ctx.Err()
+				case <-time.After(800 * time.Millisecond):
+				}
+			}
+		}
+	}
+
+	if lastZeroTagOut != nil {
+		return *lastZeroTagOut, lastZeroModel, lastZeroTarget, nil
+	}
+	return classification.ClassificationOutput{}, candidates[0].ModelName, candidates[0].TranslateTarget, errors.New(strings.Join(errs, " | "))
+}
+
+func maskLLMProfileSecret(p model.LLMModelProfile) model.LLMModelProfile {
+	if strings.TrimSpace(p.APIKey) != "" {
+		p.APIKey = "********"
+	}
+	return p
+}
+
+func (s *ClassificationService) ListLLMProfiles() ([]model.LLMModelProfile, error) {
+	list, err := s.clsRepo.ListLLMProfiles()
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		list[i] = maskLLMProfileSecret(list[i])
+	}
+	return list, nil
+}
+
+func (s *ClassificationService) CreateLLMProfile(in model.LLMModelProfile) (*model.LLMModelProfile, error) {
+	p := normalizeLLMProfileInput(in)
+	if p.ModelName == "" {
+		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
+	}
+	if p.DisplayName == "" {
+		p.DisplayName = p.ModelName
+	}
+	if err := s.clsRepo.CreateLLMProfile(&p); err != nil {
+		return nil, err
+	}
+	masked := maskLLMProfileSecret(p)
+	return &masked, nil
+}
+
+func (s *ClassificationService) UpdateLLMProfile(id uint, in model.LLMModelProfile) (*model.LLMModelProfile, error) {
+	existing, err := s.clsRepo.GetLLMProfile(id)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
+	}
+	p := normalizeLLMProfileInput(in)
+	if strings.TrimSpace(in.APIKey) == "********" {
+		p.APIKey = existing.APIKey
+	}
+	if p.ModelName == "" {
+		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
+	}
+	if p.DisplayName == "" {
+		p.DisplayName = p.ModelName
+	}
+	p.ID = existing.ID
+	if p.Priority <= 0 {
+		p.Priority = existing.Priority
+	}
+	if err := s.clsRepo.UpdateLLMProfile(&p); err != nil {
+		return nil, err
+	}
+	updated, err := s.clsRepo.GetLLMProfile(id)
+	if err != nil {
+		return nil, err
+	}
+	masked := maskLLMProfileSecret(*updated)
+	return &masked, nil
+}
+
+func (s *ClassificationService) DeleteLLMProfile(id uint) error {
+	return s.clsRepo.DeleteLLMProfile(id)
+}
+
+func (s *ClassificationService) ReorderLLMProfiles(ids []uint) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return s.clsRepo.ReorderLLMProfiles(ids)
+}
+
+func (s *ClassificationService) ProbeLLMEndpoint(ctx context.Context, protocol, baseURL, apiKey string) ([]classification.LLMModelCandidate, error) {
+	return s.llmCls.ProbeLLMEndpoint(ctx, protocol, baseURL, apiKey)
+}
+
+func normalizeLLMProfileInput(in model.LLMModelProfile) model.LLMModelProfile {
+	p := in
+	p.DisplayName = strings.TrimSpace(p.DisplayName)
+	p.Protocol = strings.ToLower(strings.TrimSpace(p.Protocol))
+	switch p.Protocol {
+	case "ollama", "openai", "gemini", "claude":
+	default:
+		p.Protocol = "ollama"
+	}
+	p.BaseURL = strings.TrimRight(strings.TrimSpace(p.BaseURL), "/")
+	if p.BaseURL == "" {
+		p.BaseURL = classification.DefaultProtocolBaseURL(p.Protocol)
+	}
+	p.APIKey = strings.TrimSpace(p.APIKey)
+	p.ModelName = strings.TrimSpace(p.ModelName)
+	if p.Confidence <= 0 || p.Confidence > 100 {
+		p.Confidence = 60
+	}
+	if p.MaxInputChars < 0 {
+		p.MaxInputChars = classification.DefaultMaxInputChars
+	}
+	p.TruncateStrategy = classification.NormalizeTruncateStrategy(p.TruncateStrategy)
+	p.CustomPrompt = strings.TrimSpace(p.CustomPrompt)
+	p.TranslateTarget = strings.TrimSpace(p.TranslateTarget)
+	if p.TranslateTarget == "" {
+		p.TranslateTarget = "zh_CN"
+	}
+	if p.TranslateTitleMaxLen <= 0 {
+		p.TranslateTitleMaxLen = 25
+	}
+	if p.TranslateSummaryMaxLen <= 0 {
+		p.TranslateSummaryMaxLen = 120
+	}
+	if p.TimeoutSeconds <= 0 {
+		p.TimeoutSeconds = 90
+	}
+	if p.MaxRetries < 0 {
+		p.MaxRetries = 0
+	}
+	if p.MaxRetries > 3 {
+		p.MaxRetries = 3
+	}
+	return p
 }

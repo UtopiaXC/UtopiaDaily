@@ -188,6 +188,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			{
 				scraperView.GET("/modules", deps.Scraper.List)
 				scraperView.GET("/modules/:id", deps.Scraper.Detail)
+				scraperView.GET("/modules/:id/access", deps.Scraper.GetModuleAccess)
 			}
 
 			scraperEdit := dash.Group("/scraper")
@@ -198,6 +199,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				scraperEdit.POST("/modules/:id/disable", deps.Scraper.Disable)
 				scraperEdit.POST("/modules/:id/prepare-env", deps.Scraper.PrepareEnv)
 				scraperEdit.POST("/modules/:id/config", deps.Scraper.SaveConfig)
+				scraperEdit.PUT("/modules/:id/access", deps.Scraper.SaveModuleAccess)
 				scraperEdit.POST("/modules/:id/test", deps.Scraper.TestConfig)
 				scraperEdit.POST("/modules/:id/tasks/:task/run", deps.Scraper.RunTask)
 				scraperEdit.POST("/bilibili/qrcode/generate", deps.Scraper.GenerateBilibiliQR)
@@ -259,6 +261,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				clsView.GET("/queue/tasks", deps.Classification.ListQueueTasks)
 				clsView.GET("/queue/tasks/:id", deps.Classification.GetQueueTaskDetail)
 				clsView.GET("/llm/ollama/models", deps.Classification.ListOllamaModels)
+				clsView.GET("/llm/profiles", deps.Classification.ListLLMProfiles)
 				clsView.GET("/jobs", deps.Classification.ListJobs)
 				clsView.GET("/jobs/:id", deps.Classification.GetJob)
 			}
@@ -270,6 +273,11 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				clsEdit.POST("/onnx/models/download", deps.Classification.DownloadONNXModel)
 				clsEdit.DELETE("/onnx/models/:name", deps.Classification.DeleteONNXModel)
 				clsEdit.POST("/llm/ollama/pull", deps.Classification.PullOllamaModel)
+				clsEdit.POST("/llm/probe", deps.Classification.ProbeLLMEndpoint)
+				clsEdit.POST("/llm/profiles", deps.Classification.CreateLLMProfile)
+				clsEdit.PUT("/llm/profiles/:id", deps.Classification.UpdateLLMProfile)
+				clsEdit.DELETE("/llm/profiles/:id", deps.Classification.DeleteLLMProfile)
+				clsEdit.POST("/llm/profiles/reorder", deps.Classification.ReorderLLMProfiles)
 				clsEdit.POST("/jobs/:id/cancel", deps.Classification.CancelJob)
 				clsEdit.DELETE("/jobs/:id", deps.Classification.DismissJob)
 				clsEdit.POST("/profiles", deps.Classification.CreateProfile)

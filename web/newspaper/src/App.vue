@@ -305,7 +305,8 @@ export default {
     postToThemeFrame(type) {
       const frame = this.$refs.themeFrame
       if (!frame || !frame.contentWindow) return
-      frame.contentWindow.postMessage({ type, payload: this.buildBridgePayload() }, '*')
+      const safePayload = JSON.parse(JSON.stringify(this.buildBridgePayload()))
+      frame.contentWindow.postMessage({ type, payload: safePayload }, '*')
     },
     onExternalFrameLoad() {
       this.postToThemeFrame('utopia:init')

@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
+	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"github.com/UtopiaXC/UtopiaDaily/internal/service"
 	"github.com/gin-gonic/gin"
@@ -330,4 +331,92 @@ func (ctl *ClassificationController) RetryTask(c *gin.Context) {
 		return
 	}
 	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *ClassificationController) ListLLMProfiles(c *gin.Context) {
+	list, err := ctl.clsSvc.ListLLMProfiles()
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, list)
+}
+
+func (ctl *ClassificationController) CreateLLMProfile(c *gin.Context) {
+	var req model.LLMModelProfile
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	created, err := ctl.clsSvc.CreateLLMProfile(req)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, created)
+}
+
+func (ctl *ClassificationController) UpdateLLMProfile(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	var req model.LLMModelProfile
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	updated, err := ctl.clsSvc.UpdateLLMProfile(uint(id), req)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, updated)
+}
+
+func (ctl *ClassificationController) DeleteLLMProfile(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.clsSvc.DeleteLLMProfile(uint(id)); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *ClassificationController) ReorderLLMProfiles(c *gin.Context) {
+	var req struct {
+		IDs []uint `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.clsSvc.ReorderLLMProfiles(req.IDs); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *ClassificationController) ProbeLLMEndpoint(c *gin.Context) {
+	var req struct {
+		Protocol string `json:"protocol"`
+		BaseURL  string `json:"base_url"`
+		APIKey   string `json:"api_key"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	models, err := ctl.clsSvc.ProbeLLMEndpoint(c.Request.Context(), req.Protocol, req.BaseURL, req.APIKey)
+	if err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed, map[string]any{"detail": err.Error()})
+		return
+	}
+	common.RespondSuccess(c, gin.H{"ok": true, "models": models})
 }

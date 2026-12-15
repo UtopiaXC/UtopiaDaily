@@ -124,23 +124,32 @@ func main() {
 
 	authSvc := service.NewAuthService(userRepo, roleRepo, cfgRepo, jwtMgr, captchaProvider, attemptsTracker, bus, cfg)
 	authSvc.AttachPasskeyRepository(passkeyRepo)
+	if setupTok := authSvc.EnsureSetupToken(*configPath); setupTok != "" {
+		fmt.Printf("\n========================================\nSYSTEM ACTIVATION REQUIRED\nSetup Token: %s\nConfig File: %s\n========================================\n\n", setupTok, *configPath)
+		slog.Info("System setup activation token ready", "setup_token", setupTok, "config", *configPath)
+	}
 	cfgSvc := service.NewConfigService(cfgRepo, userRepo, scraperRepo, i18nAssembler, classifier, bus, cfg)
 	themeSvc := service.NewThemeService(themeRegistry, themeRepo, cfgRepo, bus)
 	cfgSvc.AttachThemeService(themeSvc)
 	userSvc := service.NewUserService(userRepo, roleRepo, bus)
 	clsSvc := service.NewClassificationService(clsRepo, cfgRepo, modRepo, bus, cfg)
 	clsSvc.AttachScraperRepository(scraperRepo)
+	authSvc.AttachClassificationService(clsSvc)
 	cfgSvc.AttachClassificationService(clsSvc)
 	scraperSvc := service.NewScraperService(modRegistry, modRepo, scraperRepo, cfgRepo, classifier, bus)
 	scraperSvc.AttachClassificationService(clsSvc)
+	scraperSvc.AttachRoleRepository(roleRepo)
 	pushSvc := service.NewPushService(modRegistry, modRepo, pushRepo, scraperRepo, cfgRepo, userRepo, bus)
 	pushSvc.AttachThemeService(themeSvc)
 	pushSvc.AttachClassificationRepository(clsRepo)
+	pushSvc.AttachRoleRepository(roleRepo)
 	dispatcher := service.NewTaskDispatcher(scraperSvc, pushSvc)
 	schedSvc := service.NewScheduleService(modRepo, dispatcher)
 	newsSvc := service.NewNewspaperService(scraperRepo, newsRepo, modRepo, cfgSvc)
 	newsSvc.AttachClassificationRepository(clsRepo)
+	newsSvc.AttachRoleRepository(roleRepo)
 	dataSvc := service.NewDataService(scraperRepo, clsRepo, clsSvc)
+	dataSvc.AttachRoleRepository(roleRepo)
 	storeSvc := service.NewStoreService(storeRepo, modRepo, themeRepo, scraperSvc, themeSvc, cfg, bus)
 	storeSvc.AttachPushService(pushSvc)
 	mcpServer := mcp.NewServer(scraperRepo, clsRepo, modRepo, cfgRepo)
@@ -185,6 +194,11 @@ func main() {
 		os.Exit(1)
 	}
 
+	newsCtl := transport.NewNewspaperController(newsSvc, cfgSvc)
+	newsCtl.AttachRoleRepository(roleRepo)
+	mcpCtl := transport.NewMCPController(mcpSvc)
+	mcpCtl.AttachAccessRepos(userRepo, roleRepo)
+
 	engine := transport.NewRouter(transport.RouterDependencies{
 		Mode:           cfg.Server.Mode,
 		JWTManager:     jwtMgr,
@@ -196,12 +210,12 @@ func main() {
 		Scraper:        transport.NewScraperController(scraperSvc),
 		Push:           transport.NewPushController(pushSvc, scraperSvc, themeSvc),
 		Schedule:       transport.NewScheduleController(schedSvc),
-		Newspaper:      transport.NewNewspaperController(newsSvc, cfgSvc),
+		Newspaper:      newsCtl,
 		Theme:          transport.NewThemeController(themeSvc, cfgSvc),
 		Store:          transport.NewStoreController(storeSvc),
 		Classification: transport.NewClassificationController(clsSvc),
 		Data:           transport.NewDataController(dataSvc, clsSvc),
-		MCP:            transport.NewMCPController(mcpSvc),
+		MCP:            mcpCtl,
 		DashboardFS:    dashFS,
 		NewspaperFS:    newsFS,
 	})

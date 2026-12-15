@@ -69,8 +69,8 @@ jobs:
           echo "has_tag=${HAS_TAG}" >> "$GITHUB_OUTPUT"
           echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
 
-          NOTE_WITH_V="docs/release_notes/${TAG}.md"
-          NOTE_WITHOUT_V="docs/release_notes/${CLEAN_VERSION}.md"
+          NOTE_WITH_V="assets/docs/release_notes/${TAG}.md"
+          NOTE_WITHOUT_V="assets/docs/release_notes/${CLEAN_VERSION}.md"
           if [ -f "$NOTE_WITH_V" ]; then
             echo "note_file=${NOTE_WITH_V}" >> "$GITHUB_OUTPUT"
           elif [ -f "$NOTE_WITHOUT_V" ]; then
@@ -141,24 +141,17 @@ jobs:
             fi
 
             TARGET_DIR="utopia_daily_${TAG}_${GOOS}_${GOARCH}"
-            mkdir -p "${TARGET_DIR}/data/config" "${TARGET_DIR}/plugins/scrapers" "${TARGET_DIR}/plugins/push"
+            mkdir -p "${TARGET_DIR}/data/config" "${TARGET_DIR}/data/db" "${TARGET_DIR}/data/logs" "${TARGET_DIR}/data/models/onnx" "${TARGET_DIR}/data/plugins/scrapers" "${TARGET_DIR}/data/plugins/push" "${TARGET_DIR}/data/themes/newspaper" "${TARGET_DIR}/data/themes/push"
             cp data/config/config.example.yaml "${TARGET_DIR}/data/config/config.yaml"
             cp README.md LICENSE "${TARGET_DIR}/"
-
-            if [ -d plugins ]; then
-              cp -R plugins/. "${TARGET_DIR}/plugins/"
-              find "${TARGET_DIR}/plugins" -type d \( -name ".venv" -o -name "__pycache__" \) -prune -exec rm -rf {} +
-              if [ -f "${TARGET_DIR}/plugins/scrapers/example_hn_rss/manifest.json" ]; then
-                python3 -c "import json; p='${TARGET_DIR}/plugins/scrapers/example_hn_rss/manifest.json'; d=json.load(open(p)); d['version']='${VERSION}'; json.dump(d,open(p,'w'),indent=2)"
-              fi
-              if [ -f "${TARGET_DIR}/plugins/scrapers/example_hn_rss/main.py" ]; then
-                sed -i "s|UtopiaDaily/[0-9A-Za-z._-]*|UtopiaDaily/${VERSION}|g" "${TARGET_DIR}/plugins/scrapers/example_hn_rss/main.py"
-              fi
+            if [ -d assets/docs ]; then
+              mkdir -p "${TARGET_DIR}/assets/docs"
+              cp -R assets/docs/. "${TARGET_DIR}/assets/docs/"
             fi
 
             CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" go build \
               -trimpath \
-              -ldflags="-s -w -X github.com/UtopiaXC/UtopiaDaily/internal/config.Version=${VERSION} -X github.com/UtopiaXC/UtopiaDaily/internal/module.DefaultVersion=${VERSION}" \
+              -ldflags="-s -w -X github.com/UtopiaXC/UtopiaDaily/internal/config.Version=${VERSION}" \
               -o "${TARGET_DIR}/${BIN_NAME}" ./cmd/utopia_daily
 
             if [ "$GOOS" = "windows" ]; then

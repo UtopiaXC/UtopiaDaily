@@ -35,6 +35,7 @@
                 :engine-configs="engineConfigs"
                 :engine-form="engineForm"
                 :saving-engine="savingEngine"
+                :engine-save-status="engineSaveStatus"
                 :starting-onnx-env="startingONNXEnv"
                 :can-edit="canEdit"
                 :can-edit-system="canEditSystem"
@@ -42,6 +43,7 @@
                 :onnx-download-jobs="onnxDownloadJobs"
                 :ollama-pull-jobs="ollamaPullJobs"
                 :ollama-models="ollamaModels"
+                :llm-profiles="llmProfiles"
                 :detecting-ollama="detectingOllama"
                 :t="t"
                 @save-settings="saveEngineSettings"
@@ -53,6 +55,11 @@
                 @open-ollama-pull="openOllamaPullWithPreset"
                 @cancel-job="cancelModelJob"
                 @dismiss-job="dismissModelJob"
+                @add-llm-profile="openAddLLMProfile"
+                @edit-llm-profile="openEditLLMProfile"
+                @delete-llm-profile="requestDeleteLLMProfile"
+                @toggle-llm-profile="toggleLLMProfile"
+                @move-llm-profile="moveLLMProfile"
             />
 
             <ClassificationProfilesPanel
@@ -182,6 +189,22 @@
             @close="closeTaskDetail"
             @retry="retryFromDetailModal"
         />
+
+        <LLMModelWizardModal
+            v-model:show="llmWizard.show"
+            :profile="llmWizard.profile"
+            :t="t"
+            @saved="fetchLLMProfiles"
+        />
+
+        <ConfirmModal
+            :show="deleteLLMConfirm.show"
+            :title="t('common.delete')"
+            :message="deleteLLMConfirm.name"
+            :t="t"
+            @confirm="performDeleteLLMProfile"
+            @cancel="deleteLLMConfirm.show = false"
+        />
     </div>
 </template>
 
@@ -194,6 +217,7 @@ import ClassificationQueuePanel from './classification/ClassificationQueuePanel.
 import OnnxModelModal from './classification/OnnxModelModal.vue';
 import OllamaPullModal from './classification/OllamaPullModal.vue';
 import TaskDetailModal from './classification/TaskDetailModal.vue';
+import LLMModelWizardModal from './classification/LLMModelWizardModal.vue';
 
 function cloneProfileForDraft(profile) {
     if (!profile) return null;
@@ -259,7 +283,8 @@ export default {
         ClassificationQueuePanel,
         OnnxModelModal,
         OllamaPullModal,
-        TaskDetailModal
+        TaskDetailModal,
+        LLMModelWizardModal
     },
     props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
@@ -275,6 +300,9 @@ export default {
             engineConfigs: [],
             engineForm: {},
             savingEngine: false,
+            engineSaveStatus: 'idle',
+            hydratingEngine: false,
+            engineSaveTimer: null,
             startingONNXEnv: false,
 
             modelJobs: [],
@@ -294,6 +322,16 @@ export default {
 
             ollamaModels: [],
             detectingOllama: false,
+            llmProfiles: [],
+            llmWizard: {
+                show: false,
+                profile: null
+            },
+            deleteLLMConfirm: {
+                show: false,
+                id: null,
+                name: ''
+            },
             ollamaPullModal: {
                 show: false,
                 url: 'http://127.0.0.1:11434',
@@ -394,6 +432,15 @@ export default {
                 this.applySubtab(target);
             }
         },
+        'engineForm': {
+            deep: true,
+            handler() {
+                if (!this.initialized || this.hydratingEngine || !this.canEditSystem) return;
+                clearTimeout(this.engineSaveTimer);
+                this.engineSaveStatus = 'saving';
+                this.engineSaveTimer = setTimeout(() => this.saveEngineSettings(), 400);
+            }
+        },
         'engineForm.classification_provider'(next) {
             if (this.initialized && next === 'llm' && String(this.engineForm.classification_llm_protocol || 'ollama') !== 'openai') {
                 this.detectOllamaModels(true);
@@ -411,6 +458,7 @@ export default {
     unmounted() {
         this.stopQueuePolling();
         this.stopJobPolling();
+        clearTimeout(this.engineSaveTimer);
     },
     methods: {
         syncJobs(nextJobs, detectTransitions = true) {
@@ -556,15 +604,20 @@ export default {
         },
         async fetchEngineData(withSpinner = true, preserveForm = false) {
             if (withSpinner) this.loading = true;
+            if (!preserveForm) this.hydratingEngine = true;
             try {
-                const reqs = [http.get('/api/dashboard/classification/overview')];
+                const reqs = [
+                    http.get('/api/dashboard/classification/overview'),
+                    http.get('/api/dashboard/classification/llm/profiles').catch(() => ({ data: [] }))
+                ];
                 if (!preserveForm && this.canViewSystem) {
                     reqs.push(http.get('/api/dashboard/system-config').catch(() => ({ data: [] })));
                 } else {
                     reqs.push(Promise.resolve({ data: null }));
                 }
-                const [ovRes, sysRes] = await Promise.all(reqs);
+                const [ovRes, llmRes, sysRes] = await Promise.all(reqs);
                 this.overview = ovRes.data || {};
+                this.llmProfiles = Array.isArray(llmRes.data) ? llmRes.data : [];
                 if (this.overview.queue) this.queueStatus = this.overview.queue;
                 if (Array.isArray(this.overview.jobs)) {
                     this.syncJobs(this.overview.jobs, this.initialized);
@@ -585,6 +638,69 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 if (withSpinner) this.loading = false;
+                if (!preserveForm) {
+                    this.$nextTick(() => { this.hydratingEngine = false; });
+                }
+            }
+        },
+        async fetchLLMProfiles() {
+            try {
+                const res = await http.get('/api/dashboard/classification/llm/profiles');
+                this.llmProfiles = Array.isArray(res.data) ? res.data : [];
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        openAddLLMProfile() {
+            this.llmWizard = { show: true, profile: null };
+        },
+        openEditLLMProfile(profile) {
+            this.llmWizard = { show: true, profile: { ...profile } };
+        },
+        requestDeleteLLMProfile(profile) {
+            this.deleteLLMConfirm = {
+                show: true,
+                id: profile.id,
+                name: profile.display_name || profile.model_name
+            };
+        },
+        async performDeleteLLMProfile() {
+            const id = this.deleteLLMConfirm.id;
+            this.deleteLLMConfirm.show = false;
+            if (!id) return;
+            try {
+                await http.delete(`/api/dashboard/classification/llm/profiles/${id}`);
+                this.showToast(this.t('common.deleted_success'), 'success');
+                await this.fetchLLMProfiles();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async toggleLLMProfile({ profile, enabled }) {
+            try {
+                await http.put(`/api/dashboard/classification/llm/profiles/${profile.id}`, {
+                    ...profile,
+                    enabled
+                });
+                await this.fetchLLMProfiles();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        async moveLLMProfile({ index, delta }) {
+            const nextIdx = index + delta;
+            if (nextIdx < 0 || nextIdx >= this.llmProfiles.length) return;
+            const arr = [...this.llmProfiles];
+            const [item] = arr.splice(index, 1);
+            arr.splice(nextIdx, 0, item);
+            this.llmProfiles = arr;
+            try {
+                await http.post('/api/dashboard/classification/llm/profiles/reorder', {
+                    ids: arr.map(p => p.id)
+                });
+                await this.fetchLLMProfiles();
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
             }
         },
         async saveEngineSettings() {
@@ -596,11 +712,14 @@ export default {
                 configs[conf.key] = val;
             });
             this.savingEngine = true;
+            this.engineSaveStatus = 'saving';
             try {
                 await http.put('/api/dashboard/system-config', { configs });
+                this.engineSaveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');
-                await this.fetchEngineData(false);
+                await this.fetchEngineData(false, true);
             } catch (err) {
+                this.engineSaveStatus = 'error';
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.savingEngine = false;

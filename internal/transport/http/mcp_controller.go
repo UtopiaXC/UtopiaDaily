@@ -10,17 +10,25 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
 	"github.com/UtopiaXC/UtopiaDaily/internal/mcp"
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
+	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"github.com/UtopiaXC/UtopiaDaily/internal/security"
 	"github.com/UtopiaXC/UtopiaDaily/internal/service"
 	"github.com/gin-gonic/gin"
 )
 
 type MCPController struct {
-	svc *service.MCPService
+	svc      *service.MCPService
+	userRepo *repository.UserRepository
+	roleRepo *repository.RoleRepository
 }
 
 func NewMCPController(svc *service.MCPService) *MCPController {
 	return &MCPController{svc: svc}
+}
+
+func (ctl *MCPController) AttachAccessRepos(userRepo *repository.UserRepository, roleRepo *repository.RoleRepository) {
+	ctl.userRepo = userRepo
+	ctl.roleRepo = roleRepo
 }
 
 func extractMCPBearerToken(c *gin.Context) string {
@@ -90,7 +98,25 @@ func (ctl *MCPController) HandleProtocolPost(c *gin.Context) {
 		return
 	}
 
-	resp, isNotif := ctl.svc.HandleRequest(c.Request.Context(), body)
+	reqCtx := c.Request.Context()
+	if ctl.roleRepo != nil {
+		var isAdmin bool
+		var allowedIDs []string
+		if tokRec != nil && tokRec.UserID > 0 && ctl.userRepo != nil {
+			if user, uErr := ctl.userRepo.FindByID(tokRec.UserID); uErr == nil && user != nil {
+				roleName := ""
+				if user.Role != nil {
+					roleName = user.Role.Name
+				}
+				isAdmin, allowedIDs, _ = service.ResolveAllowedModuleSet(ctl.roleRepo, user.RoleID, roleName)
+			}
+		} else if guestRole, gErr := ctl.roleRepo.FindByName("guest"); gErr == nil && guestRole != nil {
+			isAdmin, allowedIDs, _ = service.ResolveAllowedModuleSet(ctl.roleRepo, guestRole.ID, "guest")
+		}
+		reqCtx = mcp.WithModuleWhitelist(reqCtx, isAdmin, allowedIDs)
+	}
+
+	resp, isNotif := ctl.svc.HandleRequest(reqCtx, body)
 	if isNotif {
 		c.Status(http.StatusAccepted)
 		return

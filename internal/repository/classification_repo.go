@@ -886,3 +886,75 @@ func (r *ClassificationRepository) ListUntaggedResults(limit int) ([]struct {
 	}
 	return out, nil
 }
+
+func (r *ClassificationRepository) CountLLMProfiles() (int64, error) {
+	var cnt int64
+	err := r.db.Model(&model.LLMModelProfile{}).Count(&cnt).Error
+	return cnt, err
+}
+
+func (r *ClassificationRepository) ListLLMProfiles() ([]model.LLMModelProfile, error) {
+	var list []model.LLMModelProfile
+	err := r.db.Order("priority ASC, id ASC").Find(&list).Error
+	return list, err
+}
+
+func (r *ClassificationRepository) ListEnabledLLMProfiles() ([]model.LLMModelProfile, error) {
+	var list []model.LLMModelProfile
+	err := r.db.Where("enabled = ?", true).Order("priority ASC, id ASC").Find(&list).Error
+	return list, err
+}
+
+func (r *ClassificationRepository) GetLLMProfile(id uint) (*model.LLMModelProfile, error) {
+	var p model.LLMModelProfile
+	if err := r.db.First(&p, id).Error; err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+func (r *ClassificationRepository) CreateLLMProfile(p *model.LLMModelProfile) error {
+	var maxPrio int
+	_ = r.db.Model(&model.LLMModelProfile{}).Select("COALESCE(MAX(priority), -1)").Scan(&maxPrio).Error
+	if p.Priority <= 0 {
+		p.Priority = maxPrio + 1
+	}
+	return r.db.Create(p).Error
+}
+
+func (r *ClassificationRepository) UpdateLLMProfile(p *model.LLMModelProfile) error {
+	return r.db.Model(&model.LLMModelProfile{}).Where("id = ?", p.ID).Updates(map[string]any{
+		"display_name":              p.DisplayName,
+		"protocol":                  p.Protocol,
+		"base_url":                  p.BaseURL,
+		"api_key":                   p.APIKey,
+		"model_name":                p.ModelName,
+		"enabled":                   p.Enabled,
+		"priority":                  p.Priority,
+		"confidence":                p.Confidence,
+		"max_input_chars":           p.MaxInputChars,
+		"truncate_strategy":         p.TruncateStrategy,
+		"custom_prompt":             p.CustomPrompt,
+		"translate_enabled":         p.TranslateEnabled,
+		"translate_target":          p.TranslateTarget,
+		"translate_title_max_len":   p.TranslateTitleMaxLen,
+		"translate_summary_max_len": p.TranslateSummaryMaxLen,
+		"timeout_seconds":           p.TimeoutSeconds,
+		"max_retries":               p.MaxRetries,
+	}).Error
+}
+
+func (r *ClassificationRepository) DeleteLLMProfile(id uint) error {
+	return r.db.Delete(&model.LLMModelProfile{}, id).Error
+}
+
+func (r *ClassificationRepository) ReorderLLMProfiles(ids []uint) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		for idx, id := range ids {
+			if err := tx.Model(&model.LLMModelProfile{}).Where("id = ?", id).Update("priority", idx+1).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

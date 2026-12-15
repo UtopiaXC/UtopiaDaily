@@ -123,6 +123,7 @@ func (ctl *PushController) ListUserSubscriptions(c *gin.Context) {
 	}
 	pushMods, _ := ctl.pushSvc.ListModules()
 	scraperMods, _ := ctl.scraperSvc.ListModules()
+	scraperMods = ctl.pushSvc.FilterAllowedScraperModules(user.ID, scraperMods)
 	recentLogs, _ := ctl.pushSvc.ListUserDeliveryLogs(user.ID, 20)
 	var pushThemes []service.ThemeSummaryView
 	if ctl.themeSvc != nil {
@@ -133,7 +134,7 @@ func (ctl *PushController) ListUserSubscriptions(c *gin.Context) {
 		"push_modules":          pushMods,
 		"scraper_modules":       scraperMods,
 		"push_themes":           pushThemes,
-		"source_classification": ctl.pushSvc.ListUserSourceClassificationMeta(),
+		"source_classification": ctl.pushSvc.ListUserSourceClassificationMetaForUser(user.ID),
 		"quotas":                ctl.pushSvc.GetUserPushQuotas(),
 		"recent_logs":           recentLogs,
 	})

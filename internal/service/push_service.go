@@ -90,6 +90,7 @@ type PushService struct {
 	cfgRepo     *repository.ConfigRepository
 	userRepo    *repository.UserRepository
 	clsRepo     *repository.ClassificationRepository
+	roleRepo    *repository.RoleRepository
 	themeSvc    *ThemeService
 	bus         *event.Bus
 	onReload    func()
@@ -125,6 +126,55 @@ func (s *PushService) AttachThemeService(ts *ThemeService) {
 
 func (s *PushService) AttachClassificationRepository(clsRepo *repository.ClassificationRepository) {
 	s.clsRepo = clsRepo
+}
+
+func (s *PushService) AttachRoleRepository(roleRepo *repository.RoleRepository) {
+	s.roleRepo = roleRepo
+}
+
+func (s *PushService) resolveUserAllowedModules(userID uint) (bool, map[string]bool) {
+	if s.roleRepo == nil || s.userRepo == nil || userID == 0 {
+		return true, nil
+	}
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil || user == nil {
+		return false, map[string]bool{}
+	}
+	roleName := ""
+	if user.Role != nil {
+		roleName = user.Role.Name
+	}
+	isAdmin, _, allowedSet := ResolveAllowedModuleSet(s.roleRepo, user.RoleID, roleName)
+	return isAdmin, allowedSet
+}
+
+func (s *PushService) FilterAllowedScraperModules(userID uint, mods []ModuleSummaryView) []ModuleSummaryView {
+	isAdmin, allowedSet := s.resolveUserAllowedModules(userID)
+	if isAdmin {
+		return mods
+	}
+	out := make([]ModuleSummaryView, 0, len(mods))
+	for _, m := range mods {
+		if allowedSet[m.ID] {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func (s *PushService) ListUserSourceClassificationMetaForUser(userID uint) []SourceClassificationMetaDTO {
+	all := ResolveSourceClassificationMeta(s.modRepo, s.clsRepo, s.cfgRepo)
+	isAdmin, allowedSet := s.resolveUserAllowedModules(userID)
+	if isAdmin {
+		return all
+	}
+	out := make([]SourceClassificationMetaDTO, 0, len(all))
+	for _, item := range all {
+		if allowedSet[item.ModuleID] {
+			out = append(out, item)
+		}
+	}
+	return out
 }
 
 func (s *PushService) ListModules() ([]ModuleSummaryView, error) {
@@ -440,6 +490,22 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 		return nil, nil, nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
 
+	isAdmin, allowedSet := s.resolveUserAllowedModules(userID)
+	if !isAdmin {
+		for _, id := range dto.SourceIDs {
+			modID := strings.TrimSpace(id)
+			if modID != "" && !allowedSet[modID] {
+				return nil, nil, nil, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+			}
+		}
+		for _, src := range dto.SourceRules {
+			modID := strings.TrimSpace(src.ScraperModuleID)
+			if modID != "" && !allowedSet[modID] {
+				return nil, nil, nil, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+			}
+		}
+	}
+
 	quotas := s.GetUserPushQuotas()
 	schedules, err := s.validateAndBuildSchedules(dto.Schedules, quotas)
 	if err != nil {
@@ -620,6 +686,21 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 	sub.UseAISummary = req.UseAISummary
 	sub.UseTranslatedSummary = req.UseTranslatedSummary
 	rules := normalizeSourceRules(req)
+	isAdmin, allowedSet := s.resolveUserAllowedModules(user.ID)
+	if !isAdmin {
+		for _, id := range req.SourceIDs {
+			modID := strings.TrimSpace(id)
+			if modID != "" && !allowedSet[modID] {
+				return 0, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+			}
+		}
+		for _, r := range rules {
+			modID := strings.TrimSpace(r.ScraperModuleID)
+			if modID != "" && !allowedSet[modID] {
+				return 0, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+			}
+		}
+	}
 	if len(rules) > 0 || req.SourceRules != nil || req.SourceIDs != nil {
 		sub.Sources = make([]model.UserPushSource, 0, len(rules))
 		for _, r := range rules {
@@ -687,6 +768,7 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 	var merged []articleEntry
 	seenID := make(map[uint]bool)
 
+	isAdmin, allowedSet := s.resolveUserAllowedModules(user.ID)
 	if len(sub.Sources) == 0 {
 		since := time.Now().UTC().Add(-time.Duration(defaultLookback) * time.Hour)
 		results, err := s.scraperRepo.QuerySince(since, defaultMaxItems, nil)
@@ -694,6 +776,9 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 		}
 		for _, r := range results {
+			if !isAdmin && !allowedSet[r.ModuleID] {
+				continue
+			}
 			if !seenID[r.ID] {
 				seenID[r.ID] = true
 				merged = append(merged, articleEntry{result: r, summaryOnly: false})
@@ -701,6 +786,9 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 		}
 	} else {
 		for _, src := range sub.Sources {
+			if !isAdmin && !allowedSet[src.ScraperModuleID] {
+				continue
+			}
 			lb := src.LookbackHoursOverride
 			if lb <= 0 {
 				lb = defaultLookback
@@ -845,14 +933,15 @@ func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, useAITitle, 
 		content = ""
 	}
 	return mailer.DigestArticle{
-		Title:       resolved.Title,
-		Summary:     resolved.Summary,
-		Content:     content,
-		SourceName:  r.Source,
-		Author:      r.Author,
-		ExternalURL: r.FromURL,
-		PublishedAt: r.DatetimeReleased.Format("2006-01-02 15:04"),
-		SummaryOnly: summaryOnly || resolved.ContentReplaced,
-		Tags:        tags,
+		Title:                    resolved.Title,
+		Summary:                  resolved.Summary,
+		Content:                  content,
+		SourceName:               r.Source,
+		Author:                   r.Author,
+		ExternalURL:              r.FromURL,
+		PublishedAt:              r.DatetimeReleased.Format("2006-01-02 15:04"),
+		SummaryOnly:              summaryOnly,
+		ShowSummaryBeforeContent: resolved.ShowSummaryBeforeContent,
+		Tags:                     tags,
 	}
 }

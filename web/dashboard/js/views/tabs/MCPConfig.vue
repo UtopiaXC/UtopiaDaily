@@ -36,15 +36,7 @@
                             {{ t('config.group.mcp_server') }}
                         </span>
                     </div>
-                    <button
-                        v-if="canEdit"
-                        @click="saveSettings"
-                        :disabled="saving"
-                        class="ui-btn-primary text-xs py-1.5 px-3"
-                    >
-                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': saving }">{{ saving ? 'sync' : 'save' }}</span>
-                        <span>{{ saving ? t('common.saving') : t('common.save') }}</span>
-                    </button>
+                    <AutoSaveStatus v-if="canEdit" :status="saveStatus" :t="t" />
                 </div>
 
                 <div class="p-5 space-y-4">
@@ -279,14 +271,19 @@
 
 <script>
 import http, { formatAPIError } from '../../utils/http.js';
+import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 
 export default {
+    components: { AutoSaveStatus },
     props: ['t', 'currentUser'],
     inject: ['showToast'],
     data() {
         return {
             loading: false,
+            hydrating: false,
             saving: false,
+            saveStatus: 'idle',
+            saveTimer: null,
             creatingToken: false,
             newTokenName: '',
             createdSecret: '',
@@ -325,12 +322,27 @@ export default {
             }, null, 2);
         }
     },
+    watch: {
+        settings: {
+            deep: true,
+            handler() {
+                if (this.hydrating || !this.canEdit) return;
+                clearTimeout(this.saveTimer);
+                this.saveStatus = 'saving';
+                this.saveTimer = setTimeout(() => this.saveSettings(), 400);
+            }
+        }
+    },
     mounted() {
         this.loadOverview();
+    },
+    beforeUnmount() {
+        clearTimeout(this.saveTimer);
     },
     methods: {
         async loadOverview() {
             this.loading = true;
+            this.hydrating = true;
             try {
                 const res = await http.get('/api/dashboard/mcp');
                 const data = res.data || {};
@@ -345,17 +357,18 @@ export default {
                 this.showToast(formatAPIError(e, this.t), 'error');
             } finally {
                 this.loading = false;
+                this.$nextTick(() => { this.hydrating = false; });
             }
         },
         async saveSettings() {
             this.saving = true;
+            this.saveStatus = 'saving';
             try {
-                const res = await http.post('/api/dashboard/mcp/settings', this.settings);
-                if (res.data) {
-                    this.settings = { ...this.settings, ...res.data };
-                }
+                await http.post('/api/dashboard/mcp/settings', this.settings);
+                this.saveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');
             } catch (e) {
+                this.saveStatus = 'error';
                 this.showToast(formatAPIError(e, this.t), 'error');
             } finally {
                 this.saving = false;

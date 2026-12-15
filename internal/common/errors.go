@@ -34,6 +34,7 @@ const (
 	ErrResetTokenInvalid        = "RESET_TOKEN_INVALID"
 	ErrActivationTokenInvalid   = "ACTIVATION_TOKEN_INVALID"
 	ErrSetupAlreadyCompleted    = "SETUP_ALREADY_COMPLETED"
+	ErrSetupTokenInvalid        = "SETUP_TOKEN_INVALID"
 	ErrUserEmailRequired        = "USER_EMAIL_REQUIRED"
 	ErrCSRFBlocked              = "CSRF_BLOCKED"
 

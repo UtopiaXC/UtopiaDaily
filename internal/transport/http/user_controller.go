@@ -186,15 +186,16 @@ func (ctl *UserController) ListPermissions(c *gin.Context) {
 
 func (ctl *UserController) CreateRole(c *gin.Context) {
 	var req struct {
-		Name        string   `json:"name"`
-		Description string   `json:"description"`
-		Permissions []string `json:"permissions"`
+		Name           string   `json:"name"`
+		Description    string   `json:"description"`
+		Permissions    []string `json:"permissions"`
+		AllowedModules []string `json:"allowed_modules"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	role, err := ctl.userSvc.CreateRole(req.Name, req.Description, req.Permissions)
+	role, err := ctl.userSvc.CreateRole(req.Name, req.Description, req.Permissions, req.AllowedModules)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
@@ -209,15 +210,16 @@ func (ctl *UserController) UpdateRole(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Name        string   `json:"name"`
-		Description string   `json:"description"`
-		Permissions []string `json:"permissions"`
+		Name           string   `json:"name"`
+		Description    string   `json:"description"`
+		Permissions    []string `json:"permissions"`
+		AllowedModules []string `json:"allowed_modules"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	if err := ctl.userSvc.UpdateRole(uint(id), req.Name, req.Description, req.Permissions); err != nil {
+	if err := ctl.userSvc.UpdateRole(uint(id), req.Name, req.Description, req.Permissions, req.AllowedModules); err != nil {
 		common.RespondFromError(c, err)
 		return
 	}

@@ -35,6 +35,7 @@ func setupClassificationQueueTestDB(t *testing.T) *gorm.DB {
 		&model.ScraperResultTag{},
 		&model.ModuleClassificationConfig{},
 		&model.ClassificationTask{},
+		&model.LLMModelProfile{},
 	)
 	if err != nil {
 		t.Fatalf("AutoMigrate failed: %v", err)
@@ -129,6 +130,17 @@ func TestClassificationQueueZeroTagsMarksFailedAndTaskDetailShowsTagsAndError(t 
 	}
 
 	svc := NewClassificationService(clsRepo, cfgRepo, nil, nil, nil)
+	if _, err := svc.CreateLLMProfile(model.LLMModelProfile{
+		DisplayName:   "test-ollama",
+		Protocol:      "ollama",
+		BaseURL:       srv.URL,
+		ModelName:     "qwen3.5:0.8b",
+		Enabled:       true,
+		Confidence:    60,
+		MaxInputChars: 4000,
+	}); err != nil {
+		t.Fatalf("CreateLLMProfile failed: %v", err)
+	}
 
 	// Run 1: LLM returns only below-threshold candidate -> MUST fail, never complete with 0 tags.
 	if !svc.processOne(context.Background()) {

@@ -41,18 +41,11 @@
                     </span>
                 </template>
                 <template #header-extra>
-                    <n-button
+                    <AutoSaveStatus
                         v-if="canEdit && groupHasEditable(items)"
-                        type="primary"
-                        size="small"
-                        :loading="savingGroup === group"
-                        @click="saveGroup(group, items)"
-                    >
-                        <template #icon>
-                            <span class="material-icons-outlined text-[15px]">save</span>
-                        </template>
-                        {{ savingGroup === group ? t('common.saving') : t('common.save') }}
-                    </n-button>
+                        :status="groupSaveState[group] || 'idle'"
+                        :t="t"
+                    />
                 </template>
 
                 <div class="space-y-5">
@@ -70,7 +63,7 @@
                                 <n-select
                                     v-if="conf.type === 'select'"
                                     :value="conf.value"
-                                    @update:value="val => conf.value = val"
+                                    @update:value="val => onFieldChange(group, items, conf, val, 150)"
                                     :options="formatOptions(conf.options)"
                                     :disabled="!conf.is_editable || !canEdit"
                                 />
@@ -78,14 +71,14 @@
                                 <n-switch
                                     v-else-if="conf.type === 'boolean'"
                                     :value="conf.value === 'true'"
-                                    @update:value="val => conf.value = val ? 'true' : 'false'"
+                                    @update:value="val => onFieldChange(group, items, conf, val ? 'true' : 'false', 150)"
                                     :disabled="!conf.is_editable || !canEdit"
                                 />
 
                                 <n-input-number
                                     v-else-if="conf.type === 'int'"
                                     :value="Number(conf.value || 0)"
-                                    @update:value="val => conf.value = String(val ?? 0)"
+                                    @update:value="val => onFieldChange(group, items, conf, String(val ?? 0), 450)"
                                     :disabled="!conf.is_editable || !canEdit"
                                     class="w-44"
                                 />
@@ -95,14 +88,14 @@
                                     type="password"
                                     show-password-on="click"
                                     :value="conf.value"
-                                    @update:value="val => conf.value = val"
+                                    @update:value="val => onFieldChange(group, items, conf, val, 450)"
                                     :disabled="!conf.is_editable || !canEdit"
                                 />
 
                                 <n-input
                                     v-else
                                     :value="conf.value"
-                                    @update:value="val => conf.value = val"
+                                    @update:value="val => onFieldChange(group, items, conf, val, 450)"
                                     :disabled="!conf.is_editable || !canEdit"
                                 />
                             </div>
@@ -147,10 +140,12 @@
 
 <script>
 import http, { formatAPIError } from '../../utils/http.js';
+import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 
 const TAB_ORDER = ['system', 'security', 'smtp'];
 
 export default {
+    components: { AutoSaveStatus },
     props: ['t', 'currentUser', 'subtab'],
     emits: ['navigate-tab', 'update:subtab'],
     inject: ['showToast'],
@@ -160,6 +155,8 @@ export default {
             originalValues: {},
             loading: false,
             savingGroup: '',
+            groupSaveState: {},
+            groupTimers: {},
             currentTab: String(this.subtab || 'system').trim() || 'system',
             testRecipient: '',
             testingSMTP: false
@@ -200,7 +197,22 @@ export default {
     mounted() {
         this.fetchSystemConfigs();
     },
+    beforeUnmount() {
+        Object.values(this.groupTimers).forEach(tm => clearTimeout(tm));
+    },
     methods: {
+        onFieldChange(group, items, conf, val, delayMs = 450) {
+            conf.value = val;
+            if (!this.canEdit || !conf.is_editable) return;
+            if (this.groupTimers[group]) {
+                clearTimeout(this.groupTimers[group]);
+            }
+            this.groupSaveState = { ...this.groupSaveState, [group]: 'saving' };
+            this.groupTimers[group] = setTimeout(() => {
+                delete this.groupTimers[group];
+                this.saveGroup(group, items);
+            }, delayMs);
+        },
         switchTab(tab) {
             this.currentTab = tab;
             this.$emit('update:subtab', tab);
@@ -261,8 +273,10 @@ export default {
                 if (Object.prototype.hasOwnProperty.call(payload, 'server_name')) {
                     window.dispatchEvent(new CustomEvent('server-name-updated', { detail: payload.server_name }));
                 }
+                this.groupSaveState = { ...this.groupSaveState, [group]: 'saved' };
                 this.showToast(this.t('common.saved_success'), 'success');
             } catch (err) {
+                this.groupSaveState = { ...this.groupSaveState, [group]: 'error' };
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.savingGroup = '';

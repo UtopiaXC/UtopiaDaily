@@ -255,8 +255,24 @@ export default {
             this.serverName = e.detail || 'Utopia Daily';
             document.title = this.serverName;
         },
-        t(key, defaultVal) {
-            return this.messages[key] || defaultVal || key;
+        t(key, defaultValOrParams, maybeParams) {
+            let params = null;
+            let defaultVal = '';
+            if (defaultValOrParams && typeof defaultValOrParams === 'object' && !Array.isArray(defaultValOrParams)) {
+                params = defaultValOrParams;
+            } else {
+                defaultVal = defaultValOrParams || '';
+                if (maybeParams && typeof maybeParams === 'object' && !Array.isArray(maybeParams)) {
+                    params = maybeParams;
+                }
+            }
+            let str = this.messages[key] || defaultVal || key;
+            if (params && typeof str === 'string') {
+                Object.keys(params).forEach(k => {
+                    str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(params[k] ?? ''));
+                });
+            }
+            return str;
         },
         showToast(msg, type = 'success') {
             if (this.$refs.toast) {

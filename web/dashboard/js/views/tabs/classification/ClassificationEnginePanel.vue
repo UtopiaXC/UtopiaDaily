@@ -17,18 +17,11 @@
                 </div>
             </template>
             <template #header-extra>
-                <n-button
+                <AutoSaveStatus
                     v-if="canEditSystem && engineConfigs.length > 0"
-                    type="primary"
-                    size="small"
-                    :loading="savingEngine"
-                    @click="$emit('save-settings')"
-                >
-                    <template #icon>
-                        <span class="material-icons-outlined text-[15px]">save</span>
-                    </template>
-                    {{ savingEngine ? t('common.saving') : t('classification.save_settings') }}
-                </n-button>
+                    :status="engineSaveStatus"
+                    :t="t"
+                />
             </template>
 
             <div class="space-y-6">
@@ -337,146 +330,116 @@
             </div>
         </div>
 
-        <!-- Step 3B: LLM & Ollama Models Card -->
-        <div v-else-if="selectedProvider === 'llm'" class="ui-card overflow-hidden">
-            <div class="ui-card-header flex-wrap gap-3">
+        <!-- Step 2B: Active LLM Model Fallback Chain -->
+        <n-card v-if="selectedProvider === 'llm'" :bordered="true">
+            <template #header>
                 <div class="flex items-center gap-2">
-                    <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">smart_toy</span>
-                    <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider">
-                        {{ t('classification.llm_title') }}
+                    <span class="material-icons-outlined text-[#18a058] dark:text-[#63e2b7] text-[18px]">layers</span>
+                    <span class="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                        {{ t('classification.llm_chain.title') }}
                     </span>
+                    <n-tooltip trigger="hover" placement="right">
+                        <template #trigger>
+                            <span class="material-icons-outlined text-zinc-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] text-[16px] cursor-help">info</span>
+                        </template>
+                        <div class="max-w-xs text-xs">{{ t('classification.llm_chain.hint') }}</div>
+                    </n-tooltip>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button
-                        @click="$emit('detect-ollama')"
-                        :disabled="detectingOllama"
-                        class="ui-btn-secondary text-xs py-1.5 px-3"
-                    >
-                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': detectingOllama }">
-                            {{ detectingOllama ? 'sync' : 'search' }}
-                        </span>
-                        <span>{{ t('classification.llm_refresh_ollama') }}</span>
-                    </button>
-                    <button
-                        v-if="canEdit"
-                        @click="$emit('open-ollama-pull', '')"
-                        class="ui-btn-primary text-xs py-1.5 px-3"
-                    >
-                        <span class="material-icons text-[15px]">cloud_download</span>
-                        <span>{{ t('classification.llm_pull_btn') }}</span>
-                    </button>
-                </div>
+            </template>
+            <template #header-extra>
+                <n-button
+                    v-if="canEditSystem"
+                    type="primary"
+                    size="small"
+                    @click="$emit('add-llm-profile')"
+                >
+                    <template #icon>
+                        <span class="material-icons-outlined text-[16px]">add</span>
+                    </template>
+                    {{ t('classification.llm_chain.add_btn') }}
+                </n-button>
+            </template>
+
+            <div v-if="!llmProfiles || llmProfiles.length === 0" class="py-8 text-center text-xs text-zinc-400">
+                {{ t('classification.llm_chain.empty') }}
             </div>
+            <div v-else class="space-y-2.5">
+                <div
+                    v-for="(p, idx) in llmProfiles"
+                    :key="p.id"
+                    class="p-3.5 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    :class="p.enabled
+                        ? 'bg-zinc-50/70 dark:bg-[#222227] border-zinc-200 dark:border-white/[0.08]'
+                        : 'bg-zinc-50/30 dark:bg-[#18181c] border-zinc-200/60 dark:border-white/[0.05] opacity-65'"
+                >
+                    <div class="min-w-0 space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span
+                                class="text-[11px] px-2 py-0.5 rounded font-semibold"
+                                :class="idx === 0 && p.enabled
+                                    ? 'bg-[#18a058]/15 text-[#18a058] dark:bg-[#63e2b7]/15 dark:text-[#63e2b7]'
+                                    : 'bg-zinc-200/80 text-zinc-600 dark:bg-[#2c2c34] dark:text-zinc-300'"
+                            >
+                                #{{ idx + 1 }} {{ idx === 0 ? t('classification.llm_chain.primary') : t('classification.llm_chain.fallback') }}
+                            </span>
+                            <span class="text-[11px] px-2 py-0.5 rounded bg-zinc-200/70 dark:bg-[#2c2c34] text-zinc-700 dark:text-zinc-300 font-mono uppercase">
+                                {{ p.protocol }}
+                            </span>
+                            <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                                {{ p.display_name || p.model_name }}
+                            </span>
+                            <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
+                                {{ p.model_name }}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-3 flex-wrap text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <span class="font-mono truncate max-w-[300px]">{{ p.base_url }}</span>
+                            <span>{{ t('classification.llm_wizard.confidence') }}: {{ p.confidence }}%</span>
+                            <span>{{ t('classification.llm_wizard.max_retries') }}: {{ p.max_retries }}</span>
+                            <span v-if="p.translate_enabled" class="text-[#18a058] dark:text-[#63e2b7]">
+                                {{ t('classification.llm_wizard.translate_enabled') }}: {{ p.translate_target }}
+                            </span>
+                        </div>
+                    </div>
 
-            <div class="p-4 space-y-4">
-                <div v-if="ollamaPullJobs.length > 0" class="space-y-2.5">
-                    <div
-                        v-for="job in ollamaPullJobs"
-                        :key="job.id"
-                        class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-[#18181c]/80 space-y-2"
-                    >
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-[11px] px-1.5 py-0.5 rounded border font-medium" :class="jobStageBadgeClass(job)">
-                                    {{ t('classification.job_stage.' + (job.stage || 'resolving'), job.stage || 'resolving') }}
-                                </span>
-                                <span class="font-mono text-xs font-semibold text-slate-900 dark:text-white truncate">{{ job.target }}</span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-mono text-slate-600 dark:text-slate-300">
-                                    {{ formatJobProgressSummary(job, t) }}
-                                </span>
-                                <button
-                                    v-if="canEdit && job.status === 'running'"
-                                    type="button"
-                                    @click="$emit('cancel-job', job.id)"
-                                    class="ui-btn-secondary text-[11px] py-0.5 px-2 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/60"
-                                >
-                                    {{ t('classification.job_cancel') }}
-                                </button>
-                                <button
-                                    v-else-if="canEdit"
-                                    type="button"
-                                    @click="$emit('dismiss-job', job.id)"
-                                    :title="t('classification.job_dismiss')"
-                                    class="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded"
-                                >
-                                    <span class="material-icons text-[15px]">close</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-[#28282e] overflow-hidden">
-                            <div
-                                v-if="isJobIndeterminate(job)"
-                                class="h-full bg-emerald-500 dark:bg-[#63e2b7] dark:bg-emerald-500 rounded-full ui-progress-indeterminate"
-                            ></div>
-                            <div
-                                v-else
-                                class="h-full rounded-full transition-all duration-200"
-                                :class="jobBarColorClass(job)"
-                                :style="{ width: jobBarWidth(job) }"
-                            ></div>
-                        </div>
-                        <div v-if="job.error" class="text-xs font-mono text-rose-600 dark:text-rose-400 break-all">
-                            {{ job.error }}
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                        {{ t('classification.llm_installed') }}
-                    </div>
-                    <div v-if="ollamaModels.length === 0" class="text-xs text-slate-400 py-2">
-                        {{ t('common.no_data') }}
-                    </div>
-                    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        <button
-                            v-for="m in ollamaModels"
-                            :key="m.name"
-                            type="button"
-                            @click="selectOllamaModel(m.name)"
-                            class="text-left p-2.5 rounded-md border transition-colors"
-                            :class="engineForm.classification_llm_model === m.name
-                                ? 'bg-emerald-50/70 border-emerald-400 dark:bg-[#63e2b7]/[0.12] dark:border-[#63e2b7]/40'
-                                : 'bg-slate-50/60 border-slate-200 hover:bg-slate-100/70 dark:bg-[#18181c]/80 dark:border-white/[0.09] dark:hover:bg-[#28282e]/60'"
+                    <div v-if="canEditSystem" class="flex items-center gap-1.5 flex-shrink-0">
+                        <n-button
+                            size="tiny"
+                            quaternary
+                            :disabled="idx === 0"
+                            @click="$emit('move-llm-profile', { index: idx, delta: -1 })"
                         >
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-mono text-xs font-semibold text-slate-900 dark:text-white truncate">{{ m.name }}</span>
-                                <span v-if="engineForm.classification_llm_model === m.name" class="material-icons text-[#18a058] text-[15px]">check_circle</span>
-                            </div>
-                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
-                                <span v-if="m.parameter_size">{{ m.parameter_size }}</span>
-                                <span v-if="m.quantization_level">{{ m.quantization_level }}</span>
-                                <span v-if="m.size">{{ formatBytes(m.size) }}</span>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                <div v-if="(overview.llm_presets || []).length > 0" class="pt-3 border-t border-slate-200 dark:border-white/[0.09]">
-                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                        {{ t('classification.llm_presets') }}
-                    </div>
-                    <div class="flex flex-wrap gap-1.5">
-                        <button
-                            v-for="preset in overview.llm_presets"
-                            :key="preset"
-                            type="button"
-                            @click="$emit('open-ollama-pull', preset)"
-                            class="px-2.5 py-1 rounded text-xs font-mono border border-slate-200 dark:border-white/[0.12] bg-slate-50 dark:bg-[#28282e] text-slate-700 dark:text-slate-200 hover:border-emerald-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] transition-colors"
+                            <span class="material-icons-outlined text-[16px]">arrow_upward</span>
+                        </n-button>
+                        <n-button
+                            size="tiny"
+                            quaternary
+                            :disabled="idx === llmProfiles.length - 1"
+                            @click="$emit('move-llm-profile', { index: idx, delta: 1 })"
                         >
-                            {{ preset }}
-                        </button>
+                            <span class="material-icons-outlined text-[16px]">arrow_downward</span>
+                        </n-button>
+                        <n-switch
+                            :value="p.enabled"
+                            size="small"
+                            @update:value="val => $emit('toggle-llm-profile', { profile: p, enabled: val })"
+                        />
+                        <n-button size="tiny" secondary @click="$emit('edit-llm-profile', p)">
+                            {{ t('common.edit') }}
+                        </n-button>
+                        <n-button size="tiny" secondary type="error" @click="$emit('delete-llm-profile', p)">
+                            {{ t('common.delete') }}
+                        </n-button>
                     </div>
                 </div>
             </div>
-        </div>
+        </n-card>
     </div>
 </template>
 
 <script>
 import CustomSelect from '../../../components/CustomSelect.vue';
+import AutoSaveStatus from '../../../components/AutoSaveStatus.vue';
 import {
     formatBytes,
     isJobIndeterminate,
@@ -487,12 +450,13 @@ import {
 } from './jobUtils.js';
 
 export default {
-    components: { CustomSelect },
+    components: { CustomSelect, AutoSaveStatus },
     props: {
         overview: { type: Object, default: () => ({}) },
         engineConfigs: { type: Array, default: () => [] },
         engineForm: { type: Object, default: () => ({}) },
         savingEngine: Boolean,
+        engineSaveStatus: { type: String, default: 'idle' },
         startingOnnxEnv: Boolean,
         canEdit: Boolean,
         canEditSystem: Boolean,
@@ -500,6 +464,7 @@ export default {
         onnxDownloadJobs: { type: Array, default: () => [] },
         ollamaPullJobs: { type: Array, default: () => [] },
         ollamaModels: { type: Array, default: () => [] },
+        llmProfiles: { type: Array, default: () => [] },
         detectingOllama: Boolean,
         t: { type: Function, required: true }
     },
@@ -512,7 +477,12 @@ export default {
         'detect-ollama',
         'open-ollama-pull',
         'cancel-job',
-        'dismiss-job'
+        'dismiss-job',
+        'add-llm-profile',
+        'edit-llm-profile',
+        'delete-llm-profile',
+        'toggle-llm-profile',
+        'move-llm-profile'
     ],
     computed: {
         engineModes() {
@@ -556,13 +526,6 @@ export default {
                 }
                 if (provider === 'onnx') {
                     return conf.key === 'classification_onnx_model';
-                }
-                if (provider === 'llm') {
-                    if (conf.key.startsWith('classification_llm_')) return true;
-                    if (conf.key === 'classification_translate_enabled') return true;
-                    if (conf.key.startsWith('classification_translate_')) {
-                        return String(this.engineForm.classification_translate_enabled) === 'true';
-                    }
                 }
                 return false;
             });

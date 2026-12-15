@@ -8,12 +8,13 @@ import (
 )
 
 type RoleWithCount struct {
-	ID          uint     `json:"id"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	IsSystem    bool     `json:"is_system"`
-	UserCount   int64    `json:"user_count"`
-	Permissions []string `json:"permissions"`
+	ID             uint     `json:"id"`
+	Name           string   `json:"name"`
+	Description    string   `json:"description"`
+	IsSystem       bool     `json:"is_system"`
+	UserCount      int64    `json:"user_count"`
+	Permissions    []string `json:"permissions"`
+	AllowedModules []string `json:"allowed_modules"`
 }
 
 type RoleRepository struct {
@@ -49,19 +50,31 @@ func (r *RoleRepository) ListRolesWithCounts() ([]RoleWithCount, error) {
 		countMap[c.RoleID] = c.Total
 	}
 
+	var accessRows []model.RoleModuleAccess
+	_ = r.db.Find(&accessRows).Error
+	accessMap := make(map[uint][]string)
+	for _, row := range accessRows {
+		accessMap[row.RoleID] = append(accessMap[row.RoleID], row.ModuleID)
+	}
+
 	result := make([]RoleWithCount, 0, len(roles))
 	for _, role := range roles {
 		codes := make([]string, 0, len(role.Permissions))
 		for _, p := range role.Permissions {
 			codes = append(codes, p.Code)
 		}
+		mods := accessMap[role.ID]
+		if mods == nil {
+			mods = []string{}
+		}
 		result = append(result, RoleWithCount{
-			ID:          role.ID,
-			Name:        role.Name,
-			Description: role.Description,
-			IsSystem:    role.IsSystem,
-			UserCount:   countMap[role.ID],
-			Permissions: codes,
+			ID:             role.ID,
+			Name:           role.Name,
+			Description:    role.Description,
+			IsSystem:       role.IsSystem,
+			UserCount:      countMap[role.ID],
+			Permissions:    codes,
+			AllowedModules: mods,
 		})
 	}
 	return result, nil
@@ -148,6 +161,68 @@ func (r *RoleRepository) DeleteRole(roleID uint) error {
 		if err := tx.Where("role_id = ?", roleID).Delete(&model.RolePermission{}).Error; err != nil {
 			return err
 		}
+		if err := tx.Where("role_id = ?", roleID).Delete(&model.RoleModuleAccess{}).Error; err != nil {
+			return err
+		}
 		return tx.Delete(&model.Role{}, roleID).Error
+	})
+}
+
+func (r *RoleRepository) GetAllowedModuleIDs(roleID uint) ([]string, error) {
+	if roleID == 0 {
+		return []string{}, nil
+	}
+	var ids []string
+	err := r.db.Model(&model.RoleModuleAccess{}).Where("role_id = ?", roleID).Pluck("module_id", &ids).Error
+	if ids == nil {
+		ids = []string{}
+	}
+	return ids, err
+}
+
+func (r *RoleRepository) SetAllowedModuleIDs(roleID uint, moduleIDs []string) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("role_id = ?", roleID).Delete(&model.RoleModuleAccess{}).Error; err != nil {
+			return err
+		}
+		seen := make(map[string]bool, len(moduleIDs))
+		for _, mid := range moduleIDs {
+			if mid == "" || seen[mid] {
+				continue
+			}
+			seen[mid] = true
+			if err := tx.Create(&model.RoleModuleAccess{RoleID: roleID, ModuleID: mid}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (r *RoleRepository) GetAllowedRoleIDsForModule(moduleID string) ([]uint, error) {
+	var ids []uint
+	err := r.db.Model(&model.RoleModuleAccess{}).Where("module_id = ?", moduleID).Pluck("role_id", &ids).Error
+	if ids == nil {
+		ids = []uint{}
+	}
+	return ids, err
+}
+
+func (r *RoleRepository) SetAllowedRoleIDsForModule(moduleID string, roleIDs []uint) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("module_id = ?", moduleID).Delete(&model.RoleModuleAccess{}).Error; err != nil {
+			return err
+		}
+		seen := make(map[uint]bool, len(roleIDs))
+		for _, rid := range roleIDs {
+			if rid == 0 || seen[rid] {
+				continue
+			}
+			seen[rid] = true
+			if err := tx.Create(&model.RoleModuleAccess{RoleID: rid, ModuleID: moduleID}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }

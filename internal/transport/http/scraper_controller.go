@@ -117,3 +117,27 @@ func (ctl *ScraperController) PollBilibiliQR(c *gin.Context) {
 	}
 	common.RespondSuccess(c, res)
 }
+
+func (ctl *ScraperController) GetModuleAccess(c *gin.Context) {
+	items, err := ctl.scraperSvc.GetModuleRoleAccess(c.Param("id"))
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, items)
+}
+
+func (ctl *ScraperController) SaveModuleAccess(c *gin.Context) {
+	var req struct {
+		RoleIDs []uint `json:"role_ids"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.scraperSvc.SaveModuleRoleAccess(c.Param("id"), req.RoleIDs); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}

@@ -12,6 +12,7 @@ type ScraperResult struct {
 	Summary            string                    `gorm:"type:text" json:"summary"`
 	AITitle            string                    `gorm:"size:512;not null;default:''" json:"ai_title,omitempty"`
 	AISummary          string                    `gorm:"type:text" json:"ai_summary,omitempty"`
+	SourceLanguage     string                    `gorm:"size:32;not null;default:''" json:"source_language,omitempty"`
 	TranslatedTitle    string                    `gorm:"size:512;not null;default:''" json:"translated_title,omitempty"`
 	TranslatedSummary  string                    `gorm:"type:text" json:"translated_summary,omitempty"`
 	TranslatedLanguage string                    `gorm:"size:32;not null;default:''" json:"translated_language,omitempty"`

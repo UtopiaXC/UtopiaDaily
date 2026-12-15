@@ -11,6 +11,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -95,12 +96,30 @@ func (l *LLMClassifier) ClassifyItem(ctx context.Context, item InputItem, opts E
 	return out.Tags, nil
 }
 
+func DefaultProtocolBaseURL(protocol string) string {
+	switch strings.ToLower(strings.TrimSpace(protocol)) {
+	case "ollama", "":
+		return "http://localhost:11434"
+	case "openai":
+		return "https://api.openai.com/v1"
+	case "gemini":
+		return "https://generativelanguage.googleapis.com"
+	case "claude":
+		return "https://api.anthropic.com"
+	default:
+		return ""
+	}
+}
+
 func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputItem, opts EngineOptions) (ClassificationOutput, error) {
 	protocol := strings.ToLower(strings.TrimSpace(opts.LLMProtocol))
 	if protocol == "" {
 		protocol = "ollama"
 	}
 	baseURL := strings.TrimRight(strings.TrimSpace(opts.LLMURL), "/")
+	if baseURL == "" {
+		baseURL = DefaultProtocolBaseURL(protocol)
+	}
 	if baseURL == "" {
 		return ClassificationOutput{}, errors.New("LLM endpoint URL is required")
 	}
@@ -123,16 +142,7 @@ func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputIt
 	systemPrompt, userPrompt := buildLLMPromptsWithOptions(headerTitle, item.SourceName, sampled, opts)
 	schema := buildOllamaTaxonomySchemaWithOptions(opts.Profile, opts.TranslateEnabled)
 
-	var contentStr string
-	var err error
-	switch protocol {
-	case "ollama":
-		contentStr, err = l.callOllamaChat(ctx, baseURL, modelName, systemPrompt, userPrompt, schema)
-	case "openai":
-		contentStr, err = l.callOpenAIChat(ctx, baseURL, opts.LLMAPIKey, modelName, systemPrompt, userPrompt)
-	default:
-		return ClassificationOutput{}, fmt.Errorf("unsupported LLM protocol: %s", protocol)
-	}
+	contentStr, err := l.callLLMChat(ctx, protocol, baseURL, opts.LLMAPIKey, modelName, systemPrompt, userPrompt, schema)
 	if err != nil {
 		return ClassificationOutput{}, err
 	}
@@ -142,27 +152,63 @@ func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputIt
 		return ClassificationOutput{}, err
 	}
 
-	if opts.TranslateEnabled {
-		tMax := opts.TranslateTitleMaxLen
-		if tMax <= 0 {
-			tMax = 25
+	// Detect original language strictly from the article's original title and sampled body
+	out.SourceLanguage = resolveSourceLanguage(out.SourceLanguage, item.Title+"\n"+sampled)
+
+	// Guard against small/medium LLMs drifting into English for ai_title / ai_summary
+	if out.SourceLanguage != "" {
+		titleMismatch := strings.TrimSpace(out.AITitle) != "" && !isTextInTargetLanguage(out.AITitle, out.SourceLanguage)
+		summaryMismatch := strings.TrimSpace(out.AISummary) != "" && !isTextInTargetLanguage(out.AISummary, out.SourceLanguage)
+		if titleMismatch && isTextInTargetLanguage(out.TranslatedTitle, out.SourceLanguage) {
+			out.AITitle = TruncateByCharOrWordLimit(out.TranslatedTitle, 25)
+			titleMismatch = false
 		}
-		sMax := opts.TranslateSummaryMaxLen
-		if sMax <= 0 {
-			sMax = 120
+		if summaryMismatch && isTextInTargetLanguage(out.TranslatedSummary, out.SourceLanguage) {
+			out.AISummary = strings.Join(strings.Fields(out.TranslatedSummary), " ")
+			summaryMismatch = false
 		}
-		needTitle := strings.TrimSpace(out.AITitle) != "" && !isTextInTargetLanguage(out.TranslatedTitle, opts.TranslateTarget)
-		needSummary := strings.TrimSpace(out.AISummary) != "" && !isTextInTargetLanguage(out.TranslatedSummary, opts.TranslateTarget)
-		if needTitle || needSummary {
-			if trTitle, trSummary, trErr := l.translateTitleAndSummary(
+		if titleMismatch || summaryMismatch {
+			if repTitle, repSummary, repErr := l.translateTitleAndSummary(
 				ctx, protocol, baseURL, opts.LLMAPIKey, modelName,
-				out.AITitle, out.AISummary, opts.TranslateTarget, tMax, sMax,
-			); trErr == nil {
-				if needTitle && strings.TrimSpace(trTitle) != "" {
-					out.TranslatedTitle = TruncateByCharOrWordLimit(trTitle, tMax)
+				out.AITitle, out.AISummary, out.SourceLanguage, 25, 160,
+			); repErr == nil {
+				if titleMismatch && strings.TrimSpace(repTitle) != "" {
+					out.AITitle = TruncateByCharOrWordLimit(repTitle, 25)
 				}
-				if needSummary && strings.TrimSpace(trSummary) != "" {
-					out.TranslatedSummary = TruncateByCharOrWordLimit(trSummary, sMax)
+				if summaryMismatch && strings.TrimSpace(repSummary) != "" {
+					out.AISummary = strings.Join(strings.Fields(repSummary), " ")
+				}
+			}
+		}
+	}
+
+	if opts.TranslateEnabled {
+		if IsSameLanguage(out.SourceLanguage, opts.TranslateTarget) {
+			// Original language already matches target language; omit redundant translation
+			out.TranslatedTitle = ""
+			out.TranslatedSummary = ""
+		} else {
+			tMax := opts.TranslateTitleMaxLen
+			if tMax <= 0 {
+				tMax = 25
+			}
+			sMax := opts.TranslateSummaryMaxLen
+			if sMax <= 0 {
+				sMax = 120
+			}
+			needTitle := strings.TrimSpace(out.AITitle) != "" && !isTextInTargetLanguage(out.TranslatedTitle, opts.TranslateTarget)
+			needSummary := strings.TrimSpace(out.AISummary) != "" && !isTextInTargetLanguage(out.TranslatedSummary, opts.TranslateTarget)
+			if needTitle || needSummary {
+				if trTitle, trSummary, trErr := l.translateTitleAndSummary(
+					ctx, protocol, baseURL, opts.LLMAPIKey, modelName,
+					out.AITitle, out.AISummary, opts.TranslateTarget, tMax, sMax,
+				); trErr == nil {
+					if needTitle && strings.TrimSpace(trTitle) != "" {
+						out.TranslatedTitle = TruncateByCharOrWordLimit(trTitle, tMax)
+					}
+					if needSummary && strings.TrimSpace(trSummary) != "" {
+						out.TranslatedSummary = TruncateByCharOrWordLimit(trSummary, sMax)
+					}
 				}
 			}
 		}
@@ -242,8 +288,9 @@ func buildOllamaTaxonomySchemaWithOptions(profile ProfileSpec, translateEnabled 
 	}
 
 	topProps := map[string]any{
-		"ai_title":   map[string]any{"type": "string"},
-		"ai_summary": map[string]any{"type": "string"},
+		"source_lang": map[string]any{"type": "string"},
+		"ai_title":    map[string]any{"type": "string"},
+		"ai_summary":  map[string]any{"type": "string"},
 		"groups": map[string]any{
 			"type":                 "object",
 			"properties":           groupProps,
@@ -251,7 +298,7 @@ func buildOllamaTaxonomySchemaWithOptions(profile ProfileSpec, translateEnabled 
 			"additionalProperties": false,
 		},
 	}
-	requiredTop := []string{"ai_title", "ai_summary", "groups"}
+	requiredTop := []string{"source_lang", "ai_title", "ai_summary", "groups"}
 	if translateEnabled {
 		topProps["translated_title"] = map[string]any{"type": "string"}
 		topProps["translated_summary"] = map[string]any{"type": "string"}
@@ -312,7 +359,7 @@ func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts Engi
 	}
 
 	var exampleSB strings.Builder
-	exampleSB.WriteString(`{"ai_title":"<5W1H factual news headline <=25 Chinese chars>","ai_summary":"<concise 1-2 sentence factual lead>",`)
+	exampleSB.WriteString(`{"source_lang":"<BCP-47 like zh-CN, en, ja>","ai_title":"<5W1H factual news headline <=25 Chinese chars>","ai_summary":"<concise 1-2 sentence factual lead>",`)
 	if opts.TranslateEnabled {
 		targetLang := translateLanguageLabel(opts.TranslateTarget)
 		exampleSB.WriteString(fmt.Sprintf(`"translated_title":"<title in %s>","translated_summary":"<summary in %s>",`, targetLang, targetLang))
@@ -348,6 +395,11 @@ func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts Engi
 	sb.WriteString("You are a fast, exact news tagging & summarization engine. Return ONLY valid JSON matching:\n")
 	sb.WriteString(exampleSB.String() + "\n\n")
 	sb.WriteString("Rules:\n")
+	if origLang := DetectTextLanguage(title + "\n" + sampledBody); origLang != "" {
+		origLabel := translateLanguageLabel(origLang)
+		sb.WriteString(fmt.Sprintf("- CRITICAL: The article is in %s (%s). You MUST write ai_title and ai_summary in %s.\n", origLabel, origLang, origLabel))
+	}
+	sb.WriteString("- source_lang: BCP-47 language code of the article's original text (e.g. zh-CN, zh-TW, en, ja, ko).\n")
 	sb.WriteString("- ai_title: concrete 5W1H news headline (Who + What + Key Fact/Number/Place/Time where present) in the article's original language, strictly <=25 Chinese chars or words; never vague slogans.\n")
 	sb.WriteString("- ai_summary: concise 1-2 sentence factual lead with key details and outcome.\n")
 	if opts.TranslateEnabled {
@@ -922,7 +974,7 @@ func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (Cl
 			filtered := make(map[string]json.RawMessage, len(topMap))
 			for k, v := range topMap {
 				switch k {
-				case "ai_title", "ai_summary", "translated_title", "translated_summary":
+				case "source_lang", "source_language", "lang", "ai_title", "ai_summary", "translated_title", "translated_summary":
 					continue
 				default:
 					filtered[k] = v
@@ -936,6 +988,7 @@ func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (Cl
 
 	out := ClassificationOutput{}
 	if topMap != nil {
+		out.SourceLanguage = NormalizeLangCode(decodeOptionalStringField(topMap, "source_lang", "source_language", "lang"))
 		out.AITitle = TruncateByCharOrWordLimit(decodeOptionalStringField(topMap, "ai_title"), 25)
 		out.AISummary = strings.Join(strings.Fields(decodeOptionalStringField(topMap, "ai_summary")), " ")
 		if opts.TranslateEnabled {
@@ -949,12 +1002,6 @@ func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (Cl
 			}
 			out.TranslatedTitle = TruncateByCharOrWordLimit(decodeOptionalStringField(topMap, "translated_title"), tMax)
 			out.TranslatedSummary = TruncateByCharOrWordLimit(decodeOptionalStringField(topMap, "translated_summary"), sMax)
-			if out.AITitle != "" && isTextInTargetLanguage(out.AITitle, opts.TranslateTarget) {
-				out.TranslatedTitle = TruncateByCharOrWordLimit(out.AITitle, tMax)
-			}
-			if out.AISummary != "" && isTextInTargetLanguage(out.AISummary, opts.TranslateTarget) {
-				out.TranslatedSummary = TruncateByCharOrWordLimit(out.AISummary, sMax)
-			}
 		}
 	}
 
@@ -1445,16 +1492,7 @@ func (l *LLMClassifier) translateTitleAndSummary(
 		"additionalProperties": false,
 	}
 
-	var raw string
-	var err error
-	switch protocol {
-	case "ollama":
-		raw, err = l.callOllamaChat(ctx, baseURL, modelName, sysPrompt, userPrompt, schema)
-	case "openai":
-		raw, err = l.callOpenAIChat(ctx, baseURL, apiKey, modelName, sysPrompt, userPrompt)
-	default:
-		return "", "", fmt.Errorf("unsupported LLM protocol: %s", protocol)
-	}
+	raw, err := l.callLLMChat(ctx, protocol, baseURL, apiKey, modelName, sysPrompt, userPrompt, schema)
 	if err != nil {
 		return "", "", err
 	}
@@ -1470,4 +1508,369 @@ func (l *LLMClassifier) translateTitleAndSummary(
 	trTitle := decodeOptionalStringField(parsed, "translated_title")
 	trSummary := decodeOptionalStringField(parsed, "translated_summary")
 	return trTitle, trSummary, nil
+}
+
+func (l *LLMClassifier) callLLMChat(ctx context.Context, protocol, baseURL, apiKey, modelName, systemPrompt, userPrompt string, schema map[string]any) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(protocol)) {
+	case "ollama", "":
+		return l.callOllamaChat(ctx, baseURL, modelName, systemPrompt, userPrompt, schema)
+	case "openai":
+		return l.callOpenAIChat(ctx, baseURL, apiKey, modelName, systemPrompt, userPrompt)
+	case "gemini":
+		return l.callGeminiChat(ctx, baseURL, apiKey, modelName, systemPrompt, userPrompt)
+	case "claude":
+		return l.callClaudeChat(ctx, baseURL, apiKey, modelName, systemPrompt, userPrompt)
+	default:
+		return "", fmt.Errorf("unsupported LLM protocol: %s", protocol)
+	}
+}
+
+func (l *LLMClassifier) callGeminiChat(ctx context.Context, baseURL, apiKey, modelName, systemPrompt, userPrompt string) (string, error) {
+	root := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	if root == "" {
+		root = DefaultProtocolBaseURL("gemini")
+	}
+	cleanModel := strings.TrimPrefix(strings.TrimSpace(modelName), "models/")
+	endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent", root, url.PathEscape(cleanModel))
+	if key := strings.TrimSpace(apiKey); key != "" {
+		endpoint += "?key=" + url.QueryEscape(key)
+	}
+
+	buildBody := func() ([]byte, error) {
+		payload := map[string]any{
+			"systemInstruction": map[string]any{
+				"parts": []map[string]string{{"text": systemPrompt}},
+			},
+			"contents": []map[string]any{
+				{
+					"role":  "user",
+					"parts": []map[string]string{{"text": userPrompt}},
+				},
+			},
+			"generationConfig": map[string]any{
+				"temperature":      0.0,
+				"responseMimeType": "application/json",
+			},
+		}
+		return json.Marshal(payload)
+	}
+
+	respBytes, _, err := l.postJSONPayload(ctx, endpoint, "", buildBody)
+	if err != nil {
+		return "", err
+	}
+	var parsed struct {
+		Candidates []struct {
+			Content struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(respBytes, &parsed); err != nil {
+		return "", fmt.Errorf("invalid gemini response: %w", err)
+	}
+	if parsed.Error != nil && parsed.Error.Message != "" {
+		return "", fmt.Errorf("gemini error: %s", parsed.Error.Message)
+	}
+	if len(parsed.Candidates) == 0 || len(parsed.Candidates[0].Content.Parts) == 0 {
+		return "", errors.New("empty response from gemini")
+	}
+	var sb strings.Builder
+	for _, p := range parsed.Candidates[0].Content.Parts {
+		sb.WriteString(p.Text)
+	}
+	return sb.String(), nil
+}
+
+func (l *LLMClassifier) callClaudeChat(ctx context.Context, baseURL, apiKey, modelName, systemPrompt, userPrompt string) (string, error) {
+	root := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	if root == "" {
+		root = DefaultProtocolBaseURL("claude")
+	}
+	endpoint := root
+	switch {
+	case strings.HasSuffix(endpoint, "/messages"):
+	case strings.HasSuffix(endpoint, "/v1"):
+		endpoint += "/messages"
+	default:
+		endpoint += "/v1/messages"
+	}
+
+	payload := map[string]any{
+		"model":       strings.TrimSpace(modelName),
+		"max_tokens":  2048,
+		"temperature": 0.0,
+		"system":      systemPrompt,
+		"messages": []map[string]string{
+			{"role": "user", "content": userPrompt},
+		},
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("anthropic-version", "2023-06-01")
+	if key := strings.TrimSpace(apiKey); key != "" {
+		req.Header.Set("x-api-key", key)
+	}
+	resp, err := l.client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode >= 300 {
+		return "", fmt.Errorf("HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+	}
+
+	var parsed struct {
+		Content []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"content"`
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		return "", fmt.Errorf("invalid claude response: %w", err)
+	}
+	if parsed.Error != nil && parsed.Error.Message != "" {
+		return "", fmt.Errorf("claude error: %s", parsed.Error.Message)
+	}
+	var sb strings.Builder
+	for _, block := range parsed.Content {
+		if block.Text != "" {
+			sb.WriteString(block.Text)
+		}
+	}
+	if sb.Len() == 0 {
+		return "", errors.New("empty response from claude")
+	}
+	return sb.String(), nil
+}
+
+// ProbeLLMEndpoint performs a zero-token GET request to verify endpoint reachability
+// and authentication, returning any discovered models.
+func (l *LLMClassifier) ProbeLLMEndpoint(ctx context.Context, protocol, baseURL, apiKey string) ([]LLMModelCandidate, error) {
+	proto := strings.ToLower(strings.TrimSpace(protocol))
+	if proto == "" {
+		proto = "ollama"
+	}
+	root := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	if root == "" {
+		root = DefaultProtocolBaseURL(proto)
+	}
+	if root == "" {
+		return nil, errors.New("endpoint URL is required")
+	}
+
+	probeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	var endpoint string
+	switch proto {
+	case "ollama":
+		endpoint = root + "/api/tags"
+	case "openai":
+		switch {
+		case strings.HasSuffix(root, "/models"):
+			endpoint = root
+		case strings.HasSuffix(root, "/v1"):
+			endpoint = root + "/models"
+		default:
+			endpoint = root + "/v1/models"
+		}
+	case "gemini":
+		endpoint = root + "/v1beta/models"
+		if key := strings.TrimSpace(apiKey); key != "" {
+			endpoint += "?key=" + url.QueryEscape(key)
+		}
+	case "claude":
+		if strings.HasSuffix(root, "/v1") {
+			endpoint = root + "/models"
+		} else {
+			endpoint = root + "/v1/models"
+		}
+	default:
+		return nil, fmt.Errorf("unsupported LLM protocol: %s", proto)
+	}
+
+	req, err := http.NewRequestWithContext(probeCtx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	if key := strings.TrimSpace(apiKey); key != "" {
+		switch proto {
+		case "openai", "ollama":
+			req.Header.Set("Authorization", "Bearer "+key)
+		case "claude":
+			req.Header.Set("x-api-key", key)
+			req.Header.Set("anthropic-version", "2023-06-01")
+		}
+	} else if proto == "claude" {
+		req.Header.Set("anthropic-version", "2023-06-01")
+	}
+
+	resp, err := l.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+	}
+
+	out := make([]LLMModelCandidate, 0)
+	switch proto {
+	case "ollama":
+		var parsed struct {
+			Models []struct {
+				Name       string `json:"name"`
+				Size       int64  `json:"size"`
+				ModifiedAt string `json:"modified_at"`
+			} `json:"models"`
+		}
+		if err := json.Unmarshal(raw, &parsed); err != nil {
+			return nil, fmt.Errorf("invalid ollama tags response: %w", err)
+		}
+		for _, m := range parsed.Models {
+			if strings.TrimSpace(m.Name) != "" {
+				out = append(out, LLMModelCandidate{ID: m.Name, Name: m.Name, Size: m.Size, ModifiedAt: m.ModifiedAt})
+			}
+		}
+	case "openai", "claude":
+		var parsed struct {
+			Data []struct {
+				ID          string `json:"id"`
+				DisplayName string `json:"display_name"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(raw, &parsed); err == nil {
+			for _, m := range parsed.Data {
+				if strings.TrimSpace(m.ID) == "" {
+					continue
+				}
+				name := strings.TrimSpace(m.DisplayName)
+				if name == "" {
+					name = m.ID
+				}
+				out = append(out, LLMModelCandidate{ID: m.ID, Name: name})
+			}
+		}
+	case "gemini":
+		var parsed struct {
+			Models []struct {
+				Name        string `json:"name"`
+				DisplayName string `json:"displayName"`
+			} `json:"models"`
+		}
+		if err := json.Unmarshal(raw, &parsed); err != nil {
+			return nil, fmt.Errorf("invalid gemini models response: %w", err)
+		}
+		for _, m := range parsed.Models {
+			id := strings.TrimPrefix(strings.TrimSpace(m.Name), "models/")
+			if id == "" {
+				continue
+			}
+			name := strings.TrimSpace(m.DisplayName)
+			if name == "" {
+				name = id
+			}
+			out = append(out, LLMModelCandidate{ID: id, Name: name})
+		}
+	}
+	return out, nil
+}
+
+// NormalizeLangCode canonicalizes common BCP-47/locale codes (e.g. zh_CN -> zh-CN).
+func NormalizeLangCode(code string) string {
+	norm := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(code), "_", "-"))
+	switch {
+	case norm == "":
+		return ""
+	case norm == "zh" || norm == "zh-cn" || norm == "zh-hans" || norm == "zh-sg" || norm == "chinese":
+		return "zh-CN"
+	case norm == "zh-tw" || norm == "zh-hk" || norm == "zh-hant":
+		return "zh-TW"
+	case strings.HasPrefix(norm, "en"):
+		return "en"
+	case strings.HasPrefix(norm, "ja") || norm == "japanese":
+		return "ja"
+	case strings.HasPrefix(norm, "ko") || norm == "korean":
+		return "ko"
+	default:
+		return norm
+	}
+}
+
+// IsSameLanguage returns true when sourceLang and targetLang denote the same display language.
+func IsSameLanguage(sourceLang, targetLang string) bool {
+	s := NormalizeLangCode(sourceLang)
+	t := NormalizeLangCode(targetLang)
+	if s == "" || t == "" {
+		return false
+	}
+	if s == t {
+		return true
+	}
+	return false
+}
+
+// DetectTextLanguage provides deterministic script-based language detection as a safeguard
+// when small models misreport source_lang.
+func DetectTextLanguage(text string) string {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return ""
+	}
+	var hanCount, kanaCount, hangulCount, latinCount int
+	for _, r := range trimmed {
+		switch {
+		case unicode.Is(unicode.Han, r):
+			hanCount++
+		case unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r):
+			kanaCount++
+		case unicode.Is(unicode.Hangul, r):
+			hangulCount++
+		case (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'):
+			latinCount++
+		}
+	}
+	switch {
+	case kanaCount >= 2:
+		return "ja"
+	case hangulCount >= 2:
+		return "ko"
+	case hanCount >= 3 && hanCount*3 >= (hanCount+latinCount):
+		return "zh-CN"
+	case latinCount >= 4 && hanCount == 0 && kanaCount == 0 && hangulCount == 0:
+		return "en"
+	default:
+		return ""
+	}
+}
+
+func resolveSourceLanguage(llmLang, sampleText string) string {
+	detected := DetectTextLanguage(sampleText)
+	normLLM := NormalizeLangCode(llmLang)
+	if detected != "" {
+		// Preserve zh-TW distinction if script says zh-CN and LLM explicitly said zh-TW
+		if detected == "zh-CN" && normLLM == "zh-TW" {
+			return "zh-TW"
+		}
+		return detected
+	}
+	return normLLM
 }

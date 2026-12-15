@@ -279,7 +279,7 @@ func (s *UserService) ListPermissions() ([]model.Permission, error) {
 	return s.roleRepo.ListPermissions()
 }
 
-func (s *UserService) CreateRole(name, description string, permCodes []string) (*model.Role, error) {
+func (s *UserService) CreateRole(name, description string, permCodes, allowedModules []string) (*model.Role, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
@@ -295,6 +295,9 @@ func (s *UserService) CreateRole(name, description string, permCodes []string) (
 	if err != nil {
 		return nil, common.SanitizeDBError(err)
 	}
+	if allowedModules != nil {
+		_ = s.roleRepo.SetAllowedModuleIDs(role.ID, allowedModules)
+	}
 	if s.bus != nil {
 		s.bus.Emit(model.EventLevelNormal, model.EventCategoryUser, "event.role.created", map[string]any{
 			"role": role.Name,
@@ -303,7 +306,7 @@ func (s *UserService) CreateRole(name, description string, permCodes []string) (
 	return role, nil
 }
 
-func (s *UserService) UpdateRole(roleID uint, name, description string, permCodes []string) error {
+func (s *UserService) UpdateRole(roleID uint, name, description string, permCodes, allowedModules []string) error {
 	role, err := s.roleRepo.FindByID(roleID)
 	if err != nil {
 		return common.NewAPIError(http.StatusNotFound, common.ErrRoleNotFound)
@@ -325,6 +328,11 @@ func (s *UserService) UpdateRole(roleID uint, name, description string, permCode
 	if err := s.roleRepo.UpdateRole(roleID, name, strings.TrimSpace(description), perms); err != nil {
 		return common.SanitizeDBError(err)
 	}
+	if allowedModules != nil {
+		if err := s.roleRepo.SetAllowedModuleIDs(roleID, allowedModules); err != nil {
+			return common.SanitizeDBError(err)
+		}
+	}
 	if s.bus != nil {
 		s.bus.Emit(model.EventLevelNormal, model.EventCategoryUser, "event.role.updated", map[string]any{
 			"role": name,
@@ -338,7 +346,7 @@ func (s *UserService) DeleteRole(roleID uint) error {
 	if err != nil {
 		return common.NewAPIError(http.StatusNotFound, common.ErrRoleNotFound)
 	}
-	if role.IsSystem || role.Name == "admin" {
+	if role.IsSystem || role.Name == "admin" || role.Name == "guest" {
 		return common.NewAPIError(http.StatusForbidden, common.ErrRoleCannotDeleteSystem)
 	}
 	cnt, err := s.roleRepo.CountUsersInRole(roleID)

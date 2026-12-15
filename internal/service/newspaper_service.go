@@ -30,25 +30,27 @@ type NewspaperTagDTO struct {
 }
 
 type NewspaperArticleDTO struct {
-	ID                 uint                     `json:"id"`
-	ModuleID           string                   `json:"module_id"`
-	Title              string                   `json:"title"`
-	Summary            string                   `json:"summary"`
-	AITitle            string                   `json:"ai_title,omitempty"`
-	AISummary          string                   `json:"ai_summary,omitempty"`
-	TranslatedTitle    string                   `json:"translated_title,omitempty"`
-	TranslatedSummary  string                   `json:"translated_summary,omitempty"`
-	TranslatedLanguage string                   `json:"translated_language,omitempty"`
-	Source             string                   `json:"source"`
-	Author             string                   `json:"author,omitempty"`
-	FromURL            string                   `json:"from_url"`
-	Content            string                   `json:"content"`
-	ContentType        string                   `json:"content_type"`
-	RenderType         string                   `json:"render_type"`
-	DatetimeReleased   time.Time                `json:"datetime_released"`
-	Quotation          *NewspaperQuotationDTO   `json:"quotation,omitempty"`
-	Attachments        []NewspaperAttachmentDTO `json:"attachments,omitempty"`
-	Tags               []NewspaperTagDTO        `json:"tags,omitempty"`
+	ID                       uint                     `json:"id"`
+	ModuleID                 string                   `json:"module_id"`
+	Title                    string                   `json:"title"`
+	Summary                  string                   `json:"summary"`
+	AITitle                  string                   `json:"ai_title,omitempty"`
+	AISummary                string                   `json:"ai_summary,omitempty"`
+	SourceLanguage           string                   `json:"source_language,omitempty"`
+	TranslatedTitle          string                   `json:"translated_title,omitempty"`
+	TranslatedSummary        string                   `json:"translated_summary,omitempty"`
+	TranslatedLanguage       string                   `json:"translated_language,omitempty"`
+	ShowSummaryBeforeContent bool                     `json:"show_summary_before_content,omitempty"`
+	Source                   string                   `json:"source"`
+	Author                   string                   `json:"author,omitempty"`
+	FromURL                  string                   `json:"from_url"`
+	Content                  string                   `json:"content"`
+	ContentType              string                   `json:"content_type"`
+	RenderType               string                   `json:"render_type"`
+	DatetimeReleased         time.Time                `json:"datetime_released"`
+	Quotation                *NewspaperQuotationDTO   `json:"quotation,omitempty"`
+	Attachments              []NewspaperAttachmentDTO `json:"attachments,omitempty"`
+	Tags                     []NewspaperTagDTO        `json:"tags,omitempty"`
 }
 
 type NewspaperResponse struct {
@@ -62,6 +64,7 @@ type NewspaperService struct {
 	newsRepo    *repository.NewspaperRepository
 	modRepo     *repository.ModuleRepository
 	clsRepo     *repository.ClassificationRepository
+	roleRepo    *repository.RoleRepository
 	cfgService  *ConfigService
 }
 
@@ -83,6 +86,10 @@ func (s *NewspaperService) AttachClassificationRepository(clsRepo *repository.Cl
 	s.clsRepo = clsRepo
 }
 
+func (s *NewspaperService) AttachRoleRepository(roleRepo *repository.RoleRepository) {
+	s.roleRepo = roleRepo
+}
+
 func (s *NewspaperService) ListSourceClassificationMeta() []SourceClassificationMetaDTO {
 	var cfgRepo *repository.ConfigRepository
 	if s.cfgService != nil {
@@ -92,7 +99,17 @@ func (s *NewspaperService) ListSourceClassificationMeta() []SourceClassification
 }
 
 func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, error) {
+	return s.GetLatestForRole(sourceFilter, 0, "")
+}
+
+func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, roleName string) (*NewspaperResponse, error) {
 	cfg := s.cfgService.GetNewspaperConfig()
+
+	isAdmin := true
+	var allowedSet map[string]bool
+	if s.roleRepo != nil {
+		isAdmin, _, allowedSet = ResolveAllowedModuleSet(s.roleRepo, roleID, roleName)
+	}
 
 	var rows []model.ScraperResult
 	summaryOnlyMap := make(map[string]bool)
@@ -106,6 +123,9 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 
 		if hasExplicitScraper {
 			for _, m := range scrapers {
+				if !isAdmin && !allowedSet[m.ID] {
+					continue
+				}
 				mc, hasRow := cfgMap[m.ID]
 				if hasRow && !mc.Visible {
 					continue
@@ -177,6 +197,9 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 	articles := make([]NewspaperArticleDTO, 0, len(rows))
 
 	for _, r := range rows {
+		if !isAdmin && !allowedSet[r.ModuleID] {
+			continue
+		}
 		if r.Source != "" && !sourceSet[r.Source] {
 			sourceSet[r.Source] = true
 			sources = append(sources, r.Source)
@@ -192,10 +215,6 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 		content := resolved.Content
 		contentType := r.ContentType
 		renderType := r.RenderType
-		if resolved.ContentReplaced {
-			contentType = "markdown"
-			renderType = "raw"
-		}
 		summaryOnly := summaryOnlyMap[r.ModuleID]
 		if summaryOnly {
 			content = ""
@@ -203,22 +222,24 @@ func (s *NewspaperService) GetLatest(sourceFilter string) (*NewspaperResponse, e
 			renderType = "raw"
 		}
 		dto := NewspaperArticleDTO{
-			ID:                 r.ID,
-			ModuleID:           r.ModuleID,
-			Title:              resolved.Title,
-			Summary:            resolved.Summary,
-			AITitle:            r.AITitle,
-			AISummary:          r.AISummary,
-			TranslatedTitle:    r.TranslatedTitle,
-			TranslatedSummary:  r.TranslatedSummary,
-			TranslatedLanguage: r.TranslatedLanguage,
-			Source:             r.Source,
-			Author:             r.Author,
-			FromURL:            r.FromURL,
-			Content:            content,
-			ContentType:        contentType,
-			RenderType:         renderType,
-			DatetimeReleased:   r.DatetimeReleased,
+			ID:                       r.ID,
+			ModuleID:                 r.ModuleID,
+			Title:                    resolved.Title,
+			Summary:                  resolved.Summary,
+			AITitle:                  r.AITitle,
+			AISummary:                r.AISummary,
+			SourceLanguage:           r.SourceLanguage,
+			TranslatedTitle:          r.TranslatedTitle,
+			TranslatedSummary:        r.TranslatedSummary,
+			TranslatedLanguage:       r.TranslatedLanguage,
+			ShowSummaryBeforeContent: resolved.ShowSummaryBeforeContent,
+			Source:                   r.Source,
+			Author:                   r.Author,
+			FromURL:                  r.FromURL,
+			Content:                  content,
+			ContentType:              contentType,
+			RenderType:               renderType,
+			DatetimeReleased:         r.DatetimeReleased,
 		}
 		if r.QuotationContent != "" {
 			dto.Quotation = &NewspaperQuotationDTO{

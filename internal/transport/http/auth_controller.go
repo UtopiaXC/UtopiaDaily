@@ -51,6 +51,7 @@ func (ctl *AuthController) SetupAdmin(c *gin.Context) {
 		Nickname        string `json:"nickname"`
 		Email           string `json:"email"`
 		Password        string `json:"password"`
+		SetupToken      string `json:"setup_token"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
@@ -78,6 +79,7 @@ func (ctl *AuthController) SetupAdmin(c *gin.Context) {
 		Nickname:        nickname,
 		Email:           email,
 		Password:        password,
+		SetupToken:      req.SetupToken,
 	}, c.ClientIP(), c.Request.UserAgent())
 	if err != nil {
 		common.RespondFromError(c, err)

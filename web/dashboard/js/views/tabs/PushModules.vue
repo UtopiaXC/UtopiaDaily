@@ -235,16 +235,7 @@
                                         </span>
                                         <span>{{ testing ? t('common.testing') : t('scraper.config.test') }}</span>
                                     </button>
-                                    <button
-                                        @click="saveConfig"
-                                        :disabled="saving"
-                                        class="ui-btn-primary text-xs py-1.5 px-3"
-                                    >
-                                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': saving }">
-                                            {{ saving ? 'sync' : 'save' }}
-                                        </span>
-                                        <span>{{ saving ? t('common.saving') : t('common.save') }}</span>
-                                    </button>
+                                    <AutoSaveStatus :status="configSaveStatus" :t="t" />
                                 </div>
                             </div>
 
@@ -438,9 +429,7 @@
                                 <button @click="previewActivePushTheme" class="ui-btn-secondary text-xs py-1 px-2.5">
                                     {{ t('theme.preview') }}
                                 </button>
-                                <button @click="savePushThemeConfig" :disabled="savingThemeCfg" class="ui-btn-primary text-xs py-1 px-2.5">
-                                    {{ savingThemeCfg ? t('common.saving') : t('common.save') }}
-                                </button>
+                                <AutoSaveStatus :status="themeSaveStatus" :t="t" />
                             </div>
                         </div>
                         <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -609,6 +598,7 @@ import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
 import StoreModal from '../../components/StoreModal.vue';
+import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 
 const OVERRIDABLE_SMTP_KEYS = new Set([
     'smtp_host',
@@ -621,7 +611,7 @@ const OVERRIDABLE_SMTP_KEYS = new Set([
 ]);
 
 export default {
-    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal },
+    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal, AutoSaveStatus },
     props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
     inject: {
@@ -643,6 +633,12 @@ export default {
             preparingEnv: false,
             enabling: false,
             saving: false,
+            hydrating: false,
+            hydratingTheme: false,
+            configSaveStatus: 'idle',
+            themeSaveStatus: 'idle',
+            configSaveTimer: null,
+            themeSaveTimer: null,
             testing: false,
             testModal: { show: false, recipient: '' },
             externalConfirm: { show: false },
@@ -691,9 +687,33 @@ export default {
             return cfg.slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
         }
     },
+    watch: {
+        formValues: {
+            deep: true,
+            handler() {
+                if (this.hydrating || !this.canEdit || !this.selectedModule) return;
+                clearTimeout(this.configSaveTimer);
+                this.configSaveStatus = 'saving';
+                this.configSaveTimer = setTimeout(() => this.saveConfig(), 450);
+            }
+        },
+        pushThemeForm: {
+            deep: true,
+            handler() {
+                if (this.hydratingTheme || !this.canEdit || !this.selectedPushTheme) return;
+                clearTimeout(this.themeSaveTimer);
+                this.themeSaveStatus = 'saving';
+                this.themeSaveTimer = setTimeout(() => this.savePushThemeConfig(), 450);
+            }
+        }
+    },
     mounted() {
         this.fetchModules();
         this.fetchLogs();
+    },
+    beforeUnmount() {
+        clearTimeout(this.configSaveTimer);
+        clearTimeout(this.themeSaveTimer);
     },
     methods: {
         hasTranslation(key) {
@@ -765,6 +785,9 @@ export default {
         },
         async fetchModuleDetail(id) {
             this.loadingDetail = true;
+            this.hydrating = true;
+            this.configSaveStatus = 'idle';
+            clearTimeout(this.configSaveTimer);
             try {
                 const res = await http.get(`/api/dashboard/push/modules/${encodeURIComponent(id)}`);
                 this.moduleDetail = res.data;
@@ -786,6 +809,7 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.loadingDetail = false;
+                this.$nextTick(() => { this.hydrating = false; });
             }
         },
         addArrayItem(key) {
@@ -866,14 +890,16 @@ export default {
         async saveConfig() {
             if (!this.selectedModule) return;
             this.saving = true;
+            this.configSaveStatus = 'saving';
             try {
                 await http.post(
                     `/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/config`,
                     this.buildConfigPayload()
                 );
+                this.configSaveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');
-                await this.fetchModuleDetail(this.selectedModule.module_id);
             } catch (err) {
+                this.configSaveStatus = 'error';
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.saving = false;
@@ -954,6 +980,9 @@ export default {
         },
         async selectPushTheme(th) {
             this.selectedPushTheme = th;
+            this.hydratingTheme = true;
+            this.themeSaveStatus = 'idle';
+            clearTimeout(this.themeSaveTimer);
             try {
                 const res = await http.get(`/api/dashboard/push/themes/${encodeURIComponent(th.theme_id)}`);
                 this.pushThemeDetail = res.data;
@@ -967,6 +996,8 @@ export default {
                 await this.previewActivePushTheme();
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.$nextTick(() => { this.hydratingTheme = false; });
             }
         },
         async previewActivePushTheme() {
@@ -984,14 +1015,17 @@ export default {
         async savePushThemeConfig() {
             if (!this.selectedPushTheme) return;
             this.savingThemeCfg = true;
+            this.themeSaveStatus = 'saving';
             try {
                 await http.put(
                     `/api/dashboard/push/themes/${encodeURIComponent(this.selectedPushTheme.theme_id)}/config`,
                     this.pushThemeForm
                 );
+                this.themeSaveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');
                 await this.previewActivePushTheme();
             } catch (err) {
+                this.themeSaveStatus = 'error';
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.savingThemeCfg = false;

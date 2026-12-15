@@ -246,6 +246,32 @@ html, body {
   color: #475569;
   font-size: 0.86rem;
 }
+.modern-ai-summary {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background-color: rgba(37, 99, 235, 0.05);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  border-left: 3px solid var(--accent, #2563eb);
+  color: #1e293b;
+  font-size: 0.875rem;
+}
+.modern-ai-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  margin-bottom: 6px;
+  border-radius: 4px;
+  background-color: var(--accent, #2563eb);
+  color: #ffffff;
+}
+.modern-ai-text {
+  margin: 0;
+  line-height: 1.55;
+}
 .modern-quote {
   margin: 12px 0;
   padding: 10px 12px;

@@ -37,8 +37,16 @@ type ClassificationOutput struct {
 	Tags              []TagAssignment `json:"tags"`
 	AITitle           string          `json:"ai_title,omitempty"`
 	AISummary         string          `json:"ai_summary,omitempty"`
+	SourceLanguage    string          `json:"source_language,omitempty"`
 	TranslatedTitle   string          `json:"translated_title,omitempty"`
 	TranslatedSummary string          `json:"translated_summary,omitempty"`
+}
+
+type LLMModelCandidate struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Size       int64  `json:"size,omitempty"`
+	ModifiedAt string `json:"modified_at,omitempty"`
 }
 
 type TagSpec struct {

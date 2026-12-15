@@ -4,18 +4,14 @@
       <div class="classic-edition-bar">
         <span class="classic-edition-date">{{ formattedCurrentDate }}</span>
         <div class="top-actions">
-          <div v-if="config.allow_theme_switch && themeOptions.length > 1" class="theme-switcher" role="group" :aria-label="t('newspaper.theme_label', 'Theme')">
-            <button
-              v-for="th in themeOptions"
-              :key="th.theme_id"
-              type="button"
-              class="theme-pill"
-              :class="{ active: activeTheme === th.theme_id }"
-              @click="$emit('switch-theme', th.theme_id)"
-            >
-              {{ t(th.name, th.theme_id) }}
-            </button>
-          </div>
+          <ThemeDropdown
+            v-if="config.allow_theme_switch && themeOptions.length > 1"
+            :themes="themeOptions"
+            :active-theme="activeTheme"
+            variant="classic"
+            :t="t"
+            @change="$emit('switch-theme', $event)"
+          />
 
           <LocaleDropdown
             :languages="languages"
@@ -106,7 +102,11 @@
               </span>
             </p>
 
-            <p v-if="showSummary(item)" class="article-summary">{{ plainText(item.summary) }}</p>
+            <div v-if="showAISummaryBanner(item)" class="article-ai-summary">
+              <span class="ai-summary-badge">{{ t('newspaper.ai_summary_badge', 'AI Summary') }}</span>
+              <p class="ai-summary-text">{{ plainText(item.summary) }}</p>
+            </div>
+            <p v-else-if="showSummary(item)" class="article-summary">{{ plainText(item.summary) }}</p>
 
             <blockquote v-if="item.quotation && item.quotation.content" class="article-quote">
               <p>
@@ -173,7 +173,11 @@
             </span>
           </p>
 
-          <p v-if="showSummary(item)" class="article-summary">{{ plainText(item.summary) }}</p>
+          <div v-if="showAISummaryBanner(item)" class="article-ai-summary">
+            <span class="ai-summary-badge">{{ t('newspaper.ai_summary_badge', 'AI Summary') }}</span>
+            <p class="ai-summary-text">{{ plainText(item.summary) }}</p>
+          </div>
+          <p v-else-if="showSummary(item)" class="article-summary">{{ plainText(item.summary) }}</p>
 
           <blockquote v-if="item.quotation && item.quotation.content" class="article-quote">
             <p>
@@ -230,6 +234,7 @@
 
 <script>
 import LocaleDropdown from '../components/LocaleDropdown.vue'
+import ThemeDropdown from '../components/ThemeDropdown.vue'
 import {
   sanitizeHttpUrl,
   renderMarkdown,
@@ -246,7 +251,7 @@ import {
 
 export default {
   name: 'ThemeClassic',
-  components: { LocaleDropdown },
+  components: { LocaleDropdown, ThemeDropdown },
   props: {
     mastheadTitle: String,
     mastheadSubtitle: String,
@@ -291,6 +296,9 @@ export default {
     mdHtml: renderMarkdown,
     plainText: stripMarkdownPlain,
     safeUrl: sanitizeHttpUrl,
+    showAISummaryBanner(item) {
+      return Boolean(item && item.show_summary_before_content && item.summary);
+    },
     showSummary(item) {
       return shouldShowSummary(item, this.config)
     },

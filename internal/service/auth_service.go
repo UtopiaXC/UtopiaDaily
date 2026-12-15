@@ -1,6 +1,9 @@
 package service
 
 import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/mail"
@@ -90,6 +93,7 @@ type SetupInput struct {
 	Nickname        string
 	Email           string
 	Password        string
+	SetupToken      string
 }
 
 type AuthResponse struct {
@@ -117,6 +121,9 @@ type AuthService struct {
 	attempts      *security.LoginAttemptsTracker
 	bus           *event.Bus
 	baseCfg       *config.Config
+	clsSvc        *ClassificationService
+	setupToken    string
+	configPath    string
 }
 
 func NewAuthService(
@@ -146,12 +153,41 @@ func (s *AuthService) AttachPasskeyRepository(repo *repository.PasskeyRepository
 	s.passkeyRepo = repo
 }
 
+func (s *AuthService) AttachClassificationService(clsSvc *ClassificationService) {
+	s.clsSvc = clsSvc
+}
+
 func (s *AuthService) IsSetupRequired() (bool, error) {
 	hasAdmin, err := s.userRepo.HasAdmin()
 	if err != nil {
 		return false, err
 	}
 	return !hasAdmin, nil
+}
+
+// EnsureSetupToken generates and persists a one-time setup activation token in config.yaml
+// if the system is not yet initialized, returning the active token.
+func (s *AuthService) EnsureSetupToken(configPath string) string {
+	s.configPath = configPath
+	req, err := s.IsSetupRequired()
+	if err != nil || !req {
+		return ""
+	}
+	if s.baseCfg != nil && strings.TrimSpace(s.baseCfg.Server.SetupToken) != "" {
+		s.setupToken = strings.TrimSpace(s.baseCfg.Server.SetupToken)
+		return s.setupToken
+	}
+	buf := make([]byte, 16)
+	_, _ = rand.Read(buf)
+	tok := hex.EncodeToString(buf)
+	s.setupToken = tok
+	if s.baseCfg != nil {
+		s.baseCfg.Server.SetupToken = tok
+		if strings.TrimSpace(configPath) != "" {
+			_ = config.SaveConfig(configPath, s.baseCfg)
+		}
+	}
+	return tok
 }
 
 func (s *AuthService) GetLoginPolicy() LoginPolicyDTO {
@@ -171,6 +207,12 @@ func (s *AuthService) SetupAdmin(input SetupInput, ip, ua string) (*AuthResponse
 	}
 	if hasAdmin {
 		return nil, common.NewAPIError(http.StatusConflict, common.ErrSetupAlreadyCompleted)
+	}
+	if s.setupToken != "" || s.configPath != "" {
+		provided := strings.TrimSpace(input.SetupToken)
+		if len(s.setupToken) == 0 || len(provided) == 0 || subtle.ConstantTimeCompare([]byte(provided), []byte(s.setupToken)) != 1 {
+			return nil, common.NewAPIError(http.StatusForbidden, common.ErrSetupTokenInvalid)
+		}
 	}
 
 	username := strings.TrimSpace(input.Username)
@@ -248,6 +290,9 @@ func (s *AuthService) SetupAdmin(input SetupInput, ip, ua string) (*AuthResponse
 			return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 		}
 	}
+	if v := strings.TrimSpace(input.DefaultLocale); v != "" && s.clsSvc != nil {
+		_ = s.clsSvc.ApplyDefaultProfileForLocale(v)
+	}
 
 	now := time.Now().UTC()
 	user := &model.User{
@@ -280,6 +325,15 @@ func (s *AuthService) SetupAdmin(input SetupInput, ip, ua string) (*AuthResponse
 		s.bus.Emit(model.EventLevelNormal, model.EventCategorySystem, "event.system.setup_completed", map[string]any{
 			"username": created.Username,
 		}, nil, "user", created.Username)
+	}
+
+	// Clear one-time setup token after activation
+	s.setupToken = ""
+	if s.baseCfg != nil && s.baseCfg.Server.SetupToken != "" {
+		s.baseCfg.Server.SetupToken = ""
+		if strings.TrimSpace(s.configPath) != "" {
+			_ = config.SaveConfig(s.configPath, s.baseCfg)
+		}
 	}
 
 	return &AuthResponse{

@@ -253,7 +253,41 @@ func (s *Server) ToolDefinitions() []ToolDefinition {
 	}
 }
 
-func (s *Server) callTool(_ context.Context, name string, args map[string]any) (string, bool) {
+type mcpWhitelistKey struct{}
+
+type mcpWhitelistValue struct {
+	isAdmin    bool
+	allowedIDs []string
+	allowedSet map[string]bool
+}
+
+// WithModuleWhitelist attaches the caller's role-based scraper module whitelist to ctx.
+func WithModuleWhitelist(ctx context.Context, isAdmin bool, allowedIDs []string) context.Context {
+	set := make(map[string]bool, len(allowedIDs))
+	for _, id := range allowedIDs {
+		if id != "" {
+			set[id] = true
+		}
+	}
+	return context.WithValue(ctx, mcpWhitelistKey{}, mcpWhitelistValue{
+		isAdmin:    isAdmin,
+		allowedIDs: allowedIDs,
+		allowedSet: set,
+	})
+}
+
+func moduleWhitelistFromContext(ctx context.Context) (bool, []string, map[string]bool) {
+	if ctx == nil {
+		return false, nil, nil
+	}
+	v, ok := ctx.Value(mcpWhitelistKey{}).(mcpWhitelistValue)
+	if !ok || v.isAdmin {
+		return false, nil, nil
+	}
+	return true, v.allowedIDs, v.allowedSet
+}
+
+func (s *Server) callTool(ctx context.Context, name string, args map[string]any) (string, bool) {
 	settings := s.GetSettings()
 	if args == nil {
 		args = map[string]any{}
@@ -261,17 +295,17 @@ func (s *Server) callTool(_ context.Context, name string, args map[string]any) (
 
 	switch name {
 	case "search_news":
-		return s.toolSearchNews(args, settings, 0)
+		return s.toolSearchNews(ctx, args, settings, 0)
 	case "get_latest_news":
 		defaultHours := 24
 		if h := argInt(args, "hours", 0); h > 0 {
 			defaultHours = h
 		}
-		return s.toolSearchNews(args, settings, defaultHours)
+		return s.toolSearchNews(ctx, args, settings, defaultHours)
 	case "get_article_detail":
-		return s.toolGetArticleDetail(args, settings)
+		return s.toolGetArticleDetail(ctx, args, settings)
 	case "list_news_sources":
-		return s.toolListSources()
+		return s.toolListSources(ctx)
 	case "list_news_tags":
 		return s.toolListTags()
 	default:
@@ -279,7 +313,7 @@ func (s *Server) callTool(_ context.Context, name string, args map[string]any) (
 	}
 }
 
-func (s *Server) toolSearchNews(args map[string]any, settings RuntimeSettings, defaultHours int) (string, bool) {
+func (s *Server) toolSearchNews(ctx context.Context, args map[string]any, settings RuntimeSettings, defaultHours int) (string, bool) {
 	limit := argInt(args, "limit", 20)
 	if limit <= 0 {
 		limit = 20
@@ -302,12 +336,15 @@ func (s *Server) toolSearchNews(args map[string]any, settings RuntimeSettings, d
 		since = &t
 	}
 
+	enforce, allowedIDs, _ := moduleWhitelistFromContext(ctx)
 	items, total, err := s.scraperRepo.MCPQueryNews(repository.MCPNewsQueryParams{
-		Query:  argString(args, "query"),
-		Source: argString(args, "source"),
-		Tag:    argString(args, "tag"),
-		Since:  since,
-		Limit:  limit,
+		Query:            argString(args, "query"),
+		Source:           argString(args, "source"),
+		Tag:              argString(args, "tag"),
+		Since:            since,
+		Limit:            limit,
+		EnforceWhitelist: enforce,
+		AllowedModuleIDs: allowedIDs,
 	})
 	if err != nil {
 		return fmt.Sprintf("query error: %v", err), true
@@ -344,13 +381,16 @@ func (s *Server) toolSearchNews(args map[string]any, settings RuntimeSettings, d
 	return string(payload), false
 }
 
-func (s *Server) toolGetArticleDetail(args map[string]any, settings RuntimeSettings) (string, bool) {
+func (s *Server) toolGetArticleDetail(ctx context.Context, args map[string]any, settings RuntimeSettings) (string, bool) {
 	id := argInt(args, "id", 0)
 	if id <= 0 {
 		return "missing or invalid article id", true
 	}
 	rec, err := s.scraperRepo.GetDetailByID(uint(id))
 	if err != nil || rec == nil {
+		return fmt.Sprintf("article %d not found", id), true
+	}
+	if enforce, _, allowedSet := moduleWhitelistFromContext(ctx); enforce && !allowedSet[rec.ModuleID] {
 		return fmt.Sprintf("article %d not found", id), true
 	}
 	detail := map[string]any{
@@ -379,12 +419,16 @@ func (s *Server) toolGetArticleDetail(args map[string]any, settings RuntimeSetti
 	return string(payload), false
 }
 
-func (s *Server) toolListSources() (string, bool) {
+func (s *Server) toolListSources(ctx context.Context) (string, bool) {
+	enforce, _, allowedSet := moduleWhitelistFromContext(ctx)
 	mods := make([]map[string]any, 0)
 	if s.modRepo != nil {
 		list, err := s.modRepo.ListByKind(model.ModuleKindScraper)
 		if err == nil {
 			for _, m := range list {
+				if enforce && !allowedSet[m.ID] {
+					continue
+				}
 				mods = append(mods, map[string]any{
 					"module_id":   m.ID,
 					"name":        m.NameKey,
@@ -394,7 +438,16 @@ func (s *Server) toolListSources() (string, bool) {
 			}
 		}
 	}
-	sources, _ := s.scraperRepo.ListDistinctSources()
+	var sources []string
+	if !enforce {
+		sources, _ = s.scraperRepo.ListDistinctSources()
+	} else {
+		for _, m := range mods {
+			if id, ok := m["module_id"].(string); ok && id != "" {
+				sources = append(sources, id)
+			}
+		}
+	}
 	payload, _ := json.MarshalIndent(map[string]any{
 		"modules":         mods,
 		"article_sources": sources,

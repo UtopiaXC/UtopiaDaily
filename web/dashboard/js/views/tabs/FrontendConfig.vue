@@ -83,17 +83,7 @@
                     <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider">
                         {{ t('frontend_cfg.general_title') }}
                     </span>
-                    <button
-                        v-if="canEdit"
-                        @click="saveGeneral"
-                        :disabled="savingGeneral"
-                        class="ui-btn-primary text-xs py-1.5 px-3"
-                    >
-                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': savingGeneral }">
-                            {{ savingGeneral ? 'sync' : 'save' }}
-                        </span>
-                        <span>{{ savingGeneral ? t('common.saving') : t('frontend_cfg.save_general') }}</span>
-                    </button>
+                    <AutoSaveStatus v-if="canEdit" :status="generalSaveStatus" :t="t" />
                 </div>
 
                 <div v-if="configs.length === 0" class="p-8 text-center text-slate-400 text-sm">
@@ -151,17 +141,7 @@
                     <span class="font-semibold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider block">
                         {{ t('frontend_cfg.modules_title') }}
                     </span>
-                    <button
-                        v-if="canEdit"
-                        @click="saveModules"
-                        :disabled="savingModules"
-                        class="ui-btn-primary text-xs py-1.5 px-3"
-                    >
-                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': savingModules }">
-                            {{ savingModules ? 'sync' : 'save' }}
-                        </span>
-                        <span>{{ savingModules ? t('common.saving') : t('frontend_cfg.save_modules') }}</span>
-                    </button>
+                    <AutoSaveStatus v-if="canEdit" :status="modulesSaveStatus" :t="t" />
                 </div>
 
                 <div class="px-4 py-2.5 border-b border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#18181c]/60 text-xs text-slate-500 dark:text-slate-400">
@@ -333,9 +313,10 @@ import CustomSelect from '../../components/CustomSelect.vue';
 import NewspaperThemeModal from '../../components/NewspaperThemeModal.vue';
 import StoreModal from '../../components/StoreModal.vue';
 import SourceClassificationTagFilter from '../../components/SourceClassificationTagFilter.vue';
+import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 
 export default {
-    components: { CustomSelect, NewspaperThemeModal, StoreModal, SourceClassificationTagFilter },
+    components: { CustomSelect, NewspaperThemeModal, StoreModal, SourceClassificationTagFilter, AutoSaveStatus },
     props: ['t', 'currentUser', 'currentLocale'],
     inject: {
         showToast: { from: 'showToast' },
@@ -349,11 +330,36 @@ export default {
             expandedSources: {},
             themes: [],
             loading: false,
+            hydrating: false,
             savingGeneral: false,
             savingModules: false,
+            generalSaveStatus: 'idle',
+            modulesSaveStatus: 'idle',
+            generalTimer: null,
+            modulesTimer: null,
             studioOpen: false,
             storeOpen: false
         };
+    },
+    watch: {
+        configs: {
+            deep: true,
+            handler() {
+                if (this.hydrating || !this.canEdit) return;
+                clearTimeout(this.generalTimer);
+                this.generalSaveStatus = 'saving';
+                this.generalTimer = setTimeout(() => this.saveGeneral(), 450);
+            }
+        },
+        moduleConfigs: {
+            deep: true,
+            handler() {
+                if (this.hydrating || !this.canEdit) return;
+                clearTimeout(this.modulesTimer);
+                this.modulesSaveStatus = 'saving';
+                this.modulesTimer = setTimeout(() => this.saveModules(), 450);
+            }
+        }
     },
     computed: {
         activeThemeSummary() {
@@ -374,6 +380,10 @@ export default {
     mounted() {
         this.fetchAll();
     },
+    beforeUnmount() {
+        clearTimeout(this.generalTimer);
+        clearTimeout(this.modulesTimer);
+    },
     methods: {
         hasTranslation(key) {
             if (!key) return false;
@@ -393,6 +403,7 @@ export default {
         },
         async fetchAll() {
             this.loading = true;
+            this.hydrating = true;
             try {
                 const [cfgRes, modRes, themeRes] = await Promise.all([
                     http.get('/api/dashboard/frontend-config'),
@@ -418,6 +429,7 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.loading = false;
+                this.$nextTick(() => { this.hydrating = false; });
             }
         },
         async saveGeneral() {
@@ -427,11 +439,13 @@ export default {
                 payload[conf.key] = String(conf.value ?? '');
             });
             this.savingGeneral = true;
+            this.generalSaveStatus = 'saving';
             try {
                 await http.put('/api/dashboard/frontend-config', { configs: payload });
+                this.generalSaveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');
-                await this.fetchAll();
             } catch (err) {
+                this.generalSaveStatus = 'error';
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.savingGeneral = false;
@@ -458,11 +472,13 @@ export default {
                 sort_order: typeof m.sort_order === 'number' ? m.sort_order : idx
             }));
             this.savingModules = true;
+            this.modulesSaveStatus = 'saving';
             try {
                 await http.put('/api/dashboard/frontend-config/modules', { modules: items });
+                this.modulesSaveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');
-                await this.fetchAll();
             } catch (err) {
+                this.modulesSaveStatus = 'error';
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.savingModules = false;
