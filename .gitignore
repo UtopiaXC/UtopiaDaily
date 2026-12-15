@@ -1,12 +1,19 @@
 # Runtime Data & Build Outputs
 /data/db/
+/data/logs/
+/data/plugins/
+/data/themes/
+/data/models/
 /data/config/*.yaml
 !/data/config/config.example.yaml
 /data/cache/
 /logs/
 /cache/
 /models/
+/plugins/
+/themes/
 /utopia_daily
+*.exe
 /bin/
 *.db
 *.db-wal
@@ -19,15 +26,21 @@ web/dashboard/dist/
 web/newspaper/node_modules/
 web/newspaper/dist/
 
-# Python Plugins Runtime Environments
-plugins/**/.venv/
+# Plugin Runtime Environments
+**/.venv/
+**/node_modules/
+.runtime_state.json
 **/__pycache__/
 *.py[cod]
 *$py.class
 
-# Environment & OS
+# IDE, Environment & OS
+.vscode/
+.idea/
 .env
+.env.*
 .DS_Store
+Thumbs.db
 
 # IDE
 .idea/**/workspace.xml

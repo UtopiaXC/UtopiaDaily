@@ -34,14 +34,20 @@ func nodeDepsHash(dir string) string {
 
 func (p *NodeProvider) IsEnvReady(dir string) bool {
 	if !p.HasDependencies(dir) {
+		if stamp, err := readStateStamp(dir); err == nil && stamp.Platform != "" && stamp.Platform != currentPlatform() {
+			return false
+		}
 		_, _, _, _, err := findNodeExecutable(context.Background())
 		return err == nil
 	}
 	if !dirExists(filepath.Join(dir, "node_modules")) {
 		return false
 	}
-	if stamp, err := readStateStamp(dir); err == nil && stamp.Runtime == RuntimeNode && stamp.DepHash != "" {
-		if stamp.DepHash != nodeDepsHash(dir) {
+	if stamp, err := readStateStamp(dir); err == nil && stamp.Runtime == RuntimeNode {
+		if stamp.Platform != "" && stamp.Platform != currentPlatform() {
+			return false
+		}
+		if stamp.DepHash != "" && stamp.DepHash != nodeDepsHash(dir) {
 			return false
 		}
 	}
@@ -172,8 +178,11 @@ func (p *TypeScriptProvider) IsEnvReady(dir string) bool {
 	if hasPkg && !dirExists(filepath.Join(dir, "node_modules")) {
 		return false
 	}
-	if stamp, err := readStateStamp(dir); err == nil && stamp.Runtime == RuntimeTypeScript && stamp.DepHash != "" {
-		if stamp.DepHash != nodeDepsHash(dir) {
+	if stamp, err := readStateStamp(dir); err == nil && stamp.Runtime == RuntimeTypeScript {
+		if stamp.Platform != "" && stamp.Platform != currentPlatform() {
+			return false
+		}
+		if stamp.DepHash != "" && stamp.DepHash != nodeDepsHash(dir) {
 			return false
 		}
 	}

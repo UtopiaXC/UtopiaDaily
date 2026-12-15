@@ -66,16 +66,20 @@ WORKDIR /app
 
 COPY --from=backend-builder /out/utopia_daily /app/utopia_daily
 COPY data/config/config.example.yaml /app/data/config/config.example.yaml
-COPY plugins /app/plugins
 
-RUN APP_VERSION="${APP_VERSION}" python3 -c "import json, os, re; mp='/app/plugins/scrapers/example_hn_rss/manifest.json'; py='/app/plugins/scrapers/example_hn_rss/main.py'; v=os.environ.get('APP_VERSION','0.2.0'); (lambda d: json.dump({**d, 'version': v}, open(mp, 'w'), indent=2))(json.load(open(mp))) if os.path.exists(mp) else None; open(py, 'w').write(re.sub(r'UtopiaDaily/[0-9A-Za-z._-]+', 'UtopiaDaily/' + v, open(py).read())) if os.path.exists(py) else None" \
-    && mkdir -p \
+RUN mkdir -p \
     /app/data/config \
     /app/data/db \
+    /app/data/logs \
+    /app/data/models/onnx \
+    /app/data/plugins/scrapers \
+    /app/data/plugins/push \
+    /app/data/themes/newspaper \
+    /app/data/themes/push \
     /app/cache/locales \
-    /app/logs \
-    /app/plugins/scrapers \
-    /app/plugins/push
+    /app/cache/onnx_runtime
+
+VOLUME ["/app/data"]
 
 EXPOSE 8000
 

@@ -1,7 +1,0 @@
-{
-  "theme.push_modern.name": "Modern Card Brief",
-  "theme.push_modern.description": "Crisp slate header with card-styled digest blocks",
-  "theme.push_modern.config.header_bg.desc": "Header Background Color",
-  "theme.push_modern.config.accent_color.desc": "Link Accent Color",
-  "theme.push_modern.config.show_summary.desc": "Show Article Summary"
-}

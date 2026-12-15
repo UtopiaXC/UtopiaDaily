@@ -128,3 +128,34 @@ func TestParseNodeVersion(t *testing.T) {
 		t.Fatalf("did not expect 20.18 to support native TS")
 	}
 }
+
+func TestStateStampPlatformMismatchInvalidatesReady(t *testing.T) {
+	tmp := t.TempDir()
+	reqPath := filepath.Join(tmp, "requirements.txt")
+	if err := os.WriteFile(reqPath, []byte("requests==2.32.0\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	venvPy := VenvPythonPath(tmp)
+	if err := os.MkdirAll(filepath.Dir(venvPy), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(venvPy, []byte("stub"), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	pyProv := NewPythonProvider()
+	if err := writeStateStamp(tmp, RuntimePython, pythonDepsHash(tmp)); err != nil {
+		t.Fatal(err)
+	}
+	if !pyProv.IsEnvReady(tmp) {
+		t.Fatalf("expected venv ready for current platform")
+	}
+
+	foreignStamp := `{"runtime":"python","deps_hash":"` + pythonDepsHash(tmp) + `","platform":"foreignos/foreignarch"}`
+	if err := os.WriteFile(filepath.Join(tmp, stateFileName), []byte(foreignStamp), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if pyProv.IsEnvReady(tmp) {
+		t.Fatalf("expected venv ready=false when platform in state stamp differs from host platform")
+	}
+}

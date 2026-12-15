@@ -88,6 +88,9 @@ func cleanPythonEnv() []string {
 func (p *PythonProvider) IsEnvReady(dir string) bool {
 	if !p.HasDependencies(dir) {
 		if py := VenvPythonPath(dir); fileExists(py) {
+			if stamp, err := readStateStamp(dir); err == nil && stamp.Platform != "" && stamp.Platform != currentPlatform() {
+				return false
+			}
 			if _, _, ok := probePythonExecutable(context.Background(), py); ok {
 				return true
 			}
@@ -95,6 +98,9 @@ func (p *PythonProvider) IsEnvReady(dir string) bool {
 		}
 		stamp, err := readStateStamp(dir)
 		if err != nil || stamp.Runtime != RuntimePython {
+			return false
+		}
+		if stamp.Platform != "" && stamp.Platform != currentPlatform() {
 			return false
 		}
 		_, _, err = findValidPython(context.Background())
@@ -106,6 +112,9 @@ func (p *PythonProvider) IsEnvReady(dir string) bool {
 	}
 	stamp, err := readStateStamp(dir)
 	if err != nil || stamp.Runtime != RuntimePython {
+		return false
+	}
+	if stamp.Platform != "" && stamp.Platform != currentPlatform() {
 		return false
 	}
 	if stamp.DepHash != "" && stamp.DepHash != pythonDepsHash(dir) {

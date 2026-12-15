@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -46,8 +47,13 @@ type Provider interface {
 // StateStamp records the prepared runtime state and dependency hash inside a plugin directory.
 type StateStamp struct {
 	Runtime   string `json:"runtime"`
+	Platform  string `json:"platform,omitempty"`
 	DepHash   string `json:"dep_hash"`
 	UpdatedAt string `json:"updated_at"`
+}
+
+func currentPlatform() string {
+	return goruntime.GOOS + "/" + goruntime.GOARCH
 }
 
 // Manager holds all registered script runtime providers.
@@ -329,6 +335,7 @@ func readStateStamp(dir string) (*StateStamp, error) {
 func writeStateStamp(dir, runtimeID, depHash string) error {
 	stamp := StateStamp{
 		Runtime:   runtimeID,
+		Platform:  currentPlatform(),
 		DepHash:   depHash,
 		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
 	}

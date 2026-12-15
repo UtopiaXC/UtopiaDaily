@@ -443,8 +443,8 @@ func (s *StoreService) ensureNotBuiltin(packageID, kind string) error {
 }
 
 func (s *StoreService) resolvePackageDirs(packageID, kind string) (string, string, error) {
-	pluginsDir := "plugins"
-	themesDir := "themes"
+	pluginsDir := filepath.Join("data", "plugins")
+	themesDir := filepath.Join("data", "themes")
 	if s.baseCfg != nil {
 		if s.baseCfg.Storage.PluginsDir != "" {
 			pluginsDir = s.baseCfg.Storage.PluginsDir

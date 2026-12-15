@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -125,15 +126,21 @@ func NewClassificationService(
 	cfg *config.Config,
 ) *ClassificationService {
 	cacheDir := "cache"
-	if cfg != nil && cfg.Storage.CacheDir != "" {
-		cacheDir = cfg.Storage.CacheDir
+	modelsDir := filepath.Join("data", "models")
+	if cfg != nil {
+		if cfg.Storage.CacheDir != "" {
+			cacheDir = cfg.Storage.CacheDir
+		}
+		if cfg.Storage.ModelsDir != "" {
+			modelsDir = cfg.Storage.ModelsDir
+		}
 	}
 	bgCtx, bgCancel := context.WithCancel(context.Background())
 	return &ClassificationService{
 		clsRepo:  clsRepo,
 		cfgRepo:  cfgRepo,
 		modRepo:  modRepo,
-		onnxMgr:  classification.NewONNXManager(cacheDir, "models/onnx"),
+		onnxMgr:  classification.NewONNXManager(cacheDir, filepath.Join(modelsDir, "onnx")),
 		llmCls:   classification.NewLLMClassifier(),
 		bus:      bus,
 		cfg:      cfg,
@@ -167,6 +174,12 @@ func (s *ClassificationService) Start() {
 		s.doneCh = make(chan struct{})
 
 		go s.workerLoop(s.bgCtx)
+
+		if sysMap, err := s.cfgRepo.GetMap(); err == nil {
+			if strings.EqualFold(strings.TrimSpace(sysMap["classification_provider"]), "onnx") && !s.onnxMgr.EnvStatus().Ready {
+				s.StartPrepareONNXEnvJob()
+			}
+		}
 	})
 }
 

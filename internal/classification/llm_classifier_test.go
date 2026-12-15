@@ -535,3 +535,83 @@ func TestLLMClassifierAITitleSummaryAndConditionalTranslation(t *testing.T) {
 		t.Fatalf("expected 4 words in translated_summary, got %q", outOn.TranslatedSummary)
 	}
 }
+
+func TestSameLanguagePreservesFullTitleAndSummary(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		// Simulate small LLM shortening translated_summary when source is already zh_CN
+		resp := `{"ai_title":"甘肃会宁5.8级地震致61人遇难","ai_summary":"甘肃会宁发生5.8级地震，造成61人遇难、121人受伤，其中甘肃受灾最重，另有宁夏2人死亡。","translated_title":"甘肃会宁地震","translated_summary":"甘肃会宁发生5.8级地震。","groups":{"Topic":{"reason":"地震","tags":[{"tag":"Tech","confidence":0.85}]}}}`
+		_ = json.NewEncoder(w).Encode(map[string]any{"message": map[string]string{"content": resp}})
+	}))
+	defer srv.Close()
+
+	cls := NewLLMClassifier()
+	out, err := cls.ClassifyItemWithExtras(context.Background(), InputItem{
+		Title:   "甘肃会宁5.8级地震",
+		Content: "甘肃会宁5.8级地震致61人遇难、121人受伤",
+	}, EngineOptions{
+		Provider:               "llm",
+		LLMProtocol:            "ollama",
+		LLMURL:                 srv.URL,
+		LLMModel:               "qwen3.5:0.8b",
+		Confidence:             60,
+		TranslateEnabled:       true,
+		TranslateTarget:        "zh_CN",
+		TranslateTitleMaxLen:   25,
+		TranslateSummaryMaxLen: 120,
+		Profile:                testClassificationProfile(),
+	})
+	if err != nil {
+		t.Fatalf("ClassifyItemWithExtras failed: %v", err)
+	}
+	if out.TranslatedTitle != out.AITitle {
+		t.Fatalf("expected same-language translated_title to match ai_title %q, got %q", out.AITitle, out.TranslatedTitle)
+	}
+	if out.TranslatedSummary != out.AISummary {
+		t.Fatalf("expected same-language translated_summary to preserve full ai_summary %q, got %q", out.AISummary, out.TranslatedSummary)
+	}
+}
+
+func TestUntranslatedOutputTriggersFocusedFallback(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		if calls == 1 {
+			// 0.8B model forgets to translate into Chinese on first pass
+			resp := `{"ai_title":"GPT-6.3 Astra excels in 3D","ai_summary":"GPT-6.3 Astra leads benchmarks for video and 3D modeling on Hacker News.","translated_title":"GPT-6.3 Astra excels in 3D","translated_summary":"GPT-6.3 Astra leads benchmarks for video and 3D modeling.","groups":{"Topic":{"reason":"AI","tags":[{"tag":"Tech","confidence":0.9}]}}}`
+			_ = json.NewEncoder(w).Encode(map[string]any{"message": map[string]string{"content": resp}})
+			return
+		}
+		// Focused translation fallback succeeds in Chinese
+		resp := `{"translated_title":"GPT-6.3 Astra 在三维建模表现出色","translated_summary":"GPT-6.3 Astra 在视频生成与三维建模基准测试中表现领先。"}`
+		_ = json.NewEncoder(w).Encode(map[string]any{"message": map[string]string{"content": resp}})
+	}))
+	defer srv.Close()
+
+	cls := NewLLMClassifier()
+	out, err := cls.ClassifyItemWithExtras(context.Background(), InputItem{
+		Title:   "GPT-6.3 Astra is a beast",
+		Content: "GPT-6.3 Astra video creation and 3D modeling discussion",
+	}, EngineOptions{
+		Provider:               "llm",
+		LLMProtocol:            "ollama",
+		LLMURL:                 srv.URL,
+		LLMModel:               "qwen3.5:0.8b",
+		Confidence:             60,
+		TranslateEnabled:       true,
+		TranslateTarget:        "zh_CN",
+		TranslateTitleMaxLen:   25,
+		TranslateSummaryMaxLen: 120,
+		Profile:                testClassificationProfile(),
+	})
+	if err != nil {
+		t.Fatalf("ClassifyItemWithExtras failed: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("expected 2 LLM calls (classify + translation fallback), got %d", calls)
+	}
+	if !isTextInTargetLanguage(out.TranslatedTitle, "zh_CN") || !isTextInTargetLanguage(out.TranslatedSummary, "zh_CN") {
+		t.Fatalf("expected Chinese translated output after fallback, got title=%q summary=%q", out.TranslatedTitle, out.TranslatedSummary)
+	}
+}

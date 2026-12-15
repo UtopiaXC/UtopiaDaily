@@ -157,6 +157,8 @@ func main() {
 		os.Exit(1)
 	}
 
+	go scraperSvc.ReconcileEnabledEnvironments(context.Background())
+
 	sched := scheduler.NewScheduler(modRepo, pushRepo, dispatcher)
 	reloadSched := func() {
 		if err := sched.Reload(); err != nil {

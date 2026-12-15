@@ -137,7 +137,38 @@ func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputIt
 		return ClassificationOutput{}, err
 	}
 
-	return parseLLMClassificationWithExtras(contentStr, opts)
+	out, err := parseLLMClassificationWithExtras(contentStr, opts)
+	if err != nil {
+		return ClassificationOutput{}, err
+	}
+
+	if opts.TranslateEnabled {
+		tMax := opts.TranslateTitleMaxLen
+		if tMax <= 0 {
+			tMax = 25
+		}
+		sMax := opts.TranslateSummaryMaxLen
+		if sMax <= 0 {
+			sMax = 120
+		}
+		needTitle := strings.TrimSpace(out.AITitle) != "" && !isTextInTargetLanguage(out.TranslatedTitle, opts.TranslateTarget)
+		needSummary := strings.TrimSpace(out.AISummary) != "" && !isTextInTargetLanguage(out.TranslatedSummary, opts.TranslateTarget)
+		if needTitle || needSummary {
+			if trTitle, trSummary, trErr := l.translateTitleAndSummary(
+				ctx, protocol, baseURL, opts.LLMAPIKey, modelName,
+				out.AITitle, out.AISummary, opts.TranslateTarget, tMax, sMax,
+			); trErr == nil {
+				if needTitle && strings.TrimSpace(trTitle) != "" {
+					out.TranslatedTitle = TruncateByCharOrWordLimit(trTitle, tMax)
+				}
+				if needSummary && strings.TrimSpace(trSummary) != "" {
+					out.TranslatedSummary = TruncateByCharOrWordLimit(trSummary, sMax)
+				}
+			}
+		}
+	}
+
+	return out, nil
 }
 
 func buildOllamaTaxonomySchema(profile ProfileSpec) map[string]any {
@@ -281,9 +312,10 @@ func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts Engi
 	}
 
 	var exampleSB strings.Builder
-	exampleSB.WriteString(`{"ai_title":"<concise headline <=25 Chinese chars>","ai_summary":"<concise 1-2 sentence summary>",`)
+	exampleSB.WriteString(`{"ai_title":"<5W1H factual news headline <=25 Chinese chars>","ai_summary":"<concise 1-2 sentence factual lead>",`)
 	if opts.TranslateEnabled {
-		exampleSB.WriteString(`"translated_title":"<translated title>","translated_summary":"<translated summary>",`)
+		targetLang := translateLanguageLabel(opts.TranslateTarget)
+		exampleSB.WriteString(fmt.Sprintf(`"translated_title":"<title in %s>","translated_summary":"<summary in %s>",`, targetLang, targetLang))
 	}
 	exampleSB.WriteString(`"groups":{`)
 	addedExample := 0
@@ -316,7 +348,8 @@ func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts Engi
 	sb.WriteString("You are a fast, exact news tagging & summarization engine. Return ONLY valid JSON matching:\n")
 	sb.WriteString(exampleSB.String() + "\n\n")
 	sb.WriteString("Rules:\n")
-	sb.WriteString("- ai_title: factual headline matching article language, strictly <=25 Chinese characters. ai_summary: concise factual summary.\n")
+	sb.WriteString("- ai_title: concrete 5W1H news headline (Who + What + Key Fact/Number/Place/Time where present) in the article's original language, strictly <=25 Chinese chars or words; never vague slogans.\n")
+	sb.WriteString("- ai_summary: concise 1-2 sentence factual lead with key details and outcome.\n")
 	if opts.TranslateEnabled {
 		tMax := opts.TranslateTitleMaxLen
 		if tMax <= 0 {
@@ -326,7 +359,8 @@ func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts Engi
 		if sMax <= 0 {
 			sMax = 120
 		}
-		sb.WriteString(fmt.Sprintf("- Translate into %s: translated_title <=%d chars/words, translated_summary <=%d chars/words.\n", translateLanguageLabel(opts.TranslateTarget), tMax, sMax))
+		targetLang := translateLanguageLabel(opts.TranslateTarget)
+		sb.WriteString(fmt.Sprintf("- translated_title (<=%d chars/words) & translated_summary (<=%d chars/words): MUST be in %s. If already in %s, copy ai_title and ai_summary verbatim without shortening; otherwise translate completely into %s.\n", tMax, sMax, targetLang, targetLang, targetLang))
 	}
 	sb.WriteString("- Classify EVERY group independently using exact Tag names only; never output unlisted names.\n")
 	sb.WriteString("- `optional_keywords` are ONLY auxiliary hints, NOT required match conditions; map semantic matches.\n")
@@ -915,6 +949,12 @@ func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (Cl
 			}
 			out.TranslatedTitle = TruncateByCharOrWordLimit(decodeOptionalStringField(topMap, "translated_title"), tMax)
 			out.TranslatedSummary = TruncateByCharOrWordLimit(decodeOptionalStringField(topMap, "translated_summary"), sMax)
+			if out.AITitle != "" && isTextInTargetLanguage(out.AITitle, opts.TranslateTarget) {
+				out.TranslatedTitle = TruncateByCharOrWordLimit(out.AITitle, tMax)
+			}
+			if out.AISummary != "" && isTextInTargetLanguage(out.AISummary, opts.TranslateTarget) {
+				out.TranslatedSummary = TruncateByCharOrWordLimit(out.AISummary, sMax)
+			}
 		}
 	}
 
@@ -1345,4 +1385,89 @@ func (l *LLMClassifier) PullOllamaModel(ctx context.Context, baseURL, modelName 
 		return pullCtx.Err()
 	}
 	return nil
+}
+
+func isTextInTargetLanguage(text, target string) bool {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return false
+	}
+	var hanCount, kanaCount, hangulCount, latinCount int
+	for _, r := range trimmed {
+		switch {
+		case unicode.Is(unicode.Han, r):
+			hanCount++
+		case unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r):
+			kanaCount++
+		case unicode.Is(unicode.Hangul, r):
+			hangulCount++
+		case (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'):
+			latinCount++
+		}
+	}
+	norm := strings.ToLower(strings.TrimSpace(target))
+	switch {
+	case strings.HasPrefix(norm, "zh"), norm == "":
+		if kanaCount > 0 || hangulCount > 0 {
+			return false
+		}
+		return hanCount >= 2 && hanCount*3 >= (hanCount+latinCount)
+	case strings.HasPrefix(norm, "ja"):
+		return kanaCount >= 1
+	case strings.HasPrefix(norm, "ko"):
+		return hangulCount >= 1
+	case strings.HasPrefix(norm, "en"):
+		return latinCount >= 3 && hanCount == 0 && kanaCount == 0 && hangulCount == 0
+	default:
+		return true
+	}
+}
+
+func (l *LLMClassifier) translateTitleAndSummary(
+	ctx context.Context,
+	protocol, baseURL, apiKey, modelName string,
+	aiTitle, aiSummary, targetCode string,
+	titleMax, summaryMax int,
+) (string, string, error) {
+	targetLabel := translateLanguageLabel(targetCode)
+	sysPrompt := fmt.Sprintf(
+		`Translate the given headline and summary into %s. Return ONLY valid JSON: {"translated_title":"<headline in %s, <=%d chars/words>","translated_summary":"<summary in %s, <=%d chars/words>"}. Never keep source language if it differs from %s.`,
+		targetLabel, targetLabel, titleMax, targetLabel, summaryMax, targetLabel,
+	)
+	userPrompt := fmt.Sprintf("Headline: %s\nSummary: %s", strings.TrimSpace(aiTitle), strings.TrimSpace(aiSummary))
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"translated_title":   map[string]any{"type": "string"},
+			"translated_summary": map[string]any{"type": "string"},
+		},
+		"required":             []string{"translated_title", "translated_summary"},
+		"additionalProperties": false,
+	}
+
+	var raw string
+	var err error
+	switch protocol {
+	case "ollama":
+		raw, err = l.callOllamaChat(ctx, baseURL, modelName, sysPrompt, userPrompt, schema)
+	case "openai":
+		raw, err = l.callOpenAIChat(ctx, baseURL, apiKey, modelName, sysPrompt, userPrompt)
+	default:
+		return "", "", fmt.Errorf("unsupported LLM protocol: %s", protocol)
+	}
+	if err != nil {
+		return "", "", err
+	}
+
+	jsonText := extractJSONPayload(raw)
+	if jsonText == "" {
+		return "", "", errors.New("translation fallback returned non-JSON")
+	}
+	var parsed map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(jsonText), &parsed); err != nil {
+		return "", "", err
+	}
+	trTitle := decodeOptionalStringField(parsed, "translated_title")
+	trSummary := decodeOptionalStringField(parsed, "translated_summary")
+	return trTitle, trSummary, nil
 }

@@ -30,7 +30,7 @@ func NewONNXManager(cacheDir, modelsDir string) *ONNXManager {
 		cacheDir = "cache"
 	}
 	if strings.TrimSpace(modelsDir) == "" {
-		modelsDir = filepath.Join("models", "onnx")
+		modelsDir = filepath.Join("data", "models", "onnx")
 	}
 	return &ONNXManager{
 		runtimeDir: filepath.Join(cacheDir, "onnx_runtime"),

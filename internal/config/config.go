@@ -47,6 +47,7 @@ type StorageConfig struct {
 	CacheDir   string `yaml:"cache_dir"`
 	PluginsDir string `yaml:"plugins_dir"`
 	ThemesDir  string `yaml:"themes_dir"`
+	ModelsDir  string `yaml:"models_dir"`
 }
 
 type SecurityConfig struct {
@@ -99,8 +100,9 @@ func DefaultConfig() *Config {
 		},
 		Storage: StorageConfig{
 			CacheDir:   "cache",
-			PluginsDir: "plugins",
-			ThemesDir:  "themes",
+			PluginsDir: "data/plugins",
+			ThemesDir:  "data/themes",
+			ModelsDir:  "data/models",
 		},
 		Security: SecurityConfig{
 			JWTSecret:         "",
@@ -123,7 +125,7 @@ func DefaultConfig() *Config {
 		},
 		Logging: LoggingConfig{
 			Level:          "info",
-			Dir:            "logs",
+			Dir:            "data/logs",
 			MaxSizeMB:      20,
 			MaxBackups:     10,
 			MaxAgeDays:     30,
@@ -194,18 +196,18 @@ func EnsureDirectories(cfg *Config) {
 		"data",
 		"data/config",
 		"data/db",
+		"data/logs",
+		"data/models",
+		"data/models/onnx",
+		"data/plugins",
+		"data/plugins/scrapers",
+		"data/plugins/push",
+		"data/themes",
+		"data/themes/newspaper",
+		"data/themes/push",
 		"cache",
 		"cache/locales",
 		"cache/onnx_runtime",
-		"logs",
-		"models",
-		"models/onnx",
-		"plugins",
-		"plugins/scrapers",
-		"plugins/push",
-		"themes",
-		"themes/newspaper",
-		"themes/push",
 	}
 	if cfg != nil {
 		if cfg.Database.Driver == "sqlite" || cfg.Database.Driver == "sqlite3" || cfg.Database.Driver == "" {
@@ -232,6 +234,12 @@ func EnsureDirectories(cfg *Config) {
 				cfg.Storage.ThemesDir,
 				filepath.Join(cfg.Storage.ThemesDir, "newspaper"),
 				filepath.Join(cfg.Storage.ThemesDir, "push"),
+			)
+		}
+		if cfg.Storage.ModelsDir != "" {
+			dirs = append(dirs,
+				cfg.Storage.ModelsDir,
+				filepath.Join(cfg.Storage.ModelsDir, "onnx"),
 			)
 		}
 		if cfg.Logging.Dir != "" {
@@ -289,5 +297,11 @@ func applyEnvOverrides(cfg *Config) {
 	}
 	if v := os.Getenv("UDAILY_THEMES_DIR"); v != "" {
 		cfg.Storage.ThemesDir = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("UDAILY_MODELS_DIR"); v != "" {
+		cfg.Storage.ModelsDir = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("UDAILY_LOG_DIR"); v != "" {
+		cfg.Logging.Dir = strings.TrimSpace(v)
 	}
 }

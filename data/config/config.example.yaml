@@ -15,7 +15,9 @@ database:
 
 storage:
   cache_dir: cache
-  plugins_dir: plugins
+  plugins_dir: data/plugins
+  themes_dir: data/themes
+  models_dir: data/models
 
 security:
   jwt_secret: ""
@@ -38,7 +40,7 @@ smtp:
 
 logging:
   level: info
-  dir: logs
+  dir: data/logs
   max_size_mb: 20
   max_backups: 10
   max_age_days: 30

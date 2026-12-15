@@ -129,6 +129,42 @@ func (s *ScraperService) SyncAllModules() error {
 	return s.modRepo.ReconcileMissingModules(loadedIDs)
 }
 
+// ReconcileEnabledEnvironments checks enabled external modules on startup and
+// rebuilds missing or cross-platform runtime environments automatically.
+func (s *ScraperService) ReconcileEnabledEnvironments(ctx context.Context) {
+	rtMgr := runtime.DefaultManager()
+	for _, m := range s.reg.AllModules() {
+		meta := m.Meta()
+		if meta.Source != module.SourceExternal || meta.EntryDir == "" {
+			continue
+		}
+		modRec, err := s.modRepo.GetByID(meta.ID)
+		if err != nil || !modRec.Enabled {
+			continue
+		}
+		if modRec.EnvReady && rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir) {
+			continue
+		}
+		if _, prepErr := rtMgr.PrepareEnv(ctx, meta.Runtime, meta.EntryDir, nil); prepErr != nil {
+			_ = s.modRepo.SetEnvReady(meta.ID, false)
+			if s.bus != nil {
+				s.bus.Emit(model.EventLevelCritical, model.EventCategoryModule, "event.module.venv_failed", map[string]any{
+					"module":  meta.ID,
+					"runtime": meta.Runtime,
+				}, map[string]any{"detail": prepErr.Error()}, "module", meta.ID)
+			}
+			continue
+		}
+		_ = s.modRepo.SetEnvReady(meta.ID, true)
+		if s.bus != nil {
+			s.bus.Emit(model.EventLevelNormal, model.EventCategoryModule, "event.module.venv_ready", map[string]any{
+				"module":  meta.ID,
+				"runtime": meta.Runtime,
+			}, nil, "module", meta.ID)
+		}
+	}
+}
+
 func (s *ScraperService) ReloadAll() error {
 	return reloadAllModulesCommon(s.reg, s.modRepo, s.bus, s.onReload)
 }
