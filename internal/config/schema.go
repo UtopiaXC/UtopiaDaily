@@ -60,7 +60,7 @@ func SystemFieldRegistry() []SystemFieldSpec {
 			Tab:            "system",
 			Group:          "basic",
 			ValueType:      "string",
-			DefaultValue:   "http://localhost:8000",
+			DefaultValue:   "http://localhost:5197",
 			DescriptionKey: "config.base_url.desc",
 			HintKey:        "config.base_url.hint",
 			IsEditable:     true,

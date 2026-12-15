@@ -1,21 +1,21 @@
 services:
   utopia-daily:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: utopia-daily:latest
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    image: ghcr.io/utopiaxc/utopia_daily:latest
     container_name: utopia-daily
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "5197:5197"
     environment:
       TZ: Asia/Shanghai
+      UDAILY_SERVER_HOST: 0.0.0.0
+      UDAILY_SERVER_PORT: 5197
       UDAILY_SERVER_MODE: release
-      UDAILY_BASE_URL: http://localhost:8000
+      UDAILY_BASE_URL: http://localhost:5197
       UDAILY_DB_DRIVER: sqlite
       UDAILY_DB_DSN: data/db/utopia_daily.db
     volumes:
       - ./data:/app/data
-      - ./plugins:/app/plugins
-      - ./logs:/app/logs
 

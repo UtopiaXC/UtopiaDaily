@@ -46,7 +46,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     TZ=Asia/Shanghai \
     UDAILY_SERVER_HOST=0.0.0.0 \
-    UDAILY_SERVER_PORT=8000 \
+    UDAILY_SERVER_PORT=5197 \
     UDAILY_SERVER_MODE=release
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -81,10 +81,10 @@ RUN mkdir -p \
 
 VOLUME ["/app/data"]
 
-EXPOSE 8000
+EXPOSE 5197
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+  CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5197/healthz', timeout=3)"]
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["/app/utopia_daily"]

@@ -1,12 +1,12 @@
 site:
   name: Utopia Daily
   description: Modular news aggregation and distribution platform
-  base_url: http://localhost:8000
+  base_url: http://localhost:5197
   default_locale: en_US
 
 server:
   host: 0.0.0.0
-  port: 8000
+  port: 5197
   mode: release
 
 database:

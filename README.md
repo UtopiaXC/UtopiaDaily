@@ -48,7 +48,7 @@ CGO_ENABLED=0 go build -o utopia_daily ./cmd/utopia_daily
 ./utopia_daily
 ```
 
-启动后访问 `http://localhost:8000` 查看报纸首页，访问 `http://localhost:8000/dashboard` 进入初始化向导与管理控制台。
+启动后访问 `http://localhost:5197` 查看报纸首页，访问 `http://localhost:5197/dashboard` 进入初始化向导与管理控制台。
 
 ### Docker 部署调试
 
@@ -58,10 +58,8 @@ CGO_ENABLED=0 go build -o utopia_daily ./cmd/utopia_daily
 docker build -t utopia-daily:latest .
 docker run -d \
   --name utopia-daily \
-  -p 8000:8000 \
+  -p 5197:5197 \
   -v ${PWD}/data:/app/data \
-  -v ${PWD}/plugins:/app/plugins \
-  -v ${PWD}/logs:/app/logs \
   utopia-daily:latest
 ```
 

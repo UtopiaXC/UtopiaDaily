@@ -87,12 +87,12 @@ func DefaultConfig() *Config {
 		Site: SiteConfig{
 			Name:          "Utopia Daily",
 			Description:   "Modular news aggregation and distribution platform",
-			BaseURL:       "http://localhost:8000",
+			BaseURL:       "http://localhost:5197",
 			DefaultLocale: "en_US",
 		},
 		Server: ServerConfig{
 			Host: "0.0.0.0",
-			Port: 8000,
+			Port: 5197,
 			Mode: "release",
 		},
 		Database: DatabaseConfig{

@@ -151,7 +151,7 @@ func ResolveWebAuthnConfig(serverName, baseURLConfig, reqOrigin, reqHost string)
 			addOrigin("https://" + reqHost)
 			addOrigin("http://" + reqHost)
 		} else {
-			addOrigin("http://localhost:8000")
+			addOrigin("http://localhost:5197")
 		}
 	}
 
