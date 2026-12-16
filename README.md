@@ -1,14 +1,14 @@
 # Utopia Daily
 
-WIP
+> A Modular Information Aggregation And Processing System With Push Tools
 
-这是一个仍在开发中的项目，旨在构建模块化的新闻抓取、分析与分发平台，支持可拓展插件加载、定时任务调度、可视化管理后台以及简洁的报纸阅读前端。
+一个去旨在构建全模块化的新闻抓取、分析与分发的平台，支持可拓展插件商店加载、定时任务调度、可视化管理后台以及简洁的报纸阅读前端。
 
 灵感来源：[TrendRadar](https://github.com/sansan0/TrendRadar)
 
-旧版 Python 原型源码已完整归档保留在 `old/` 目录。当前版本已全面采用 Go 与 Vue 3 进行重写重构，整体架构仍处于持续迭代阶段，部分功能尚未完全定型，分类模型模块当前仅保留了可扩展接口槽，代码主要面向个人研究与测试，暂不建议直接用于生产环境或发起大规模 PR。
-
-本项目核心目标依然是构建结构清晰、模块解耦的可扩展系统，而非单一脚本工具。基于 Go 单一静态二进制与轻量化运行时设计，系统可在低配置 Linux 服务器或旧设备上稳定运行，同时通过 `uv` 隔离外部 Python 插件依赖与资源占用。
+## Demo
+[UtopiaXC Daily](https://daily.utopiaxc.com/)  
+为规避法律风险，目前在线Demo仅供查看部分数据源的展示前端，不开放新用户注册。如果希望完整体验，请在自主在本地使用Docker部署测试。  
 
 ## 免责声明
 
@@ -16,54 +16,59 @@ WIP
 
 本仓库不对任何基于本框架开发的第三方插件的合法性负责。用户在使用过程中产生的任何法律风险与后果，概与本仓库贡献者无关。请仅用于合规的技术研究与个人学习。
 
-## 系统架构
+## 快速开始
+### 方法一：Docker （推荐）
 
-- **后端核心**：基于 Go 与 Gin 构建，采用 `controller`、`service`、`repository` 与 `model` 分层解耦设计，数据库遵循第三范式设计并支持 SQLite、MySQL 与 PostgreSQL，内置定时调度器、事件总线与滚动日志。
-- **认证与权限**：采用 Altcha SHA-256 工作量证明校验与 Argon2id 密码哈希，结合短周期 JWT 访问令牌、数据库持久化轮转刷新会话与失败锁定保护，支持 SMTP 邮箱激活与密码重置，并提供细粒度 RBAC 权限控制。
-- **国际化**：后端仅负责组装基础字典、内置模块语言包与外部插件 `locales/*.json` 缓存并下发字典，界面文案、错误提示与事件模板均由前端独立渲染。
-- **内置模块**：
-  - 抓取模块：`telegram_channel` 用于公开 Telegram 频道抓取，`bilibili_ranking_and_update` 用于全站热榜与关注 UP 主投稿抓取。
-  - 推送模块：`smtp_pusher` 支持系统级定时摘要投递与用户自定义个人订阅推送。
-- **外部插件机制**：通过基于 Stdio 的通用 JSON 管道协议调用跨语言插件，原生适配 Python 与 Node.js 等可执行程序，并通过容器内预置的 `uv` 为 Python 插件按目录自动创建独立 `.venv` 虚拟环境。
-- **分类模型槽**：在 `internal/classification` 与数据库中已预留分类器接口、标签分组与文章标签关联表，等待后续模型方案重写接入。
-- **双端界面**：使用两个独立的 Vue 3 + Vite 项目构建，通过 `go:embed` 直接内嵌进后端二进制文件，根路径 `/` 提供报纸阅读视图，`/dashboard` 提供控制台与初始化向导。
-
-## 外部插件
-
-外部抓取插件放置于 `plugins/scrapers/<plugin_id>/`，外部推送插件放置于 `plugins/push/<plugin_id>/`。目录内需包含 `manifest.json` 声明模块元数据、配置项与任务调度规则，主程序通过标准输入输出与插件子进程交换单次任务 JSON 数据。详细协议说明请参阅 [plugins/README.md](plugins/README.md)，目录下已附带示例插件 `example_hn_rss`。
-
-## 开发阶段调试方法
-
-### 直接调试
-
-需要 Go 1.25+、Node.js 22+ 以及 Python 3，建议使用 `uv` 管理外部插件依赖。
+仓库根目录提供了 [docker-compose.example.yml](docker-compose.example.yml)，复制并按需修改后即可一键启动：
 
 ```bash
-# 构建控制面板与报纸前端
-cd web/dashboard && npm ci && npm run build && cd ../..
-cd web/newspaper && npm ci && npm run build && cd ../..
+cp docker-compose.example.yml docker-compose.yml
+docker compose up -d
+```
 
-# 编译并启动服务
-CGO_ENABLED=0 go build -o utopia_daily ./cmd/utopia_daily
+也可直接使用 `docker run` 启动：
+
+```bash
+docker run -d \
+  --name utopia-daily \
+  --restart unless-stopped \
+  -p 5197:5197 \
+  -v $(pwd)/data:/app/data \
+  -e TZ=Asia/Shanghai \
+  ghcr.io/utopiaxc/utopia_daily:latest
+```
+
+所有持久化配置、数据库、日志、模型与插件主题统一保存在 `./data` 目录中，迁移或备份仅需同步该目录。首次启动后，控制台日志与 `data/config/config.yaml` 会输出一次性激活令牌，访问 `http://localhost:5197` 即可完成初始化激活。
+
+### 方法二：直接运行
+
+**预编译二进制**
+
+前往 Releases 页面下载对应系统与架构的压缩包并解压，可根据 [config.example.yaml](data/config/config.example.yaml) 调整 `data/config/config.yaml`，随后启动程序：
+
+```bash
+# Linux / macOS
+./utopia_daily
+
+# Windows PowerShell
+.\utopia_daily.exe
+```
+
+**从源码构建运行**
+
+需提前安装 Go、Node.js 与 npm；如需运行 Python 或 Node.js 外部插件，请同时准备 Python 与 Node.js 运行环境。
+
+```bash
+cd web/dashboard && npm ci && npm run build
+cd ../newspaper && npm ci && npm run build
+cd ../..
+go build -o utopia_daily ./cmd/utopia_daily
 ./utopia_daily
 ```
 
-启动后访问 `http://localhost:5197` 查看报纸首页，访问 `http://localhost:5197/dashboard` 进入初始化向导与管理控制台。
+服务默认监听 `5197` 端口，可通过 `-config` 参数指定自定义配置文件路径。首次启动后同样使用终端输出或配置文件中的激活令牌完成初始化。
 
-### Docker 部署调试
-
-项目提供了多阶段构建的 `Dockerfile` 与 `docker-compose.example.yml`。容器运行时以 `/usr/bin/tini` 作为入口以回收跨语言插件子进程，内部已预装 `python3`、`nodejs` 与 `uv`。
-
-```bash
-docker build -t utopia-daily:latest .
-docker run -d \
-  --name utopia-daily \
-  -p 5197:5197 \
-  -v ${PWD}/data:/app/data \
-  utopia-daily:latest
-```
-
-### 环境变量覆盖
+### 环境变量
 
 除编辑 `data/config/config.yaml` 外，还可通过环境变量覆盖运行参数：
 
@@ -73,6 +78,18 @@ docker run -d \
 - 安全密钥：`UDAILY_JWT_SECRET`
 - 存储与日志：`UDAILY_PLUGINS_DIR`、`UDAILY_CACHE_DIR`、`UDAILY_LOG_LEVEL`
 
-## 开源协议
+## 外部插件
 
-本项目基于 [LICENSE](LICENSE) 中的条款开源。
+系统内置了一个在线插件商店，安装后可以直接从插件商店下载对应的抓取或推送插件，或下载前端样式。官方商店只提供完全没有法律风险的插件，如果添加其他源进行抓取，一切概与本仓库无关。  
+
+关于如何构建商店的文档：  
+- [Store Protocol](assets/docs/STORE_PROTOCOL.md)  
+- [Plugin and Theme SPEC](assets/docs/PLUGIN_AND_THEME_SPEC.md)
+
+## MCP
+本系统提供MCP接口支持，你可以将本系统集成其他AI Agent中，比如OpenClaw，其他Agent可以通过MCP获取系统中所有的新闻数据、分类数据等，详情请参考[文档](assets/docs/MCP_GUIDE.md)
+
+## 捐助
+
+请不要在任何渠道以任何方式为本项目付出金钱。  
+如果您想捐助本项目，您可以向慈善组织或开放源代码促进会（开源组织，OSI）捐款，我们会感激不尽。
