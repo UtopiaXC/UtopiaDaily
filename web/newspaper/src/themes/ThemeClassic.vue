@@ -90,8 +90,13 @@
             <h3 class="news-title">{{ plainText(item.title) }}</h3>
 
             <div v-if="config.show_tags !== false && item.tags && item.tags.length > 0" class="tags-container">
-              <span v-for="(tag, idx) in item.tags" :key="idx" class="tag-badge">
-                #{{ tag.tag }}
+              <span
+                v-for="(badge, idx) in flattenArticleTags(item.tags)"
+                :key="idx"
+                class="tag-badge"
+                :style="badge.isSub ? 'opacity: 0.85; font-weight: 400;' : ''"
+              >
+                #{{ badge.text }}
               </span>
             </div>
 
@@ -161,8 +166,13 @@
           <h3 class="news-title">{{ plainText(item.title) }}</h3>
 
           <div v-if="config.show_tags !== false && item.tags && item.tags.length > 0" class="tags-container">
-            <span v-for="(tag, idx) in item.tags" :key="idx" class="tag-badge">
-              #{{ tag.tag }}
+            <span
+              v-for="(badge, idx) in flattenArticleTags(item.tags)"
+              :key="idx"
+              class="tag-badge"
+              :style="badge.isSub ? 'opacity: 0.85; font-weight: 400;' : ''"
+            >
+              #{{ badge.text }}
             </span>
           </div>
 
@@ -301,6 +311,24 @@ export default {
     },
     showSummary(item) {
       return shouldShowSummary(item, this.config)
+    },
+    flattenArticleTags(tags) {
+      if (!Array.isArray(tags) || tags.length === 0) return [];
+      const seen = new Set();
+      const out = [];
+      const push = (val, isSub) => {
+        const t = String(val || '').trim();
+        if (!t || seen.has(t)) return;
+        seen.add(t);
+        out.push({ text: t, isSub });
+      };
+      for (const tg of tags) {
+        if (tg && tg.tag) push(tg.tag, false);
+        if (tg && Array.isArray(tg.keywords)) {
+          for (const kw of tg.keywords) push(kw, true);
+        }
+      }
+      return out;
     },
     formatTime(iso) {
       return formatDateTime(iso, this.browserLocaleTag)

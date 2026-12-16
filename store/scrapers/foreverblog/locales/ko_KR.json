@@ -1,0 +1,10 @@
+{
+  "module.foreverblog.name": "ForeverBlog 중국어 독립 블로그",
+  "module.foreverblog.description": "ForeverBlog에 등록된 중국어 독립 블로그의 최신 게시물을 수집합니다",
+  "module.foreverblog.config.feed_url.desc": "피드 URL",
+  "module.foreverblog.config.feed_url.hint": "기본값은 https://www.foreverblog.cn/feeds.html 이며 XML 피드도 지원합니다",
+  "module.foreverblog.config.max_items.desc": "최대 수집 항목 수",
+  "module.foreverblog.config.max_items.hint": "실행당 유지할 최대 블로그 글 수",
+  "module.foreverblog.task.fetch_blogs.name": "독립 블로그 글 가져오기",
+  "module.foreverblog.task.fetch_blogs.desc": "ForeverBlog 동적 피드 페이지에서 최신 블로그 글을 수집합니다"
+}

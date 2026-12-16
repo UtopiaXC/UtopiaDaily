@@ -1,0 +1,10 @@
+{
+  "module.v2ex_hot.name": "V2EX 技術社群熱門",
+  "module.v2ex_hot.description": "透過 V2EX 官方公開 JSON API 取得熱門與最新技術討論話題",
+  "module.v2ex_hot.config.mode.desc": "擷取榜單類型",
+  "module.v2ex_hot.config.mode.hint": "選擇今日熱門榜、最新發布主題或合併擷取",
+  "module.v2ex_hot.config.max_items.desc": "每次擷取條數",
+  "module.v2ex_hot.config.max_items.hint": "單次保留的話題總數上限",
+  "module.v2ex_hot.task.fetch_topics.name": "擷取 V2EX 話題",
+  "module.v2ex_hot.task.fetch_topics.desc": "拉取 V2EX 熱門及最新討論帖"
+}

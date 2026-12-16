@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "Универсальный Webhook",
+  "module.webhook_pusher.description": "Доставляет новостные сводки методом HTTP POST на любой пользовательский вебхук",
+  "module.webhook_pusher.config.default_webhook_url.desc": "URL вебхука по умолчанию",
+  "module.webhook_pusher.config.default_webhook_url.hint": "Резервный URL, если цель подписки не заполнена",
+  "module.webhook_pusher.config.payload_format.desc": "Формат тела запроса",
+  "module.webhook_pusher.config.payload_format.hint": "Отправляет структурированный JSON, Slack-совместимый формат или обычный текст",
+  "module.webhook_pusher.config.auth_header_name.desc": "Имя заголовка авторизации",
+  "module.webhook_pusher.config.auth_header_name.hint": "HTTP-заголовок авторизации, например Authorization или X-API-Key",
+  "module.webhook_pusher.config.auth_header_value.desc": "Значение заголовка авторизации",
+  "module.webhook_pusher.config.auth_header_value.hint": "Оставьте пустым, чтобы не отправлять заголовок авторизации"
+}

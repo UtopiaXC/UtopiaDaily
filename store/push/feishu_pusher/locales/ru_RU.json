@@ -1,0 +1,8 @@
+{
+  "module.feishu_pusher.name": "Бот Feishu",
+  "module.feishu_pusher.description": "Отправляет интерактивные карточки дайджеста через вебхук группового бота Feishu",
+  "module.feishu_pusher.config.webhook_url.desc": "URL вебхука",
+  "module.feishu_pusher.config.webhook_url.hint": "URL вебхука пользовательского группового бота Feishu",
+  "module.feishu_pusher.config.sign_secret.desc": "Секрет подписи",
+  "module.feishu_pusher.config.sign_secret.hint": "Необязательный HMAC-секрет, настроенный для бота Feishu"
+}

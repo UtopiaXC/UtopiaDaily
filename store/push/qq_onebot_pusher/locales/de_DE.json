@@ -1,0 +1,12 @@
+{
+  "module.qq_onebot_pusher.name": "QQ-Bot OneBot v11",
+  "module.qq_onebot_pusher.description": "Sendet Nachrichten-Digests über die OneBot-v11-HTTP-API an QQ-Kontakte oder -Gruppen",
+  "module.qq_onebot_pusher.config.api_url.desc": "OneBot-HTTP-URL",
+  "module.qq_onebot_pusher.config.api_url.hint": "Basis-URL Ihres OneBot-v11-kompatiblen Dienstes wie NapCat oder Lagrange",
+  "module.qq_onebot_pusher.config.access_token.desc": "Zugriffstoken",
+  "module.qq_onebot_pusher.config.access_token.hint": "Bearer-Token, falls auf dem OneBot-Server Authentifizierung aktiviert ist",
+  "module.qq_onebot_pusher.config.target_type.desc": "Standard-Zieltyp",
+  "module.qq_onebot_pusher.config.target_type.hint": "Abonnements können dies mit den Präfixen group:ID oder private:ID überschreiben",
+  "module.qq_onebot_pusher.config.default_target_id.desc": "Standard-QQ- oder Gruppen-ID",
+  "module.qq_onebot_pusher.config.default_target_id.hint": "Numerische Ersatz-ID, wenn das Auftragsziel leer ist"
+}

@@ -18,6 +18,7 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/config"
 	"github.com/UtopiaXC/UtopiaDaily/internal/event"
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
+	"github.com/UtopiaXC/UtopiaDaily/internal/module"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"gorm.io/gorm"
 )
@@ -27,6 +28,7 @@ type QueueStatusView struct {
 	Paused        bool                  `json:"paused"`
 	CurrentTaskID uint64                `json:"current_task_id"`
 	Stats         repository.QueueStats `json:"stats"`
+	ModuleOptions []ModuleOptionDTO     `json:"module_options,omitempty"`
 }
 
 type ModuleClassificationConfigView struct {
@@ -38,6 +40,7 @@ type ModuleClassificationConfigView struct {
 	MaxInputChars    *int   `json:"max_input_chars"`
 	TruncateStrategy string `json:"truncate_strategy"`
 	ProfileID        *uint  `json:"profile_id"`
+	LLMProfileID     *uint  `json:"llm_profile_id"`
 	LLMProtocol      string `json:"llm_protocol"`
 	LLMURL           string `json:"llm_url"`
 	LLMAPIKey        string `json:"llm_api_key"`
@@ -88,6 +91,7 @@ type ClassificationOverviewView struct {
 	ONNXPresetGroups []classification.PresetModelGroup `json:"onnx_presets"`
 	ONNXLocalModels  []classification.LocalONNXModel   `json:"onnx_local_models"`
 	LLMPresetModels  []string                          `json:"llm_presets"`
+	LLMModels        []model.LLMModelProfile           `json:"llm_models"`
 	Queue            QueueStatusView                   `json:"queue"`
 	Jobs             []ClassificationJob               `json:"jobs"`
 }
@@ -223,27 +227,336 @@ func (s *ClassificationService) WorkerState() (string, uint64) {
 
 func (s *ClassificationService) workerLoop(ctx context.Context) {
 	defer close(s.doneCh)
-	ticker := time.NewTicker(5 * time.Second)
+	ticker := time.NewTicker(1 * time.Second)
 	defer ticker.Stop()
 
+	idleTicks := 0
 	for {
 		if ctx.Err() != nil {
 			return
 		}
+		didWork := false
 		if !s.paused.Load() {
-			for s.processOne(ctx) {
+			for s.processBatchOrNext(ctx) {
+				didWork = true
 				if ctx.Err() != nil || s.paused.Load() {
 					break
 				}
 			}
 		}
+		if didWork {
+			idleTicks = 0
+		} else {
+			idleTicks++
+		}
 
+		// Poll every 1s while batch_waiting tasks exist so fixed_delay triggers accurately; otherwise wake every 5s.
 		select {
 		case <-ctx.Done():
 			return
 		case <-s.wakeCh:
+			idleTicks = 0
 		case <-ticker.C:
+			if idleTicks%5 != 0 {
+				stats, err := s.clsRepo.GetQueueStats()
+				if err != nil || stats.BatchWaiting == 0 {
+					continue
+				}
+			}
 		}
+	}
+}
+
+func (s *ClassificationService) resolveModuleTagProfileID(moduleID string) uint {
+	if moduleID != "" {
+		if modCfg, err := s.clsRepo.GetModuleConfig(moduleID); err == nil && modCfg != nil && modCfg.OverrideSystem && modCfg.ProfileID != nil && *modCfg.ProfileID > 0 {
+			return *modCfg.ProfileID
+		}
+	}
+	if p, err := s.clsRepo.GetDefaultProfile(); err == nil && p != nil {
+		return p.ID
+	}
+	return 0
+}
+
+func (s *ClassificationService) processBatchOrNext(ctx context.Context) bool {
+	queued, err := s.clsRepo.ListQueuedPendingAndWaiting(200)
+	if err != nil || len(queued) == 0 {
+		return false
+	}
+
+	head := queued[0]
+	if head.Result == nil {
+		return s.processOne(ctx)
+	}
+	headOpts, optErr := s.resolveEffectiveOptions(head.ModuleID)
+	if optErr != nil || headOpts.Provider != "llm" {
+		return s.processOne(ctx)
+	}
+	candidates := s.resolveLLMModelCandidates(head.ModuleID)
+	if len(candidates) == 0 {
+		return s.processOne(ctx)
+	}
+	primary := candidates[0]
+	if !primary.BatchEnabled || primary.BatchSize <= 1 {
+		return s.processOne(ctx)
+	}
+
+	batchSize := primary.BatchSize
+	waitMode := primary.BatchWaitMode
+	if waitMode == "" {
+		waitMode = "immediate"
+	}
+	waitSec := primary.BatchWaitSeconds
+	if waitSec <= 0 {
+		waitSec = 10
+	}
+
+	// Group tasks sharing identical (LLMProfile.ID, TagProfileID) so a batch shares one prompt & target model.
+	type batchKey struct {
+		llmProfileID uint
+		tagProfileID uint
+	}
+	type profileGroup struct {
+		key        batchKey
+		candidates []model.LLMModelProfile
+		tasks      []model.ClassificationTask
+		oldestAt   time.Time
+	}
+	groupIdx := make(map[batchKey]int)
+	var groups []profileGroup
+	for _, t := range queued {
+		if t.Result == nil {
+			continue
+		}
+		opts, oErr := s.resolveEffectiveOptions(t.ModuleID)
+		if oErr != nil || opts.Provider != "llm" {
+			continue
+		}
+		tCands := s.resolveLLMModelCandidates(t.ModuleID)
+		if len(tCands) == 0 || !tCands[0].BatchEnabled || tCands[0].BatchSize <= 1 {
+			continue
+		}
+		k := batchKey{
+			llmProfileID: tCands[0].ID,
+			tagProfileID: s.resolveModuleTagProfileID(t.ModuleID),
+		}
+		idx, ok := groupIdx[k]
+		if !ok {
+			groupIdx[k] = len(groups)
+			groups = append(groups, profileGroup{
+				key:        k,
+				candidates: tCands,
+				tasks:      []model.ClassificationTask{t},
+				oldestAt:   t.CreatedAt,
+			})
+		} else {
+			groups[idx].tasks = append(groups[idx].tasks, t)
+			if t.CreatedAt.Before(groups[idx].oldestAt) {
+				groups[idx].oldestAt = t.CreatedAt
+			}
+		}
+	}
+
+	var pendingToWait []uint
+	for _, grp := range groups {
+		gPrimary := grp.candidates[0]
+		gBatchSize := gPrimary.BatchSize
+		gWaitMode := gPrimary.BatchWaitMode
+		if gWaitMode == "" {
+			gWaitMode = "immediate"
+		}
+		gWaitSec := gPrimary.BatchWaitSeconds
+		if gWaitSec <= 0 {
+			gWaitSec = 10
+		}
+		ready := false
+		switch gWaitMode {
+		case "immediate":
+			ready = len(grp.tasks) > 0
+		case "wait_full":
+			ready = len(grp.tasks) >= gBatchSize
+		case "fixed_delay":
+			ready = len(grp.tasks) >= gBatchSize || time.Since(grp.oldestAt) >= time.Duration(gWaitSec)*time.Second
+		default:
+			ready = len(grp.tasks) > 0
+		}
+		if ready {
+			take := len(grp.tasks)
+			if take > gBatchSize {
+				take = gBatchSize
+			}
+			ids := make([]uint, 0, take)
+			for i := 0; i < take; i++ {
+				ids = append(ids, grp.tasks[i].ID)
+			}
+			claimed, claimErr := s.clsRepo.ClaimTasksBatching(ids, "llm", gPrimary.ModelName)
+			if claimErr != nil || len(claimed) == 0 {
+				return false
+			}
+			if len(claimed) == 1 {
+				s.processClaimedTask(ctx, &claimed[0])
+				return true
+			}
+			s.processClaimedBatch(ctx, claimed, grp.candidates)
+			return true
+		}
+		for _, t := range grp.tasks {
+			if t.Status == model.ClassTaskPending {
+				pendingToWait = append(pendingToWait, t.ID)
+			}
+		}
+	}
+	_ = batchSize
+	_ = waitMode
+	_ = waitSec
+
+	if len(pendingToWait) > 0 {
+		_ = s.clsRepo.MarkTasksBatchWaiting(pendingToWait)
+	}
+	return false
+}
+
+func (s *ClassificationService) processClaimedBatch(
+	ctx context.Context,
+	claimed []model.ClassificationTask,
+	candidates []model.LLMModelProfile,
+) {
+	if len(claimed) == 0 || len(candidates) == 0 {
+		return
+	}
+	s.runningID.Store(uint64(claimed[0].ID))
+	defer s.runningID.Store(0)
+
+	baseOpts, optErr := s.resolveEffectiveOptions(claimed[0].ModuleID)
+	if optErr != nil {
+		for _, t := range claimed {
+			_ = s.clsRepo.FailTask(t.ID, "llm", candidates[0].ModelName, optErr.Error())
+		}
+		return
+	}
+
+	items := make([]classification.InputItem, 0, len(claimed))
+	for _, t := range claimed {
+		if t.Result == nil {
+			continue
+		}
+		items = append(items, classification.InputItem{
+			ResultID:    t.Result.ID,
+			Fingerprint: t.Result.Fingerprint,
+			Title:       t.Result.Title,
+			Summary:     t.Result.Summary,
+			Content:     t.Result.Content,
+			SourceName:  t.Result.Source,
+		})
+	}
+	if len(items) == 0 {
+		for _, t := range claimed {
+			_ = s.clsRepo.SkipTask(t.ID, "article missing")
+		}
+		return
+	}
+
+	primary := candidates[0]
+	runOpts := applyLLMProfileToOptions(baseOpts, primary)
+	retries := primary.MaxRetries
+	if retries < 0 {
+		retries = 0
+	}
+	if retries > 3 {
+		retries = 3
+	}
+	timeoutSec := primary.TimeoutSeconds
+	if timeoutSec <= 0 {
+		timeoutSec = 90
+	}
+
+	var batchOutputs []classification.ClassificationOutput
+	var batchErr error
+	attemptsUsed := 0
+	for attempt := 0; attempt <= retries; attempt++ {
+		if ctx.Err() != nil {
+			batchErr = ctx.Err()
+			break
+		}
+		attemptsUsed++
+		started := time.Now().UTC()
+		attemptCtx, cancel := context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
+		outputs, err := s.llmCls.ClassifyBatchWithExtras(attemptCtx, items, runOpts)
+		cancel()
+		finished := time.Now().UTC()
+		durMS := finished.Sub(started).Milliseconds()
+
+		if err == nil && len(outputs) == len(claimed) {
+			batchOutputs = outputs
+			batchErr = nil
+			for idx, t := range claimed {
+				st := "success"
+				eMsg := ""
+				if len(outputs[idx].Tags) == 0 {
+					st = "failed"
+					eMsg = "no tags assigned"
+				}
+				s.recordAttempt(t.ID, attemptsUsed, "llm", runOpts.LLMProtocol, runOpts.LLMModel, &primary, st, durMS, eMsg, started, finished)
+			}
+			break
+		}
+		if err == nil {
+			err = errors.New("batch output length mismatch")
+		}
+		batchErr = err
+		for _, t := range claimed {
+			s.recordAttempt(t.ID, attemptsUsed, "llm", runOpts.LLMProtocol, runOpts.LLMModel, &primary, "failed", durMS, err.Error(), started, finished)
+		}
+		if attempt < retries {
+			select {
+			case <-ctx.Done():
+				batchErr = ctx.Err()
+				break
+			case <-time.After(800 * time.Millisecond):
+			}
+		}
+	}
+
+	if batchErr == nil && len(batchOutputs) == len(claimed) {
+		for i, t := range claimed {
+			out := batchOutputs[i]
+			if len(out.Tags) == 0 && len(candidates) > 1 {
+				s.emitLLMFallbackEvent(t.ID, t.ModuleID, primary.ModelName, candidates[1].ModelName, "no tags assigned in batch")
+				fbOut, fbModel, fbTarget, fbErr := s.classifyWithLLMFallbackCandidates(ctx, t.ID, t.ModuleID, items[i], baseOpts, candidates[1:], attemptsUsed)
+				if fbErr == nil && len(fbOut.Tags) > 0 {
+					s.finalizeTaskExecution(&claimed[i], baseOpts, fbOut.Tags, fbOut.AITitle, fbOut.AISummary, fbOut.SourceLanguage, fbOut.TranslatedTitle, fbOut.TranslatedSummary, fbTarget, fbModel, nil)
+					continue
+				}
+			}
+			s.finalizeTaskExecution(&claimed[i], baseOpts, out.Tags, out.AITitle, out.AISummary, out.SourceLanguage, out.TranslatedTitle, out.TranslatedSummary, runOpts.TranslateTarget, runOpts.LLMModel, nil)
+		}
+		return
+	}
+
+	// Primary batch failed -> emit fallback warning and execute fallback profiles per task.
+	if len(candidates) > 1 && s.bus != nil {
+		errText := ""
+		if batchErr != nil {
+			errText = batchErr.Error()
+		}
+		s.emitLLMFallbackEvent(claimed[0].ID, claimed[0].ModuleID, primary.ModelName, candidates[1].ModelName, errText)
+	}
+	for i := range claimed {
+		t := &claimed[i]
+		if len(candidates) <= 1 {
+			errText := "batch classification failed"
+			if batchErr != nil {
+				errText = batchErr.Error()
+			}
+			_ = s.clsRepo.FailTask(t.ID, "llm", runOpts.LLMModel, errText)
+			continue
+		}
+		fbOut, fbModel, fbTarget, fbErr := s.classifyWithLLMFallbackCandidates(ctx, t.ID, t.ModuleID, items[i], baseOpts, candidates[1:], attemptsUsed)
+		if fbModel == "" {
+			fbModel = candidates[1].ModelName
+		}
+		s.finalizeTaskExecution(t, baseOpts, fbOut.Tags, fbOut.AITitle, fbOut.AISummary, fbOut.SourceLanguage, fbOut.TranslatedTitle, fbOut.TranslatedSummary, fbTarget, fbModel, fbErr)
 	}
 }
 
@@ -252,24 +565,28 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 	if err != nil || task == nil {
 		return false
 	}
+	s.processClaimedTask(ctx, task)
+	return true
+}
 
+func (s *ClassificationService) processClaimedTask(ctx context.Context, task *model.ClassificationTask) {
 	s.runningID.Store(uint64(task.ID))
 	defer s.runningID.Store(0)
 
 	if task.Result == nil {
 		_ = s.clsRepo.SkipTask(task.ID, "article missing")
-		return true
+		return
 	}
 
 	opts, err := s.resolveEffectiveOptions(task.ModuleID)
 	if err != nil {
 		_ = s.clsRepo.FailTask(task.ID, opts.Provider, opts.ModelName, err.Error())
-		return true
+		return
 	}
 
 	if opts.Provider == "" || opts.Provider == "none" {
 		_ = s.clsRepo.SkipTask(task.ID, "classification provider disabled")
-		return true
+		return
 	}
 
 	item := classification.InputItem{
@@ -289,9 +606,21 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 	switch opts.Provider {
 	case "onnx":
 		runModel = opts.ModelName
+		started := time.Now().UTC()
 		assignments, runErr = s.onnxMgr.ClassifyItem(ctx, item, opts)
+		finished := time.Now().UTC()
+		st := "success"
+		errMsg := ""
+		if runErr != nil {
+			st = "failed"
+			errMsg = runErr.Error()
+		} else if len(assignments) == 0 {
+			st = "failed"
+			errMsg = "no tags assigned"
+		}
+		s.recordAttempt(task.ID, 1, "onnx", "onnx", runModel, nil, st, finished.Sub(started).Milliseconds(), errMsg, started, finished)
 	case "llm":
-		clsOut, usedModel, usedTarget, llmErr := s.classifyWithLLMFallback(ctx, task.ModuleID, item, opts)
+		clsOut, usedModel, usedTarget, llmErr := s.classifyWithLLMFallback(ctx, task.ID, task.ModuleID, item, opts)
 		runModel = usedModel
 		if runModel == "" {
 			runModel = opts.LLMModel
@@ -306,13 +635,23 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 		runErr = llmErr
 	default:
 		_ = s.clsRepo.SkipTask(task.ID, "unsupported provider: "+opts.Provider)
-		return true
+		return
 	}
 
+	s.finalizeTaskExecution(task, opts, assignments, aiTitle, aiSummary, sourceLang, transTitle, transSummary, transTarget, runModel, runErr)
+}
+
+func (s *ClassificationService) finalizeTaskExecution(
+	task *model.ClassificationTask,
+	opts classification.EngineOptions,
+	assignments []classification.TagAssignment,
+	aiTitle, aiSummary, sourceLang, transTitle, transSummary, transTarget, runModel string,
+	runErr error,
+) {
 	if runErr != nil {
 		slog.Warn("Classification task failed", "task_id", task.ID, "module_id", task.ModuleID, "provider", opts.Provider, "error", runErr)
 		_ = s.clsRepo.FailTask(task.ID, opts.Provider, runModel, runErr.Error())
-		return true
+		return
 	}
 
 	if s.scraperRepo != nil && (aiTitle != "" || aiSummary != "" || sourceLang != "" || transTitle != "" || transSummary != "") {
@@ -326,16 +665,15 @@ func (s *ClassificationService) processOne(ctx context.Context) bool {
 		errMsg := "no tags assigned (confidence threshold not met)"
 		slog.Warn("Classification task yielded zero tags", "task_id", task.ID, "module_id", task.ModuleID, "provider", opts.Provider, "model", runModel)
 		_ = s.clsRepo.FailTask(task.ID, opts.Provider, runModel, errMsg)
-		return true
+		return
 	}
 
 	if err := s.clsRepo.ReplaceResultTags(task.ResultID, assignments, true); err != nil {
 		_ = s.clsRepo.FailTask(task.ID, opts.Provider, runModel, err.Error())
-		return true
+		return
 	}
 
 	_ = s.clsRepo.CompleteTask(task.ID, opts.Provider, runModel, len(assignments))
-	return true
 }
 
 func (s *ClassificationService) resolveEffectiveOptions(moduleID string) (classification.EngineOptions, error) {
@@ -389,33 +727,12 @@ func (s *ClassificationService) resolveEffectiveOptions(moduleID string) (classi
 	if moduleID != "" {
 		modCfg, err := s.clsRepo.GetModuleConfig(moduleID)
 		if err == nil && modCfg != nil && modCfg.OverrideSystem {
-			opts.Provider = strings.ToLower(strings.TrimSpace(modCfg.Provider))
-			if modCfg.Confidence > 0 {
-				opts.Confidence = modCfg.Confidence
-			}
-			if modCfg.MaxInputChars != nil && *modCfg.MaxInputChars >= 0 {
-				opts.MaxInputChars = *modCfg.MaxInputChars
-			}
-			if strings.TrimSpace(modCfg.TruncateStrategy) != "" {
-				opts.TruncateStrategy = classification.NormalizeTruncateStrategy(modCfg.TruncateStrategy)
+			modProv := strings.ToLower(strings.TrimSpace(modCfg.Provider))
+			if modProv != "" && modProv != "system" {
+				opts.Provider = modProv
 			}
 			if strings.TrimSpace(modCfg.ModelName) != "" {
 				opts.ModelName = strings.TrimSpace(modCfg.ModelName)
-			}
-			if strings.TrimSpace(modCfg.LLMProtocol) != "" {
-				opts.LLMProtocol = strings.ToLower(strings.TrimSpace(modCfg.LLMProtocol))
-			}
-			if strings.TrimSpace(modCfg.LLMURL) != "" {
-				opts.LLMURL = strings.TrimSpace(modCfg.LLMURL)
-			}
-			if strings.TrimSpace(modCfg.LLMAPIKey) != "" {
-				opts.LLMAPIKey = strings.TrimSpace(modCfg.LLMAPIKey)
-			}
-			if strings.TrimSpace(modCfg.LLMModel) != "" {
-				opts.LLMModel = strings.TrimSpace(modCfg.LLMModel)
-			}
-			if strings.TrimSpace(modCfg.LLMPrompt) != "" {
-				opts.LLMPrompt = strings.TrimSpace(modCfg.LLMPrompt)
 			}
 			if modCfg.ProfileID != nil && *modCfg.ProfileID > 0 {
 				if p, pErr := s.clsRepo.GetProfile(*modCfg.ProfileID); pErr == nil {
@@ -498,6 +815,12 @@ func (s *ClassificationService) GetOverview() (*ClassificationOverviewView, erro
 	stats, _ := s.clsRepo.GetQueueStats()
 	state, curID := s.WorkerState()
 
+	llmModels, _ := s.clsRepo.ListLLMProfiles()
+	maskedLLMModels := make([]model.LLMModelProfile, 0, len(llmModels))
+	for _, m := range llmModels {
+		maskedLLMModels = append(maskedLLMModels, maskLLMProfileSecret(m))
+	}
+
 	return &ClassificationOverviewView{
 		SystemProvider:   provider,
 		SystemConfidence: conf,
@@ -505,6 +828,7 @@ func (s *ClassificationService) GetOverview() (*ClassificationOverviewView, erro
 		ONNXPresetGroups: s.onnxMgr.Presets(),
 		ONNXLocalModels:  localModels,
 		LLMPresetModels:  classification.PresetLLMModels(),
+		LLMModels:        maskedLLMModels,
 		Queue: QueueStatusView{
 			WorkerState:   state,
 			Paused:        s.paused.Load(),
@@ -909,6 +1233,11 @@ func (s *ClassificationService) LoadDefaultProfileTemplate(id uint, locale strin
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrClassificationProfileNotFound)
 	}
+	if strings.TrimSpace(locale) == "" && s.cfgRepo != nil {
+		if sysMap, cfgErr := s.cfgRepo.GetMap(); cfgErr == nil {
+			locale = sysMap["default_locale"]
+		}
+	}
 	tpl := classification.DefaultTemplate(locale)
 	groups := make([]repository.ProfileGroupInput, 0, len(tpl.Groups))
 	for _, g := range tpl.Groups {
@@ -929,12 +1258,29 @@ func (s *ClassificationService) LoadDefaultProfileTemplate(id uint, locale strin
 			Tags:          tags,
 		})
 	}
+	targetName := strings.TrimSpace(tpl.Name)
+	if targetName == "" {
+		targetName = existing.Name
+	}
+	targetDesc := strings.TrimSpace(tpl.Description)
+	if targetDesc == "" {
+		targetDesc = existing.Description
+	}
 	updated, err := s.clsRepo.UpdateProfile(id, repository.ProfileSaveInput{
-		Name:        existing.Name,
-		Description: existing.Description,
+		Name:        targetName,
+		Description: targetDesc,
 		IsDefault:   existing.IsDefault,
 		Groups:      groups,
 	})
+	if err != nil {
+		// Retry preserving existing name in case another profile already uses tpl.Name.
+		updated, err = s.clsRepo.UpdateProfile(id, repository.ProfileSaveInput{
+			Name:        existing.Name,
+			Description: targetDesc,
+			IsDefault:   existing.IsDefault,
+			Groups:      groups,
+		})
+	}
 	if err != nil {
 		return nil, common.SanitizeDBError(err)
 	}
@@ -985,6 +1331,147 @@ func (s *ClassificationService) ApplyDefaultProfileForLocale(locale string) erro
 	return err
 }
 
+func resolveModuleLocaleText(fallback string, i18nMap map[string]string, locale string) string {
+	loc := strings.TrimSpace(locale)
+	if len(i18nMap) > 0 {
+		if loc != "" {
+			if v := strings.TrimSpace(i18nMap[loc]); v != "" {
+				return v
+			}
+			langPrefix := strings.ToLower(strings.SplitN(strings.ReplaceAll(loc, "-", "_"), "_", 2)[0])
+			for k, v := range i18nMap {
+				kPrefix := strings.ToLower(strings.SplitN(strings.ReplaceAll(k, "-", "_"), "_", 2)[0])
+				if kPrefix == langPrefix && strings.TrimSpace(v) != "" {
+					return strings.TrimSpace(v)
+				}
+			}
+		}
+		if v := strings.TrimSpace(i18nMap["en_US"]); v != "" && strings.TrimSpace(fallback) == "" {
+			return v
+		}
+	}
+	return strings.TrimSpace(fallback)
+}
+
+func resolveModuleLocaleSlice(fallback []string, i18nMap map[string][]string, locale string) []string {
+	loc := strings.TrimSpace(locale)
+	if len(i18nMap) > 0 && loc != "" {
+		if len(i18nMap[loc]) > 0 {
+			return i18nMap[loc]
+		}
+		langPrefix := strings.ToLower(strings.SplitN(strings.ReplaceAll(loc, "-", "_"), "_", 2)[0])
+		for k, v := range i18nMap {
+			kPrefix := strings.ToLower(strings.SplitN(strings.ReplaceAll(k, "-", "_"), "_", 2)[0])
+			if kPrefix == langPrefix && len(v) > 0 {
+				return v
+			}
+		}
+	}
+	return fallback
+}
+
+// SyncModuleTaxonomyProfile registers or updates a plugin-provided classification taxonomy profile
+// and binds it as the module's initial override strategy if no module config exists yet.
+func (s *ClassificationService) SyncModuleTaxonomyProfile(moduleID, moduleVersion, locale string, spec *module.TaxonomySpec) error {
+	moduleID = strings.TrimSpace(moduleID)
+	if moduleID == "" || spec == nil || len(spec.Groups) == 0 || s.clsRepo == nil {
+		return nil
+	}
+	if strings.TrimSpace(moduleVersion) == "" {
+		moduleVersion = module.DefaultVersion
+	}
+
+	name := resolveModuleLocaleText(spec.Name, spec.NameI18n, locale)
+	if name == "" {
+		name = moduleID
+	}
+	desc := resolveModuleLocaleText(spec.Description, spec.DescI18n, locale)
+
+	groups := make([]repository.ProfileGroupInput, 0, len(spec.Groups))
+	for _, g := range spec.Groups {
+		gName := resolveModuleLocaleText(g.Name, g.NameI18n, locale)
+		if gName == "" {
+			continue
+		}
+		tags := make([]repository.ProfileTagInput, 0, len(g.Tags))
+		for _, t := range g.Tags {
+			tName := resolveModuleLocaleText(t.Name, t.NameI18n, locale)
+			if tName == "" {
+				continue
+			}
+			tags = append(tags, repository.ProfileTagInput{
+				Name:        tName,
+				Description: resolveModuleLocaleText(t.Description, t.DescI18n, locale),
+				Priority:    t.Priority,
+				Keywords:    resolveModuleLocaleSlice(t.Keywords, t.KeywordsI18n, locale),
+			})
+		}
+		if len(tags) == 0 {
+			continue
+		}
+		groups = append(groups, repository.ProfileGroupInput{
+			Name:          gName,
+			Description:   resolveModuleLocaleText(g.Description, g.DescI18n, locale),
+			SelectionMode: g.SelectionMode,
+			MaxResults:    g.MaxResults,
+			Tags:          tags,
+		})
+	}
+	if len(groups) == 0 {
+		return nil
+	}
+
+	saveIn := repository.ProfileSaveInput{
+		Name:           name,
+		Description:    desc,
+		IsDefault:      false,
+		SourceModuleID: moduleID,
+		SourceVersion:  moduleVersion,
+		Groups:         groups,
+	}
+
+	existing, err := s.clsRepo.GetProfileBySourceModule(moduleID)
+	if err == nil && existing != nil {
+		targetProfID := existing.ID
+		if strings.TrimSpace(existing.SourceVersion) != strings.TrimSpace(moduleVersion) {
+			if updated, upErr := s.clsRepo.UpdateProfile(existing.ID, saveIn); upErr == nil && updated != nil {
+				targetProfID = updated.ID
+			}
+		}
+		if !s.clsRepo.HasModuleConfigRecord(moduleID) {
+			_ = s.clsRepo.UpsertModuleConfig(&model.ModuleClassificationConfig{
+				ModuleID:       moduleID,
+				OverrideSystem: true,
+				Provider:       "system",
+				Confidence:     60,
+				ProfileID:      &targetProfID,
+			})
+		}
+		return nil
+	}
+
+	created, createErr := s.clsRepo.CreateProfile(saveIn)
+	if createErr != nil {
+		// Retry with module ID suffix in case a user profile already uses the same display name.
+		saveIn.Name = fmt.Sprintf("%s [%s]", name, moduleID)
+		created, createErr = s.clsRepo.CreateProfile(saveIn)
+		if createErr != nil {
+			return createErr
+		}
+	}
+	if created != nil && !s.clsRepo.HasModuleConfigRecord(moduleID) {
+		pid := created.ID
+		_ = s.clsRepo.UpsertModuleConfig(&model.ModuleClassificationConfig{
+			ModuleID:       moduleID,
+			OverrideSystem: true,
+			Provider:       "system",
+			Confidence:     60,
+			ProfileID:      &pid,
+		})
+	}
+	return nil
+}
+
 func (s *ClassificationService) GetModuleConfig(moduleID string) (*ModuleClassificationConfigView, error) {
 	if _, err := s.modRepo.GetByID(moduleID); err != nil {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
@@ -1006,6 +1493,7 @@ func (s *ClassificationService) GetModuleConfig(moduleID string) (*ModuleClassif
 		MaxInputChars:    cfg.MaxInputChars,
 		TruncateStrategy: cfg.TruncateStrategy,
 		ProfileID:        cfg.ProfileID,
+		LLMProfileID:     cfg.LLMProfileID,
 		LLMProtocol:      cfg.LLMProtocol,
 		LLMURL:           cfg.LLMURL,
 		LLMAPIKey:        keyView,
@@ -1031,8 +1519,8 @@ func (s *ClassificationService) SaveModuleConfig(moduleID string, in ModuleClass
 		conf = 100
 	}
 	prov := strings.ToLower(strings.TrimSpace(in.Provider))
-	if prov != "none" && prov != "onnx" && prov != "llm" {
-		prov = "none"
+	if prov != "system" && prov != "none" && prov != "onnx" && prov != "llm" {
+		prov = "system"
 	}
 	proto := strings.ToLower(strings.TrimSpace(in.LLMProtocol))
 	if proto != "ollama" && proto != "openai" {
@@ -1049,6 +1537,11 @@ func (s *ClassificationService) SaveModuleConfig(moduleID string, in ModuleClass
 		truncStrategy != classification.TruncateStrategyTail {
 		truncStrategy = ""
 	}
+	var llmProfileID *uint
+	if in.LLMProfileID != nil && *in.LLMProfileID > 0 {
+		idCopy := *in.LLMProfileID
+		llmProfileID = &idCopy
+	}
 	rec := &model.ModuleClassificationConfig{
 		ModuleID:         moduleID,
 		OverrideSystem:   in.OverrideSystem,
@@ -1058,6 +1551,7 @@ func (s *ClassificationService) SaveModuleConfig(moduleID string, in ModuleClass
 		MaxInputChars:    maxChars,
 		TruncateStrategy: truncStrategy,
 		ProfileID:        in.ProfileID,
+		LLMProfileID:     llmProfileID,
 		LLMProtocol:      proto,
 		LLMURL:           strings.TrimSpace(in.LLMURL),
 		LLMAPIKey:        apiKey,
@@ -1081,13 +1575,46 @@ func (s *ClassificationService) GetQueueStatus() (QueueStatusView, error) {
 		Paused:        s.paused.Load(),
 		CurrentTaskID: curID,
 		Stats:         stats,
+		ModuleOptions: s.listScraperModuleOptions(),
 	}, nil
+}
+
+func (s *ClassificationService) listScraperModuleOptions() []ModuleOptionDTO {
+	if s.modRepo == nil {
+		return nil
+	}
+	mods, err := s.modRepo.ListByKind(model.ModuleKindScraper)
+	if err != nil {
+		return nil
+	}
+	out := make([]ModuleOptionDTO, 0, len(mods))
+	for _, m := range mods {
+		out = append(out, ModuleOptionDTO{
+			ID:      m.ID,
+			NameKey: m.NameKey,
+			Kind:    m.Kind,
+		})
+	}
+	return out
 }
 
 func (s *ClassificationService) ListQueueTasks(status string, page, pageSize int) ([]repository.ClassificationTaskView, int64, error) {
 	items, total, err := s.clsRepo.ListTasks(status, page, pageSize)
 	if err != nil {
 		return nil, 0, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	if s.modRepo != nil && len(items) > 0 {
+		if mods, mErr := s.modRepo.ListByKind(model.ModuleKindScraper); mErr == nil {
+			nameMap := make(map[string]string, len(mods))
+			for _, m := range mods {
+				nameMap[m.ID] = m.NameKey
+			}
+			for i := range items {
+				if nk := nameMap[items[i].ModuleID]; nk != "" {
+					items[i].ModuleNameKey = nk
+				}
+			}
+		}
 	}
 	return items, total, nil
 }
@@ -1161,83 +1688,148 @@ func (s *ClassificationService) isModuleLLMOverride(moduleID string) bool {
 	if err != nil || modCfg == nil || !modCfg.OverrideSystem {
 		return false
 	}
-	return strings.TrimSpace(modCfg.LLMModel) != "" || strings.TrimSpace(modCfg.LLMURL) != ""
+	return modCfg.LLMProfileID != nil && *modCfg.LLMProfileID > 0
+}
+
+func (s *ClassificationService) resolveLLMModelCandidates(moduleID string) []model.LLMModelProfile {
+	if strings.TrimSpace(moduleID) != "" {
+		modCfg, err := s.clsRepo.GetModuleConfig(moduleID)
+		if err == nil && modCfg != nil && modCfg.OverrideSystem && modCfg.LLMProfileID != nil && *modCfg.LLMProfileID > 0 {
+			if p, pErr := s.clsRepo.GetLLMProfile(*modCfg.LLMProfileID); pErr == nil && p != nil && p.ID > 0 {
+				return []model.LLMModelProfile{*p}
+			}
+		}
+	}
+	if list, err := s.clsRepo.ListEnabledLLMProfiles(); err == nil {
+		return list
+	}
+	return nil
+}
+
+func applyLLMProfileToOptions(baseOpts classification.EngineOptions, prof model.LLMModelProfile) classification.EngineOptions {
+	runOpts := baseOpts
+	if p := strings.ToLower(strings.TrimSpace(prof.Protocol)); p != "" {
+		runOpts.LLMProtocol = p
+	}
+	runOpts.LLMURL = strings.TrimSpace(prof.BaseURL)
+	if runOpts.LLMURL == "" {
+		runOpts.LLMURL = classification.DefaultProtocolBaseURL(runOpts.LLMProtocol)
+	}
+	runOpts.LLMAPIKey = strings.TrimSpace(prof.APIKey)
+	runOpts.LLMModel = strings.TrimSpace(prof.ModelName)
+	if prof.Confidence > 0 {
+		runOpts.Confidence = prof.Confidence
+	}
+	if prof.MaxInputChars >= 0 {
+		runOpts.MaxInputChars = prof.MaxInputChars
+	}
+	if strings.TrimSpace(prof.TruncateStrategy) != "" {
+		runOpts.TruncateStrategy = classification.NormalizeTruncateStrategy(prof.TruncateStrategy)
+	}
+	runOpts.LLMPrompt = strings.TrimSpace(prof.CustomPrompt)
+	runOpts.TranslateEnabled = prof.TranslateEnabled
+	if strings.TrimSpace(prof.TranslateTarget) != "" {
+		runOpts.TranslateTarget = strings.TrimSpace(prof.TranslateTarget)
+	}
+	if prof.TranslateTitleMaxLen > 0 {
+		runOpts.TranslateTitleMaxLen = prof.TranslateTitleMaxLen
+	}
+	if prof.TranslateSummaryMaxLen > 0 {
+		runOpts.TranslateSummaryMaxLen = prof.TranslateSummaryMaxLen
+	}
+	return runOpts
+}
+
+func (s *ClassificationService) recordAttempt(
+	taskID uint,
+	attemptNo int,
+	provider, protocol, modelName string,
+	prof *model.LLMModelProfile,
+	status string,
+	durationMS int64,
+	errMsg string,
+	startedAt, finishedAt time.Time,
+) {
+	if s.clsRepo == nil || taskID == 0 {
+		return
+	}
+	var profID *uint
+	var profName string
+	if prof != nil {
+		if prof.ID > 0 {
+			idCopy := prof.ID
+			profID = &idCopy
+		}
+		profName = prof.DisplayName
+	}
+	_ = s.clsRepo.CreateTaskAttempt(&model.ClassificationTaskAttempt{
+		TaskID:       taskID,
+		AttemptNo:    attemptNo,
+		Provider:     provider,
+		Protocol:     protocol,
+		ModelName:    modelName,
+		ProfileID:    profID,
+		ProfileName:  profName,
+		Status:       status,
+		DurationMS:   durationMS,
+		ErrorMessage: errMsg,
+		StartedAt:    startedAt,
+		FinishedAt:   &finishedAt,
+	})
+}
+
+func (s *ClassificationService) emitLLMFallbackEvent(taskID uint, moduleID, fromModel, toModel, reason string) {
+	if s.bus == nil {
+		return
+	}
+	s.bus.Emit(model.EventLevelWarning, model.EventCategoryTask, "event.classification.llm_fallback", map[string]any{
+		"task_id":    taskID,
+		"from_model": fromModel,
+		"to_model":   toModel,
+	}, map[string]any{
+		"module_id": moduleID,
+		"reason":    reason,
+	}, "classification", moduleID)
 }
 
 func (s *ClassificationService) classifyWithLLMFallback(
 	ctx context.Context,
+	taskID uint,
 	moduleID string,
 	item classification.InputItem,
 	baseOpts classification.EngineOptions,
 ) (classification.ClassificationOutput, string, string, error) {
-	var candidates []model.LLMModelProfile
-	isModOverride := s.isModuleLLMOverride(moduleID)
-	if !isModOverride {
-		if list, err := s.clsRepo.ListEnabledLLMProfiles(); err == nil && len(list) > 0 {
-			candidates = list
-		}
-	}
+	candidates := s.resolveLLMModelCandidates(moduleID)
 	if len(candidates) == 0 {
-		if isModOverride && strings.TrimSpace(baseOpts.LLMModel) != "" {
-			candidates = []model.LLMModelProfile{{
-				DisplayName:            baseOpts.LLMModel,
-				Protocol:               baseOpts.LLMProtocol,
-				BaseURL:                baseOpts.LLMURL,
-				APIKey:                 baseOpts.LLMAPIKey,
-				ModelName:              baseOpts.LLMModel,
-				Enabled:                true,
-				Confidence:             baseOpts.Confidence,
-				MaxInputChars:          baseOpts.MaxInputChars,
-				TruncateStrategy:       baseOpts.TruncateStrategy,
-				CustomPrompt:           baseOpts.LLMPrompt,
-				TranslateEnabled:       baseOpts.TranslateEnabled,
-				TranslateTarget:        baseOpts.TranslateTarget,
-				TranslateTitleMaxLen:   baseOpts.TranslateTitleMaxLen,
-				TranslateSummaryMaxLen: baseOpts.TranslateSummaryMaxLen,
-				TimeoutSeconds:         90,
-				MaxRetries:             1,
-			}}
-		} else {
-			return classification.ClassificationOutput{}, "", baseOpts.TranslateTarget, errors.New("no enabled LLM model profile configured")
-		}
+		return classification.ClassificationOutput{}, "", baseOpts.TranslateTarget, errors.New("no enabled LLM model profile configured")
 	}
+	return s.classifyWithLLMFallbackCandidates(ctx, taskID, moduleID, item, baseOpts, candidates, 0)
+}
 
+func (s *ClassificationService) classifyWithLLMFallbackCandidates(
+	ctx context.Context,
+	taskID uint,
+	moduleID string,
+	item classification.InputItem,
+	baseOpts classification.EngineOptions,
+	candidates []model.LLMModelProfile,
+	startAttemptNo int,
+) (classification.ClassificationOutput, string, string, error) {
 	var errs []string
 	var lastZeroTagOut *classification.ClassificationOutput
 	var lastZeroModel, lastZeroTarget string
+	attemptSeq := startAttemptNo
 
-	for _, prof := range candidates {
-		runOpts := baseOpts
-		if p := strings.ToLower(strings.TrimSpace(prof.Protocol)); p != "" {
-			runOpts.LLMProtocol = p
-		}
-		runOpts.LLMURL = strings.TrimSpace(prof.BaseURL)
-		if runOpts.LLMURL == "" {
-			runOpts.LLMURL = classification.DefaultProtocolBaseURL(runOpts.LLMProtocol)
-		}
-		runOpts.LLMAPIKey = strings.TrimSpace(prof.APIKey)
-		runOpts.LLMModel = strings.TrimSpace(prof.ModelName)
-		if prof.Confidence > 0 {
-			runOpts.Confidence = prof.Confidence
-		}
-		if prof.MaxInputChars >= 0 {
-			runOpts.MaxInputChars = prof.MaxInputChars
-		}
-		if strings.TrimSpace(prof.TruncateStrategy) != "" {
-			runOpts.TruncateStrategy = classification.NormalizeTruncateStrategy(prof.TruncateStrategy)
-		}
-		runOpts.LLMPrompt = strings.TrimSpace(prof.CustomPrompt)
-		runOpts.TranslateEnabled = prof.TranslateEnabled
-		if strings.TrimSpace(prof.TranslateTarget) != "" {
-			runOpts.TranslateTarget = strings.TrimSpace(prof.TranslateTarget)
-		}
-		if prof.TranslateTitleMaxLen > 0 {
-			runOpts.TranslateTitleMaxLen = prof.TranslateTitleMaxLen
-		}
-		if prof.TranslateSummaryMaxLen > 0 {
-			runOpts.TranslateSummaryMaxLen = prof.TranslateSummaryMaxLen
+	for idx, prof := range candidates {
+		if idx > 0 {
+			prevErr := ""
+			if len(errs) > 0 {
+				prevErr = errs[len(errs)-1]
+			}
+			s.emitLLMFallbackEvent(taskID, moduleID, candidates[idx-1].ModelName, prof.ModelName, prevErr)
 		}
 
+		runOpts := applyLLMProfileToOptions(baseOpts, prof)
 		retries := prof.MaxRetries
 		if retries < 0 {
 			retries = 0
@@ -1254,14 +1846,20 @@ func (s *ClassificationService) classifyWithLLMFallback(
 			if ctx.Err() != nil {
 				return classification.ClassificationOutput{}, runOpts.LLMModel, runOpts.TranslateTarget, ctx.Err()
 			}
+			attemptSeq++
+			started := time.Now().UTC()
 			attemptCtx, cancel := context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
 			out, err := s.llmCls.ClassifyItemWithExtras(attemptCtx, item, runOpts)
 			cancel()
+			finished := time.Now().UTC()
+			durMS := finished.Sub(started).Milliseconds()
 
 			if err == nil {
 				if len(out.Tags) > 0 {
+					s.recordAttempt(taskID, attemptSeq, "llm", runOpts.LLMProtocol, runOpts.LLMModel, &prof, "success", durMS, "", started, finished)
 					return out, runOpts.LLMModel, runOpts.TranslateTarget, nil
 				}
+				s.recordAttempt(taskID, attemptSeq, "llm", runOpts.LLMProtocol, runOpts.LLMModel, &prof, "failed", durMS, "no tags assigned", started, finished)
 				copyOut := out
 				lastZeroTagOut = &copyOut
 				lastZeroModel = runOpts.LLMModel
@@ -1269,6 +1867,7 @@ func (s *ClassificationService) classifyWithLLMFallback(
 				errs = append(errs, fmt.Sprintf("%s: no tags assigned", runOpts.LLMModel))
 				break
 			}
+			s.recordAttempt(taskID, attemptSeq, "llm", runOpts.LLMProtocol, runOpts.LLMModel, &prof, "failed", durMS, err.Error(), started, finished)
 			errs = append(errs, fmt.Sprintf("%s#%d: %v", runOpts.LLMModel, attempt+1, err))
 			if attempt < retries {
 				select {
@@ -1405,6 +2004,24 @@ func normalizeLLMProfileInput(in model.LLMModelProfile) model.LLMModelProfile {
 	}
 	if p.MaxRetries > 3 {
 		p.MaxRetries = 3
+	}
+	if p.BatchSize <= 0 {
+		p.BatchSize = 5
+	}
+	if p.BatchSize > 50 {
+		p.BatchSize = 50
+	}
+	p.BatchWaitMode = strings.ToLower(strings.TrimSpace(p.BatchWaitMode))
+	switch p.BatchWaitMode {
+	case "immediate", "fixed_delay", "wait_full":
+	default:
+		p.BatchWaitMode = "immediate"
+	}
+	if p.BatchWaitSeconds <= 0 {
+		p.BatchWaitSeconds = 10
+	}
+	if p.BatchWaitSeconds > 3600 {
+		p.BatchWaitSeconds = 3600
 	}
 	return p
 }

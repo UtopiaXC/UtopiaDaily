@@ -1,0 +1,16 @@
+{
+  "module.github_trending.name": "GitHub 開源專案推薦",
+  "module.github_trending.description": "透過 GitHub 官方公開搜尋 API 探索近期高星標熱門開源專案",
+  "module.github_trending.config.languages.desc": "程式語言篩選",
+  "module.github_trending.config.languages.hint": "依程式語言如 Go、Python 或 TypeScript 篩選，留空則不限語言",
+  "module.github_trending.config.lookback_days.desc": "近期天數範圍",
+  "module.github_trending.config.lookback_days.hint": "搜尋最近 N 天內活躍推送或新建立的熱門儲存庫",
+  "module.github_trending.config.min_stars.desc": "最低 Star 門檻",
+  "module.github_trending.config.min_stars.hint": "僅保留 Star 數達到此門檻的推薦專案",
+  "module.github_trending.config.max_items.desc": "每次擷取條數",
+  "module.github_trending.config.max_items.hint": "單次擷取保留的最大開源專案條數",
+  "module.github_trending.config.github_token.desc": "GitHub 存取權杖",
+  "module.github_trending.config.github_token.hint": "可選填寫個人存取權杖以提升 GitHub API 請求速率上限",
+  "module.github_trending.task.fetch_trending.name": "擷取熱門開源專案",
+  "module.github_trending.task.fetch_trending.desc": "從 GitHub 官方 API 檢索近期高增長星標開源倉庫"
+}

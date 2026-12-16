@@ -38,6 +38,7 @@
                 <n-select
                     :value="form.protocol"
                     :options="protocolOptions"
+                    :consistent-menu-width="false"
                     @update:value="selectProtocol"
                 />
             </div>
@@ -123,6 +124,7 @@
                             filterable
                             tag
                             :options="modelSelectOptions"
+                            :consistent-menu-width="false"
                             :placeholder="t('classification.llm_wizard.model_placeholder')"
                             @update:value="onModelSelected"
                         />
@@ -193,7 +195,11 @@
                             <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">
                                 {{ t('classification.llm_wizard.translate_target') }}
                             </label>
-                            <n-select v-model:value="form.translate_target" :options="translateTargetOptions" />
+                            <n-select
+                                v-model:value="form.translate_target"
+                                :options="translateTargetOptions"
+                                :consistent-menu-width="false"
+                            />
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">
@@ -226,7 +232,7 @@
                             <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">
                                 {{ t('classification.llm_wizard.truncate_strategy') }}
                             </label>
-                            <n-select v-model:value="form.truncate_strategy" :options="truncateOptions" />
+                            <n-select v-model:value="form.truncate_strategy" :options="truncateOptions" :consistent-menu-width="false" />
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">
@@ -239,6 +245,57 @@
                                 {{ t('classification.llm_wizard.confidence') }}
                             </label>
                             <n-input-number v-model:value="form.confidence" :min="10" :max="100" style="width: 100%" />
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/50 dark:bg-[#222227]/60 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                                    {{ t('classification.llm_wizard.batch_enabled') }}
+                                </span>
+                                <n-tooltip trigger="hover" placement="top">
+                                    <template #trigger>
+                                        <span class="material-icons-outlined text-zinc-400 text-[14px] cursor-help">info</span>
+                                    </template>
+                                    <div class="max-w-xs text-xs">{{ t('classification.llm_wizard.batch_hint') }}</div>
+                                </n-tooltip>
+                            </div>
+                            <n-switch v-model:value="form.batch_enabled" size="small" />
+                        </div>
+
+                        <div v-if="form.batch_enabled" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">
+                                    {{ t('classification.llm_wizard.batch_size') }}
+                                </label>
+                                <n-input-number v-model:value="form.batch_size" :min="2" :max="50" style="width: 100%" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">
+                                    {{ t('classification.llm_wizard.batch_wait_mode') }}
+                                </label>
+                                <n-select v-model:value="form.batch_wait_mode" :options="batchWaitModeOptions" :consistent-menu-width="false" />
+                            </div>
+                            <div v-if="form.batch_wait_mode === 'fixed_delay'" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">
+                                        {{ t('classification.llm_wizard.batch_wait_seconds') }}
+                                    </label>
+                                    <n-select
+                                        :value="batchDelayPresetValue"
+                                        :options="batchDelayPresetOptions"
+                                        :consistent-menu-width="false"
+                                        @update:value="onBatchDelayPresetChange"
+                                    />
+                                </div>
+                                <div v-if="batchDelayPresetValue === 'custom'">
+                                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">
+                                        {{ t('classification.llm_wizard.batch_wait_preset_custom') }}
+                                    </label>
+                                    <n-input-number v-model:value="form.batch_wait_seconds" :min="1" :max="3600" style="width: 100%" />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -319,7 +376,11 @@ function createEmptyForm() {
         translate_title_max_len: 25,
         translate_summary_max_len: 120,
         timeout_seconds: 90,
-        max_retries: 1
+        max_retries: 1,
+        batch_enabled: false,
+        batch_size: 5,
+        batch_wait_mode: 'immediate',
+        batch_wait_seconds: 10
     };
 }
 
@@ -380,7 +441,14 @@ export default {
                 { value: 'zh_TW', label: this.t('config.classification.translate_target.zh_TW') },
                 { value: 'en_US', label: this.t('config.classification.translate_target.en_US') },
                 { value: 'ja_JP', label: this.t('config.classification.translate_target.ja_JP') },
-                { value: 'ko_KR', label: this.t('config.classification.translate_target.ko_KR') }
+                { value: 'ko_KR', label: this.t('config.classification.translate_target.ko_KR') },
+                { value: 'fr_FR', label: this.t('config.classification.translate_target.fr_FR') },
+                { value: 'de_DE', label: this.t('config.classification.translate_target.de_DE') },
+                { value: 'ru_RU', label: this.t('config.classification.translate_target.ru_RU') },
+                { value: 'it_IT', label: this.t('config.classification.translate_target.it_IT') },
+                { value: 'es_ES', label: this.t('config.classification.translate_target.es_ES') },
+                { value: 'pt_PT', label: this.t('config.classification.translate_target.pt_PT') },
+                { value: 'pt_BR', label: this.t('config.classification.translate_target.pt_BR') }
             ];
         },
         truncateOptions() {
@@ -388,6 +456,27 @@ export default {
                 { value: 'title_head_tail', label: this.t('config.classification.truncate_strategy.title_head_tail') },
                 { value: 'head', label: this.t('config.classification.truncate_strategy.head') },
                 { value: 'tail', label: this.t('config.classification.truncate_strategy.tail') }
+            ];
+        },
+        batchWaitModeOptions() {
+            return [
+                { value: 'immediate', label: this.t('classification.llm_wizard.batch_wait_immediate') },
+                { value: 'fixed_delay', label: this.t('classification.llm_wizard.batch_wait_fixed_delay') },
+                { value: 'wait_full', label: this.t('classification.llm_wizard.batch_wait_full') }
+            ];
+        },
+        batchDelayPresetValue() {
+            const sec = Number(this.form.batch_wait_seconds || 10);
+            if ([5, 10, 30, 60].includes(sec)) return String(sec);
+            return 'custom';
+        },
+        batchDelayPresetOptions() {
+            return [
+                { value: '5', label: '5s' },
+                { value: '10', label: '10s' },
+                { value: '30', label: '30s' },
+                { value: '60', label: '60s' },
+                { value: 'custom', label: this.t('classification.llm_wizard.batch_wait_preset_custom') }
             ];
         }
     },
@@ -425,6 +514,13 @@ export default {
             this.probeStatus = '';
             this.probeError = '';
             this.discoveredModels = [];
+        },
+        onBatchDelayPresetChange(val) {
+            if (val !== 'custom') {
+                this.form.batch_wait_seconds = Number(val);
+            } else if ([5, 10, 30, 60].includes(Number(this.form.batch_wait_seconds))) {
+                this.form.batch_wait_seconds = 15;
+            }
         },
         onModelSelected(val) {
             const nextVal = val || '';

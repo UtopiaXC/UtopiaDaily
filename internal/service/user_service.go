@@ -279,7 +279,7 @@ func (s *UserService) ListPermissions() ([]model.Permission, error) {
 	return s.roleRepo.ListPermissions()
 }
 
-func (s *UserService) CreateRole(name, description string, permCodes, allowedModules []string) (*model.Role, error) {
+func (s *UserService) CreateRole(name, description string, mcpRateLimitRPM, mcpMaxResults *int, permCodes, allowedModules []string) (*model.Role, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
@@ -291,7 +291,15 @@ func (s *UserService) CreateRole(name, description string, permCodes, allowedMod
 	if err != nil {
 		return nil, err
 	}
-	role, err := s.roleRepo.CreateRole(name, strings.TrimSpace(description), perms)
+	rpm := 5
+	if mcpRateLimitRPM != nil {
+		rpm = *mcpRateLimitRPM
+	}
+	maxRes := 50
+	if mcpMaxResults != nil {
+		maxRes = *mcpMaxResults
+	}
+	role, err := s.roleRepo.CreateRole(name, strings.TrimSpace(description), rpm, maxRes, perms)
 	if err != nil {
 		return nil, common.SanitizeDBError(err)
 	}
@@ -306,7 +314,7 @@ func (s *UserService) CreateRole(name, description string, permCodes, allowedMod
 	return role, nil
 }
 
-func (s *UserService) UpdateRole(roleID uint, name, description string, permCodes, allowedModules []string) error {
+func (s *UserService) UpdateRole(roleID uint, name, description string, mcpRateLimitRPM, mcpMaxResults *int, permCodes, allowedModules []string) error {
 	role, err := s.roleRepo.FindByID(roleID)
 	if err != nil {
 		return common.NewAPIError(http.StatusNotFound, common.ErrRoleNotFound)
@@ -325,7 +333,18 @@ func (s *UserService) UpdateRole(roleID uint, name, description string, permCode
 	if err != nil {
 		return err
 	}
-	if err := s.roleRepo.UpdateRole(roleID, name, strings.TrimSpace(description), perms); err != nil {
+	rpm := role.MCPRateLimitRPM
+	if mcpRateLimitRPM != nil {
+		rpm = *mcpRateLimitRPM
+	}
+	maxRes := role.MCPMaxResults
+	if mcpMaxResults != nil {
+		maxRes = *mcpMaxResults
+	}
+	if maxRes <= 0 {
+		maxRes = 50
+	}
+	if err := s.roleRepo.UpdateRole(roleID, name, strings.TrimSpace(description), rpm, maxRes, perms); err != nil {
 		return common.SanitizeDBError(err)
 	}
 	if allowedModules != nil {

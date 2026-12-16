@@ -117,3 +117,13 @@ func (ctl *DashboardController) Events(c *gin.Context) {
 		"categories": cats,
 	})
 }
+
+func (ctl *DashboardController) CheckUpdate(c *gin.Context) {
+	includePre := c.Query("include_prerelease") == "true" || c.Query("include_prerelease") == "1"
+	res, err := ctl.cfgSvc.CheckSystemUpdate(c.Request.Context(), includePre)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}

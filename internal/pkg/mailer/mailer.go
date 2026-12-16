@@ -44,10 +44,10 @@ func (a *loginAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
 func (a *loginAuth) Next(fromServer []byte, more bool) ([]byte, error) {
 	if more {
 		prompt := strings.ToLower(string(fromServer))
-		if strings.Contains(prompt, "username") {
+		if strings.Contains(prompt, "user") {
 			return []byte(a.username), nil
 		}
-		if strings.Contains(prompt, "password") {
+		if strings.Contains(prompt, "pass") {
 			return []byte(a.password), nil
 		}
 		return nil, fmt.Errorf("unexpected SMTP auth prompt: %s", string(fromServer))
@@ -90,14 +90,19 @@ func (m *Mailer) dial() (*smtp.Client, error) {
 	addr := net.JoinHostPort(m.cfg.Host, strconv.Itoa(port))
 	tlsCfg := &tls.Config{ServerName: m.cfg.Host, MinVersion: tls.VersionTLS12}
 	dialer := &net.Dialer{Timeout: 10 * time.Second}
+	enc := strings.ToLower(strings.TrimSpace(m.cfg.Encryption))
+	if enc == "starttls" {
+		enc = "tls"
+	}
 
 	var client *smtp.Client
 	var err error
-	if strings.EqualFold(m.cfg.Encryption, "ssl") || (m.cfg.Encryption == "" && port == 465) {
+	if enc == "ssl" || (enc == "" && port == 465) {
 		conn, dialErr := tls.DialWithDialer(dialer, "tcp", addr, tlsCfg)
 		if dialErr != nil {
 			return nil, fmt.Errorf("connect SMTP SSL: %w", dialErr)
 		}
+		_ = conn.SetDeadline(time.Now().Add(20 * time.Second))
 		client, err = smtp.NewClient(conn, m.cfg.Host)
 		if err != nil {
 			_ = conn.Close()
@@ -108,12 +113,13 @@ func (m *Mailer) dial() (*smtp.Client, error) {
 		if dialErr != nil {
 			return nil, fmt.Errorf("connect SMTP: %w", dialErr)
 		}
+		_ = conn.SetDeadline(time.Now().Add(20 * time.Second))
 		client, err = smtp.NewClient(conn, m.cfg.Host)
 		if err != nil {
 			_ = conn.Close()
 			return nil, fmt.Errorf("create SMTP client: %w", err)
 		}
-		if strings.EqualFold(m.cfg.Encryption, "tls") || port == 587 {
+		if enc == "tls" || port == 587 {
 			if ok, _ := client.Extension("STARTTLS"); ok {
 				if err := client.StartTLS(tlsCfg); err != nil {
 					_ = client.Close()
@@ -124,12 +130,36 @@ func (m *Mailer) dial() (*smtp.Client, error) {
 	}
 
 	if m.cfg.User != "" {
-		auth := smtp.PlainAuth("", m.cfg.User, m.cfg.Password, m.cfg.Host)
-		if err := client.Auth(auth); err != nil {
+		hasPlain := false
+		hasLogin := false
+		if ok, extVal := client.Extension("AUTH"); ok {
+			for _, mech := range strings.Fields(strings.ToUpper(extVal)) {
+				switch mech {
+				case "PLAIN":
+					hasPlain = true
+				case "LOGIN":
+					hasLogin = true
+				}
+			}
+		}
+
+		if !hasPlain && hasLogin {
 			login := &loginAuth{username: m.cfg.User, password: m.cfg.Password}
 			if loginErr := client.Auth(login); loginErr != nil {
 				_ = client.Close()
-				return nil, fmt.Errorf("SMTP auth failed: %w", err)
+				return nil, fmt.Errorf("SMTP auth LOGIN failed: %w", loginErr)
+			}
+		} else {
+			auth := smtp.PlainAuth("", m.cfg.User, m.cfg.Password, m.cfg.Host)
+			if authErr := client.Auth(auth); authErr != nil {
+				login := &loginAuth{username: m.cfg.User, password: m.cfg.Password}
+				if loginErr := client.Auth(login); loginErr != nil {
+					_ = client.Close()
+					if hasLogin {
+						return nil, fmt.Errorf("SMTP auth failed: %w", loginErr)
+					}
+					return nil, fmt.Errorf("SMTP auth failed: %w", authErr)
+				}
 			}
 		}
 	}

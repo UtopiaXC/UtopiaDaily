@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "Webhook générique",
+  "module.webhook_pusher.description": "Envoie les synthèses d'actualités via HTTP POST vers n'importe quel point de terminaison Webhook",
+  "module.webhook_pusher.config.default_webhook_url.desc": "URL Webhook par défaut",
+  "module.webhook_pusher.config.default_webhook_url.hint": "Point de terminaison de repli lorsque la cible de l'abonnement est vide",
+  "module.webhook_pusher.config.payload_format.desc": "Format de charge utile",
+  "module.webhook_pusher.config.payload_format.hint": "Envoie du JSON structuré, un format compatible Slack ou du texte brut",
+  "module.webhook_pusher.config.auth_header_name.desc": "Nom d'en-tête d'authentification",
+  "module.webhook_pusher.config.auth_header_name.hint": "Clé d'en-tête HTTP pour l'authentification comme Authorization ou X-API-Key",
+  "module.webhook_pusher.config.auth_header_value.desc": "Valeur d'en-tête d'authentification",
+  "module.webhook_pusher.config.auth_header_value.hint": "Laisser vide pour ne pas envoyer d'en-tête d'authentification"
+}

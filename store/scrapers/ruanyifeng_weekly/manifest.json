@@ -6,10 +6,616 @@
   "version": "0.0.1",
   "author": "UtopiaXC",
   "configs": [
-    { "key": "only_weekly", "type": "bool", "default_value": "false", "sort_order": 1 },
-    { "key": "max_items", "type": "int", "default_value": "15", "sort_order": 2 }
+    {
+      "key": "only_weekly",
+      "type": "bool",
+      "default_value": "false",
+      "sort_order": 1
+    },
+    {
+      "key": "max_items",
+      "type": "int",
+      "default_value": "15",
+      "sort_order": 2
+    }
   ],
   "tasks": [
-    { "key": "fetch_blog", "default_cron": "0 10 * * *", "default_enabled": false }
-  ]
+    {
+      "key": "fetch_blog",
+      "default_cron": "0 10 * * *",
+      "default_enabled": false
+    }
+  ],
+  "taxonomy": {
+    "name": "Weekly Tech Digest Taxonomy",
+    "name_i18n": {
+      "zh_CN": "科技周刊分类",
+      "en_US": "Weekly Tech Digest Taxonomy",
+      "zh_TW": "科技週刊分類",
+      "ja_JP": "技術週刊ダイジェスト分類",
+      "ko_KR": "주간 기술 다이제스트 분류",
+      "fr_FR": "Taxonomie de veille tech hebdomadaire",
+      "de_DE": "Wöchentliche Tech-Digest-Taxonomie",
+      "ru_RU": "Классификация технического еженедельника",
+      "it_IT": "Tassonomia Digest Tech Settimanale",
+      "es_ES": "Taxonomía del semanario tecnológico",
+      "pt_PT": "Taxonomia do Semanário Tecnológico",
+      "pt_BR": "Taxonomia do Semanário de Tecnologia"
+    },
+    "description": "Tailored 3-tier classification for Ruanyifeng Weekly curated issues and technical essays",
+    "description_i18n": {
+      "zh_CN": "专为科技爱好者周刊与技术文摘定制的三级分类方案",
+      "en_US": "Tailored 3-tier classification for Ruanyifeng Weekly curated issues and technical essays",
+      "zh_TW": "專為科技愛好者週刊與技術文摘定製的三級分類方案",
+      "ja_JP": "阮一峰週刊の技術まとめと技術エッセイ向けの3階層分類テンプレート",
+      "ko_KR": "루안이펑 주간지 요약과 기술 칼럼을 위한 3단계 분류 체계",
+      "fr_FR": "Classification à 3 niveaux adaptée aux numéros et essais techniques de Ruanyifeng Weekly",
+      "de_DE": "Dreistufige Klassifikation für Ausgaben und Essays von Ruanyifeng Weekly",
+      "ru_RU": "Трёхуровневая классификация выпусков и заметок Ruanyifeng Weekly",
+      "it_IT": "Classificazione a 3 livelli per numeri e saggi tecnici di Ruanyifeng Weekly",
+      "es_ES": "Clasificación en 3 niveles para entregas y ensayos técnicos de Ruanyifeng Weekly",
+      "pt_PT": "Classificação em 3 níveis para edições e ensaios técnicos do Ruanyifeng Weekly",
+      "pt_BR": "Classificação em 3 níveis para edições e ensaios técnicos do Ruanyifeng Weekly"
+    },
+    "groups": [
+      {
+        "name": "Section Type",
+        "name_i18n": {
+          "zh_CN": "栏目属性",
+          "en_US": "Section Type",
+          "zh_TW": "欄目屬性",
+          "ja_JP": "セクション種別",
+          "ko_KR": "섹션 유형",
+          "fr_FR": "Type de rubrique",
+          "de_DE": "Bereichsart",
+          "ru_RU": "Тип рубрики",
+          "it_IT": "Tipo di sezione",
+          "es_ES": "Tipo de sección",
+          "pt_PT": "Tipo de secção",
+          "pt_BR": "Tipo de seção"
+        },
+        "selection_mode": "single",
+        "max_results": 1,
+        "tags": [
+          {
+            "name": "Weekly Digest",
+            "name_i18n": {
+              "zh_CN": "周刊合集",
+              "en_US": "Weekly Digest",
+              "zh_TW": "週刊合集",
+              "ja_JP": "週刊ダイジェスト",
+              "ko_KR": "주간 다이제스트",
+              "fr_FR": "Synthèse hebdomadaire",
+              "de_DE": "Wochenübersicht",
+              "ru_RU": "Еженедельный дайджест",
+              "it_IT": "Rassegna settimanale",
+              "es_ES": "Resumen semanal",
+              "pt_PT": "Resumo semanal",
+              "pt_BR": "Resumo semanal"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "科技爱好者周刊",
+                "第",
+                "工具",
+                "文摘",
+                "言论",
+                "资源"
+              ],
+              "en_US": [
+                "weekly",
+                "issue",
+                "digest",
+                "tools",
+                "resources"
+              ],
+              "zh_TW": [
+                "科技愛好者週刊",
+                "第",
+                "工具",
+                "文摘",
+                "言論",
+                "資源"
+              ],
+              "ja_JP": [
+                "週刊",
+                "号",
+                "ダイジェスト",
+                "ツール",
+                "リソース"
+              ],
+              "ko_KR": [
+                "주간지",
+                "이슈",
+                "다이제스트",
+                "도구",
+                "리소스"
+              ],
+              "fr_FR": [
+                "hebdomadaire",
+                "numéro",
+                "synthèse",
+                "outils",
+                "ressources"
+              ],
+              "de_DE": [
+                "wöchentlich",
+                "Ausgabe",
+                "Übersicht",
+                "Werkzeuge",
+                "Ressourcen"
+              ],
+              "ru_RU": [
+                "еженедельник",
+                "выпуск",
+                "дайджест",
+                "инструменты",
+                "ресурсы"
+              ],
+              "it_IT": [
+                "settimanale",
+                "numero",
+                "rassegna",
+                "strumenti",
+                "risorse"
+              ],
+              "es_ES": [
+                "semanal",
+                "número",
+                "resumen",
+                "herramientas",
+                "recursos"
+              ],
+              "pt_PT": [
+                "semanal",
+                "edição",
+                "resumo",
+                "ferramentas",
+                "recursos"
+              ],
+              "pt_BR": [
+                "semanal",
+                "edição",
+                "resumo",
+                "ferramentas",
+                "recursos"
+              ]
+            }
+          },
+          {
+            "name": "Tech Tutorial",
+            "name_i18n": {
+              "zh_CN": "技术专栏",
+              "en_US": "Tech Tutorial",
+              "zh_TW": "技術專欄",
+              "ja_JP": "技術チュートリアル",
+              "ko_KR": "기술 튜토리얼",
+              "fr_FR": "Tutoriel technique",
+              "de_DE": "Technik-Tutorial",
+              "ru_RU": "Техническое руководство",
+              "it_IT": "Tutorial tecnico",
+              "es_ES": "Tutorial técnico",
+              "pt_PT": "Tutorial técnico",
+              "pt_BR": "Tutorial técnico"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "教程",
+                "详解",
+                "原理",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "en_US": [
+                "tutorial",
+                "deep dive",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "zh_TW": [
+                "教學",
+                "詳解",
+                "原理",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "ja_JP": [
+                "チュートリアル",
+                "深掘り",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "ko_KR": [
+                "튜토리얼",
+                "심층 분석",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "fr_FR": [
+                "tutoriel",
+                "analyse",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "de_DE": [
+                "Tutorial",
+                "Deep Dive",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "ru_RU": [
+                "руководство",
+                "разбор",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "it_IT": [
+                "tutorial",
+                "approfondimento",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "es_ES": [
+                "tutorial",
+                "análisis",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "pt_PT": [
+                "tutorial",
+                "análise",
+                "JavaScript",
+                "Web",
+                "API"
+              ],
+              "pt_BR": [
+                "tutorial",
+                "análise",
+                "JavaScript",
+                "Web",
+                "API"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Focus Area",
+        "name_i18n": {
+          "zh_CN": "聚焦领域",
+          "en_US": "Focus Area",
+          "zh_TW": "聚焦領域",
+          "ja_JP": "注目分野",
+          "ko_KR": "주요 분야",
+          "fr_FR": "Domaine clé",
+          "de_DE": "Schwerpunkt",
+          "ru_RU": "Ключевая область",
+          "it_IT": "Area tematica",
+          "es_ES": "Área temática",
+          "pt_PT": "Área temática",
+          "pt_BR": "Área de foco"
+        },
+        "selection_mode": "limit",
+        "max_results": 3,
+        "tags": [
+          {
+            "name": "AI & Automation",
+            "name_i18n": {
+              "zh_CN": "AI与应用",
+              "en_US": "AI & Automation",
+              "zh_TW": "AI 與應用",
+              "ja_JP": "AI・自動化",
+              "ko_KR": "AI 및 자동화",
+              "fr_FR": "IA et automatisation",
+              "de_DE": "KI & Automatisierung",
+              "ru_RU": "ИИ и автоматизация",
+              "it_IT": "IA e automazione",
+              "es_ES": "IA y automatización",
+              "pt_PT": "IA e automatização",
+              "pt_BR": "IA e automação"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "大模型",
+                "AI",
+                "智能体",
+                "开源模型",
+                "Prompt"
+              ],
+              "en_US": [
+                "LLM",
+                "AI",
+                "agent",
+                "open weights",
+                "prompt"
+              ],
+              "zh_TW": [
+                "大語言模型",
+                "AI",
+                "智能體",
+                "開源模型",
+                "Prompt"
+              ],
+              "ja_JP": [
+                "LLM",
+                "AI",
+                "エージェント",
+                "オープンウェイト",
+                "プロンプト"
+              ],
+              "ko_KR": [
+                "LLM",
+                "AI",
+                "에이전트",
+                "오픈 웨이트",
+                "프롬프트"
+              ],
+              "fr_FR": [
+                "LLM",
+                "IA",
+                "agent",
+                "modèle ouvert",
+                "prompt"
+              ],
+              "de_DE": [
+                "LLM",
+                "KI",
+                "Agent",
+                "Open Weights",
+                "Prompt"
+              ],
+              "ru_RU": [
+                "LLM",
+                "ИИ",
+                "агент",
+                "открытые веса",
+                "промпт"
+              ],
+              "it_IT": [
+                "LLM",
+                "IA",
+                "agente",
+                "modello aperto",
+                "prompt"
+              ],
+              "es_ES": [
+                "LLM",
+                "IA",
+                "agente",
+                "pesos abiertos",
+                "prompt"
+              ],
+              "pt_PT": [
+                "LLM",
+                "IA",
+                "agente",
+                "pesos abertos",
+                "prompt"
+              ],
+              "pt_BR": [
+                "LLM",
+                "IA",
+                "agente",
+                "pesos abertos",
+                "prompt"
+              ]
+            }
+          },
+          {
+            "name": "Developer Tools",
+            "name_i18n": {
+              "zh_CN": "开发与开源工具",
+              "en_US": "Developer Tools",
+              "zh_TW": "開發與開源工具",
+              "ja_JP": "開発者ツール",
+              "ko_KR": "개발자 도구",
+              "fr_FR": "Outils développeur",
+              "de_DE": "Entwicklerwerkzeuge",
+              "ru_RU": "Инструменты разработчика",
+              "it_IT": "Strumenti di sviluppo",
+              "es_ES": "Herramientas de desarrollo",
+              "pt_PT": "Ferramentas de desenvolvimento",
+              "pt_BR": "Ferramentas de desenvolvimento"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "GitHub",
+                "开源",
+                "CLI",
+                "编辑器",
+                "浏览器扩展",
+                "效率"
+              ],
+              "en_US": [
+                "GitHub",
+                "open source",
+                "CLI",
+                "editor",
+                "extension"
+              ],
+              "zh_TW": [
+                "GitHub",
+                "開源",
+                "CLI",
+                "編輯器",
+                "瀏覽器擴充功能",
+                "效率"
+              ],
+              "ja_JP": [
+                "GitHub",
+                "オープンソース",
+                "CLI",
+                "エディタ",
+                "拡張機能"
+              ],
+              "ko_KR": [
+                "GitHub",
+                "오픈소스",
+                "CLI",
+                "에디터",
+                "확장 프로그램"
+              ],
+              "fr_FR": [
+                "GitHub",
+                "open source",
+                "CLI",
+                "éditeur",
+                "extension"
+              ],
+              "de_DE": [
+                "GitHub",
+                "Open Source",
+                "CLI",
+                "Editor",
+                "Erweiterung"
+              ],
+              "ru_RU": [
+                "GitHub",
+                "open source",
+                "CLI",
+                "редактор",
+                "расширение"
+              ],
+              "it_IT": [
+                "GitHub",
+                "open source",
+                "CLI",
+                "editor",
+                "estensione"
+              ],
+              "es_ES": [
+                "GitHub",
+                "código abierto",
+                "CLI",
+                "editor",
+                "extensión"
+              ],
+              "pt_PT": [
+                "GitHub",
+                "open source",
+                "CLI",
+                "editor",
+                "extensão"
+              ],
+              "pt_BR": [
+                "GitHub",
+                "código aberto",
+                "CLI",
+                "editor",
+                "extensão"
+              ]
+            }
+          },
+          {
+            "name": "Tech Industry & Career",
+            "name_i18n": {
+              "zh_CN": "行业与职场观察",
+              "en_US": "Tech Industry & Career",
+              "zh_TW": "產業與職場觀察",
+              "ja_JP": "テック業界・キャリア",
+              "ko_KR": "테크 업계 및 커리어",
+              "fr_FR": "Industrie tech et carrière",
+              "de_DE": "Tech-Branche & Karriere",
+              "ru_RU": "ИТ-индустрия и карьера",
+              "it_IT": "Industria tech e carriera",
+              "es_ES": "Industria tech y carrera",
+              "pt_PT": "Indústria tech e carreira",
+              "pt_BR": "Indústria tech e carreira"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "创业",
+                "远程办公",
+                "工程师",
+                "软件工程",
+                "商业"
+              ],
+              "en_US": [
+                "startup",
+                "remote work",
+                "engineering",
+                "career"
+              ],
+              "zh_TW": [
+                "創業",
+                "遠距辦公",
+                "工程師",
+                "軟體工程",
+                "商業"
+              ],
+              "ja_JP": [
+                "スタートアップ",
+                "リモートワーク",
+                "エンジニアリング",
+                "キャリア"
+              ],
+              "ko_KR": [
+                "스타트업",
+                "원격 근무",
+                "엔지니어링",
+                "커리어"
+              ],
+              "fr_FR": [
+                "startup",
+                "télétravail",
+                "ingénierie",
+                "carrière"
+              ],
+              "de_DE": [
+                "Startup",
+                "Remote-Arbeit",
+                "Softwaretechnik",
+                "Karriere"
+              ],
+              "ru_RU": [
+                "стартап",
+                "удалённая работа",
+                "инженерия",
+                "карьера"
+              ],
+              "it_IT": [
+                "startup",
+                "lavoro remoto",
+                "ingegneria",
+                "carriera"
+              ],
+              "es_ES": [
+                "startup",
+                "teletrabajo",
+                "ingeniería",
+                "carrera"
+              ],
+              "pt_PT": [
+                "startup",
+                "trabalho remoto",
+                "engenharia",
+                "carreira"
+              ],
+              "pt_BR": [
+                "startup",
+                "trabalho remoto",
+                "engenharia",
+                "carreira"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
 }

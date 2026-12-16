@@ -47,7 +47,7 @@
                     </button>
                     <button
                         @click="$emit('bulk-action', 'cancel-pending')"
-                        :disabled="queueBusy || !queueStatus.stats?.pending"
+                        :disabled="queueBusy || (!queueStatus.stats?.pending && !queueStatus.stats?.batch_waiting)"
                         class="ui-btn-secondary text-xs py-1.5 px-3 text-rose-600 dark:text-rose-400"
                     >
                         <span>{{ t('classification.queue_cancel_pending') }}</span>
@@ -55,10 +55,18 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
                 <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                     <div class="text-[11px] text-slate-500">{{ t('classification.queue_pending') }}</div>
                     <div class="text-lg font-semibold font-mono text-slate-900 dark:text-white">{{ queueStatus.stats?.pending || 0 }}</div>
+                </div>
+                <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
+                    <div class="text-[11px] text-slate-500">{{ t('classification.queue_batch_waiting') }}</div>
+                    <div class="text-lg font-semibold font-mono text-amber-600 dark:text-amber-400">{{ queueStatus.stats?.batch_waiting || 0 }}</div>
+                </div>
+                <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
+                    <div class="text-[11px] text-slate-500">{{ t('classification.queue_batching') }}</div>
+                    <div class="text-lg font-semibold font-mono text-indigo-600 dark:text-indigo-400">{{ queueStatus.stats?.batching || 0 }}</div>
                 </div>
                 <div class="p-3 rounded border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
                     <div class="text-[11px] text-slate-500">{{ t('classification.queue_running') }}</div>
@@ -124,8 +132,8 @@
                                 >
                                     {{ plainText(task.article_title) || `#${task.result_id}` }}
                                 </button>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                                    {{ task.article_source || task.module_id }}
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                    {{ task.article_source || (task.module_name_key ? t(task.module_name_key, task.module_id) : task.module_id) }}
                                 </div>
                                 <div v-if="task.error_message" class="text-xs text-rose-600 dark:text-rose-400 mt-1 break-all line-clamp-2">
                                     {{ task.error_message }}
@@ -153,7 +161,7 @@
                                         {{ t('classification.queue_details') }}
                                     </button>
                                     <button
-                                        v-if="canEdit && task.status === 'pending'"
+                                        v-if="canEdit && (task.status === 'pending' || task.status === 'batch_waiting')"
                                         @click="$emit('cancel-task', task.id)"
                                         class="ui-btn-secondary text-xs py-1 px-2 text-rose-600 dark:text-rose-400"
                                     >
@@ -232,6 +240,8 @@ export default {
             return [
                 { value: 'all', label: this.t('common.all') },
                 { value: 'pending', label: this.t('classification.queue_pending') },
+                { value: 'batch_waiting', label: this.t('classification.queue_batch_waiting') },
+                { value: 'batching', label: this.t('classification.queue_batching') },
                 { value: 'running', label: this.t('classification.queue_running') },
                 { value: 'completed', label: this.t('classification.queue_completed') },
                 { value: 'failed', label: this.t('classification.queue_failed') },
@@ -249,10 +259,13 @@ export default {
                     return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
                 case 'running':
                     return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30';
-                case 'failed':
-                    return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
+                case 'batching':
+                    return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900';
+                case 'batch_waiting':
                 case 'pending':
                     return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900';
+                case 'failed':
+                    return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
                 default:
                     return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]';
             }

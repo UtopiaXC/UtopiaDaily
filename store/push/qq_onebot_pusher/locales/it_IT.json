@@ -1,0 +1,12 @@
+{
+  "module.qq_onebot_pusher.name": "Bot QQ OneBot v11",
+  "module.qq_onebot_pusher.description": "Invia rassegne di notizie ad amici o gruppi QQ tramite API HTTP OneBot v11",
+  "module.qq_onebot_pusher.config.api_url.desc": "URL HTTP OneBot",
+  "module.qq_onebot_pusher.config.api_url.hint": "URL base del servizio compatibile OneBot v11 come NapCat o Lagrange",
+  "module.qq_onebot_pusher.config.access_token.desc": "Token di accesso",
+  "module.qq_onebot_pusher.config.access_token.hint": "Token Bearer se l'autenticazione è attiva sul server OneBot",
+  "module.qq_onebot_pusher.config.target_type.desc": "Tipo destinazione predefinito",
+  "module.qq_onebot_pusher.config.target_type.hint": "Le sottoscrizioni possono sovrascrivere con i prefissi group:ID o private:ID",
+  "module.qq_onebot_pusher.config.default_target_id.desc": "ID QQ o gruppo predefinito",
+  "module.qq_onebot_pusher.config.default_target_id.hint": "ID numerico di riserva quando il destinatario dell'attività è vuoto"
+}

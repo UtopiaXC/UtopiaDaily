@@ -1,0 +1,8 @@
+{
+  "module.sspai.name": "Destaques Sspai",
+  "module.sspai.description": "Recolhe ensaios sobre produtividade, aplicações e tecnologia do RSS oficial da Sspai",
+  "module.sspai.config.max_items.desc": "Máximo de itens",
+  "module.sspai.config.max_items.hint": "Número máximo de artigos mantidos por execução",
+  "module.sspai.task.fetch_articles.name": "Obter artigos Sspai",
+  "module.sspai.task.fetch_articles.desc": "Obtém os artigos mais recentes do RSS oficial da Sspai"
+}

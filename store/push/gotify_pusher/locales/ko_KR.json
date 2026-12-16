@@ -1,0 +1,10 @@
+{
+  "module.gotify_pusher.name": "Gotify 푸시 알림",
+  "module.gotify_pusher.description": "자체 호스팅 Gotify 서버를 통해 Markdown 알림을 전송합니다",
+  "module.gotify_pusher.config.server_url.desc": "Gotify 서버 URL",
+  "module.gotify_pusher.config.server_url.hint": "Gotify 인스턴스의 기본 URL 예 https://push.example.com",
+  "module.gotify_pusher.config.app_token.desc": "기본 앱 토큰",
+  "module.gotify_pusher.config.app_token.hint": "Gotify 애플리케이션 토큰이며 작업 수신 대상에 개별 토큰을 입력할 수 있습니다",
+  "module.gotify_pusher.config.priority.desc": "메시지 우선순위",
+  "module.gotify_pusher.config.priority.hint": "0에서 10 사이의 정수 우선순위"
+}

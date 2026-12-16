@@ -321,11 +321,12 @@ func (m *ONNXManager) ClassifyItem(ctx context.Context, item InputItem, opts Eng
 	var parsed struct {
 		Status string `json:"status"`
 		Tags   []struct {
-			TagID      uint    `json:"tag_id"`
-			TagName    string  `json:"tag_name"`
-			GroupName  string  `json:"group_name"`
-			Confidence float64 `json:"confidence"`
-			Reason     string  `json:"reason"`
+			TagID      uint     `json:"tag_id"`
+			TagName    string   `json:"tag_name"`
+			GroupName  string   `json:"group_name"`
+			Confidence float64  `json:"confidence"`
+			Reason     string   `json:"reason"`
+			Keywords   []string `json:"keywords"`
 		} `json:"tags"`
 		BestCandidate *struct {
 			TagID      uint    `json:"tag_id"`
@@ -350,6 +351,7 @@ func (m *ONNXManager) ClassifyItem(ctx context.Context, item InputItem, opts Eng
 			Confidence: t.Confidence,
 			Provider:   "onnx",
 			Reason:     t.Reason,
+			Keywords:   normalizeAssignedKeywords(t.Keywords),
 		})
 	}
 	if len(out) == 0 {

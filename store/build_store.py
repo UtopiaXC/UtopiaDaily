@@ -70,22 +70,28 @@ def build_zip(pkg_dir: pathlib.Path, pkg_id: str, version: str) -> tuple[str, st
 
 def localized_meta(pkg_dir: pathlib.Path, manifest: dict, kind: str) -> tuple[dict, dict, str, str]:
     pkg_id = manifest["id"]
-    en_file = pkg_dir / "locales" / "en_US.json"
-    zh_file = pkg_dir / "locales" / "zh_CN.json"
-    en_loc = read_json(en_file) if en_file.exists() else {}
-    zh_loc = read_json(zh_file) if zh_file.exists() else {}
+    locales_dir = pkg_dir / "locales"
+    en_loc = read_json(locales_dir / "en_US.json") if (locales_dir / "en_US.json").exists() else {}
 
     prefix = "theme" if kind in ("newspaper_theme", "push_theme") else "module"
     name_key = f"{prefix}.{pkg_id}.name"
     desc_key = f"{prefix}.{pkg_id}.description"
 
     name_en = en_loc.get(name_key) or manifest.get("name") or pkg_id
-    name_zh = zh_loc.get(name_key) or name_en
     desc_en = en_loc.get(desc_key) or manifest.get("description") or ""
-    desc_zh = zh_loc.get(desc_key) or desc_en
 
-    name_i18n = {"zh_CN": name_zh, "en_US": name_en}
-    desc_i18n = {"zh_CN": desc_zh, "en_US": desc_en}
+    name_i18n = {}
+    desc_i18n = {}
+    if locales_dir.exists():
+        for loc_file in sorted(locales_dir.glob("*.json")):
+            code = loc_file.stem
+            loc_data = read_json(loc_file)
+            name_i18n[code] = loc_data.get(name_key) or name_en
+            desc_i18n[code] = loc_data.get(desc_key) or desc_en
+    name_i18n.setdefault("en_US", name_en)
+    desc_i18n.setdefault("en_US", desc_en)
+    name_i18n.setdefault("zh_CN", name_en)
+    desc_i18n.setdefault("zh_CN", desc_en)
     return name_i18n, desc_i18n, name_en, desc_en
 
 
@@ -117,6 +123,7 @@ def main():
                 "min_core_version": "0.2.0",
                 "author": manifest.get("author") or "UtopiaXC",
                 "runtime": manifest.get("runtime") or "",
+                "has_taxonomy": bool(manifest.get("taxonomy")),
                 "download_url": RAW_BASE + rel_zip,
                 "sha256": sha256_hex,
                 "tags": TAGS_BY_ID.get(pkg_id, []),

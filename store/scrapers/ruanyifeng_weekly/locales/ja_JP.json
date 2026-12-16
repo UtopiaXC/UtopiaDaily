@@ -1,0 +1,10 @@
+{
+  "module.ruanyifeng_weekly.name": "阮一峰 週刊・技術ブログ",
+  "module.ruanyifeng_weekly.description": "阮一峰公式 Atom フィードから技術愛好者週刊と技術エッセイを収集します",
+  "module.ruanyifeng_weekly.config.only_weekly.desc": "週刊号のみに限定",
+  "module.ruanyifeng_weekly.config.only_weekly.hint": "有効にすると週刊号以外の通常エッセイを除外します",
+  "module.ruanyifeng_weekly.config.max_items.desc": "最大取得件数",
+  "module.ruanyifeng_weekly.config.max_items.hint": "1回の実行で保持する最大記事数",
+  "module.ruanyifeng_weekly.task.fetch_blog.name": "週刊・ブログを取得",
+  "module.ruanyifeng_weekly.task.fetch_blog.desc": "阮一峰公式 Atom フィードから最新記事を収集します"
+}

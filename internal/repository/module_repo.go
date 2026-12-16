@@ -162,7 +162,7 @@ func (r *ModuleRepository) SyncModule(mod module.Module, envReady bool, customNa
 
 func (r *ModuleRepository) ListByKind(kind string) ([]model.Module, error) {
 	var list []model.Module
-	q := r.db.Model(&model.Module{})
+	q := r.db.Model(&model.Module{}).Preload("Proxy")
 	if kind != "" {
 		q = q.Where("kind = ?", kind)
 	}
@@ -195,10 +195,21 @@ func (r *ModuleRepository) ReconcileMissingModules(loadedIDs map[string]bool) er
 
 func (r *ModuleRepository) GetByID(id string) (*model.Module, error) {
 	var m model.Module
-	if err := r.db.Where("id = ?", id).First(&m).Error; err != nil {
+	if err := r.db.Preload("Proxy").Where("id = ?", id).First(&m).Error; err != nil {
 		return nil, err
 	}
 	return &m, nil
+}
+
+func (r *ModuleRepository) SetProxyID(id string, proxyID *uint) error {
+	var val any
+	if proxyID != nil && *proxyID > 0 {
+		val = *proxyID
+	}
+	return r.db.Model(&model.Module{}).Where("id = ?", id).Updates(map[string]any{
+		"proxy_id":   val,
+		"updated_at": time.Now().UTC(),
+	}).Error
 }
 
 func (r *ModuleRepository) SetEnabled(id string, enabled bool) error {
@@ -355,6 +366,39 @@ func (r *ModuleRepository) RecordScheduleRun(moduleID, taskKey, status, errMsg s
 			"last_error":  errMsg,
 			"updated_at":  now,
 		}).Error
+}
+
+func (r *ModuleRepository) CreateScheduleExecutionLog(logEntry *model.ScheduleExecutionLog) error {
+	if logEntry == nil {
+		return nil
+	}
+	return r.db.Create(logEntry).Error
+}
+
+func (r *ModuleRepository) ListScheduleExecutionLogs(moduleID, taskKey, status string, page, pageSize int) ([]model.ScheduleExecutionLog, int64, error) {
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 || pageSize > 100 {
+		pageSize = 20
+	}
+	q := r.db.Model(&model.ScheduleExecutionLog{})
+	if moduleID != "" {
+		q = q.Where("module_id = ?", moduleID)
+	}
+	if taskKey != "" {
+		q = q.Where("task_key = ?", taskKey)
+	}
+	if status != "" {
+		q = q.Where("status = ?", status)
+	}
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var items []model.ScheduleExecutionLog
+	err := q.Order("started_at DESC, id DESC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&items).Error
+	return items, total, err
 }
 
 type DBConfigAccessor struct {

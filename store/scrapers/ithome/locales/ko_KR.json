@@ -1,0 +1,8 @@
+{
+  "module.ithome.name": "ITHome 테크 속보",
+  "module.ithome.description": "ITHome 공식 RSS에서 하드웨어, 소비자 기술 및 AI 속보를 가져옵니다",
+  "module.ithome.config.max_items.desc": "최대 수집 항목 수",
+  "module.ithome.config.max_items.hint": "실행당 유지할 최대 항목 수",
+  "module.ithome.task.fetch_news.name": "ITHome 뉴스 가져오기",
+  "module.ithome.task.fetch_news.desc": "ITHome 공식 RSS에서 최신 중국어 테크 뉴스를 수집합니다"
+}

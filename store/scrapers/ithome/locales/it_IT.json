@@ -1,0 +1,8 @@
+{
+  "module.ithome.name": "Notizie Tech ITHome",
+  "module.ithome.description": "Recupera notizie su hardware, tecnologia consumer e IA dal feed RSS ufficiale ITHome",
+  "module.ithome.config.max_items.desc": "Massimo elementi",
+  "module.ithome.config.max_items.hint": "Numero massimo di voci mantenute per esecuzione",
+  "module.ithome.task.fetch_news.name": "Recupera notizie ITHome",
+  "module.ithome.task.fetch_news.desc": "Raccoglie le ultime notizie tecnologiche cinesi dal RSS ufficiale ITHome"
+}

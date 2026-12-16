@@ -6,6 +6,7 @@ import (
 	"net/mail"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/classification"
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
@@ -37,6 +38,7 @@ type PublicSystemInfo struct {
 	Description         string `json:"description"`
 	Version             string `json:"version"`
 	DefaultLocale       string `json:"default_locale"`
+	Timezone            string `json:"timezone"`
 	AllowRegistration   bool   `json:"allow_registration"`
 	SetupRequired       bool   `json:"setup_required"`
 	NewspaperVisibility string `json:"newspaper_visibility"`
@@ -49,6 +51,7 @@ type SiteInfoDTO struct {
 	Description         string `json:"description"`
 	Version             string `json:"version"`
 	DefaultLocale       string `json:"default_locale"`
+	Timezone            string `json:"timezone"`
 	AllowRegistration   bool   `json:"allow_registration"`
 	SMTPEnabled         bool   `json:"smtp_enabled"`
 	NewspaperTitle      string `json:"newspaper_title"`
@@ -86,15 +89,20 @@ type NewspaperConfig struct {
 }
 
 type ConfigService struct {
-	cfgRepo     *repository.ConfigRepository
-	userRepo    *repository.UserRepository
-	scraperRepo *repository.ScraperRepository
-	i18nMgr     *i18n.Assembler
-	classifier  classification.Classifier
-	clsSvc      *ClassificationService
-	themeSvc    *ThemeService
-	bus         *event.Bus
-	baseCfg     *config.Config
+	cfgRepo          *repository.ConfigRepository
+	userRepo         *repository.UserRepository
+	scraperRepo      *repository.ScraperRepository
+	i18nMgr          *i18n.Assembler
+	classifier       classification.Classifier
+	clsSvc           *ClassificationService
+	themeSvc         *ThemeService
+	bus              *event.Bus
+	baseCfg          *config.Config
+	onTimezoneChange func()
+}
+
+func (s *ConfigService) SetOnTimezoneChange(fn func()) {
+	s.onTimezoneChange = fn
 }
 
 func NewConfigService(
@@ -150,11 +158,16 @@ func (s *ConfigService) GetPublicSystemInfo() PublicSystemInfo {
 	if defLocale == "" {
 		defLocale = "en_US"
 	}
+	tz := strings.TrimSpace(m["timezone"])
+	if tz == "" {
+		tz = time.Local.String()
+	}
 	return PublicSystemInfo{
 		Name:                name,
 		Description:         desc,
 		Version:             config.Version,
 		DefaultLocale:       defLocale,
+		Timezone:            tz,
 		AllowRegistration:   m["allow_registration"] == "true" && m["smtp_enabled"] == "true",
 		SetupRequired:       !hasAdmin,
 		NewspaperVisibility: normalizeVisibility(m["newspaper_visibility"]),
@@ -196,6 +209,10 @@ func (s *ConfigService) GetSiteInfo() SiteInfoDTO {
 		defLocale = "en_US"
 	}
 	newsCfg := s.GetNewspaperConfig()
+	tz := strings.TrimSpace(m["timezone"])
+	if tz == "" {
+		tz = time.Local.String()
+	}
 	return SiteInfoDTO{
 		Initialized:         hasAdmin,
 		SetupRequired:       !hasAdmin,
@@ -203,6 +220,7 @@ func (s *ConfigService) GetSiteInfo() SiteInfoDTO {
 		Description:         desc,
 		Version:             config.Version,
 		DefaultLocale:       defLocale,
+		Timezone:            tz,
 		AllowRegistration:   m["allow_registration"] == "true" && m["smtp_enabled"] == "true",
 		SMTPEnabled:         m["smtp_enabled"] == "true",
 		NewspaperTitle:      newsCfg.Title,
@@ -312,6 +330,18 @@ func (s *ConfigService) ListSystemConfigs(allowedTabs map[string]bool) ([]System
 				opts = dyn
 			}
 		}
+		if spec.Key == "timezone" && strings.TrimSpace(val) != "" {
+			foundTZ := false
+			for _, o := range opts {
+				if o.Value == val {
+					foundTZ = true
+					break
+				}
+			}
+			if !foundTZ {
+				opts = append([]config.OptionItem{{Value: val, Label: val}}, opts...)
+			}
+		}
 		out = append(out, SystemConfigView{
 			Key:            spec.Key,
 			Tab:            spec.Tab,
@@ -376,6 +406,11 @@ func (s *ConfigService) UpdateConfig(key, value string, isFrontendTab bool) erro
 		logger.SetLevel(value)
 	case "log_permanent_level":
 		logger.SetPermanentLevel(value)
+	case "timezone":
+		_, _ = config.ApplyTimezone(value)
+		if s.onTimezoneChange != nil {
+			s.onTimezoneChange()
+		}
 	}
 
 	if s.bus != nil {
@@ -450,6 +485,12 @@ func (s *ConfigService) UpdateBatchConfigs(configs map[string]any, isFrontendTab
 	if permLvl, ok := toSave["log_permanent_level"]; ok {
 		logger.SetPermanentLevel(permLvl)
 	}
+	if tz, ok := toSave["timezone"]; ok {
+		_, _ = config.ApplyTimezone(tz)
+		if s.onTimezoneChange != nil {
+			s.onTimezoneChange()
+		}
+	}
 	if s.bus != nil {
 		for k := range toSave {
 			s.bus.Emit(model.EventLevelNormal, model.EventCategorySystem, "event.config.updated", map[string]any{
@@ -511,7 +552,7 @@ func (s *ConfigService) TestSMTP(input SMTPTestInput) error {
 	recipient := strings.TrimSpace(input.Recipient)
 	if recipient == "" {
 		if err := ml.TestConnection(); err != nil {
-			return common.NewAPIError(http.StatusBadGateway, common.ErrSMTPTestFailed, map[string]any{"detail": err.Error()})
+			return common.NewAPIError(http.StatusBadRequest, common.ErrSMTPTestFailed, map[string]any{"detail": err.Error()})
 		}
 		return nil
 	}
@@ -522,7 +563,7 @@ func (s *ConfigService) TestSMTP(input SMTPTestInput) error {
 	siteName := m["server_name"]
 	subj, htmlBody, textBody := mailer.RenderTestEmail(siteName)
 	if err := ml.SendHTML(recipient, subj, htmlBody, textBody); err != nil {
-		return common.NewAPIError(http.StatusBadGateway, common.ErrSMTPTestFailed, map[string]any{"detail": err.Error()})
+		return common.NewAPIError(http.StatusBadRequest, common.ErrSMTPTestFailed, map[string]any{"detail": err.Error()})
 	}
 
 	if s.bus != nil {
@@ -553,6 +594,15 @@ func validateConfigFieldValue(key, value string, spec config.SystemFieldSpec) er
 	case "select":
 		if key == "newspaper_theme" {
 			if value == "" {
+				return common.NewAPIError(http.StatusBadRequest, common.ErrConfigValidationFailed)
+			}
+			return nil
+		}
+		if key == "timezone" {
+			if strings.TrimSpace(value) == "" {
+				return common.NewAPIError(http.StatusBadRequest, common.ErrConfigValidationFailed)
+			}
+			if _, err := time.LoadLocation(strings.TrimSpace(value)); err != nil {
 				return common.NewAPIError(http.StatusBadRequest, common.ErrConfigValidationFailed)
 			}
 			return nil

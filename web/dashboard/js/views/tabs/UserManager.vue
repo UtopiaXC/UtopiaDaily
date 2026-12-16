@@ -145,8 +145,13 @@
                             <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
                                 {{ roleDescription(role) }}
                             </p>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                                {{ t('roles.permissions') }}: {{ (role.permissions || []).length }}
+                            <div class="text-xs text-slate-500 dark:text-slate-400 font-mono space-y-0.5">
+                                <div>{{ t('roles.permissions') }}: {{ (role.permissions || []).length }}</div>
+                                <div>
+                                    {{ t('roles.mcp_quota_title') }}:
+                                    {{ Number(role.mcp_rate_limit_rpm) === 0 ? t('roles.mcp_unlimited') : `${role.mcp_rate_limit_rpm ?? 5}/min` }}
+                                    · {{ role.mcp_max_results ?? 50 }}
+                                </div>
                             </div>
                         </div>
 
@@ -281,6 +286,49 @@
                             </div>
                         </div>
 
+                        <div class="p-3.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/60 dark:bg-[#18181c]/80 space-y-3">
+                            <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ t('roles.mcp_quota_title') }}</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <div class="flex items-center gap-1.5 mb-1">
+                                        <label class="text-xs font-medium text-slate-600 dark:text-slate-300">{{ t('roles.mcp_rate_limit_rpm') }}</label>
+                                        <div class="relative group flex items-center">
+                                            <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                            <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-56 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                                {{ t('roles.mcp_rate_limit_hint') }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input
+                                        v-model.number="roleForm.mcp_rate_limit_rpm"
+                                        type="number"
+                                        min="0"
+                                        :disabled="isEditingAdminRole"
+                                        class="ui-input font-mono text-xs"
+                                    >
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5 mb-1">
+                                        <label class="text-xs font-medium text-slate-600 dark:text-slate-300">{{ t('roles.mcp_max_results') }}</label>
+                                        <div class="relative group flex items-center">
+                                            <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                            <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-56 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                                {{ t('roles.mcp_max_results_hint') }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input
+                                        v-model.number="roleForm.mcp_max_results"
+                                        type="number"
+                                        min="1"
+                                        max="5000"
+                                        :disabled="isEditingAdminRole"
+                                        class="ui-input font-mono text-xs"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">{{ t('roles.permissions') }}</label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -359,7 +407,7 @@ export default {
             userForm: { username: '', nickname: '', email: '', password: '', role_id: 2, status: 'active' },
             pwdModal: { show: false, user: null, password: '' },
             roleModal: { show: false, editing: null },
-            roleForm: { name: '', description: '', permissions: [] },
+            roleForm: { name: '', description: '', mcp_rate_limit_rpm: 5, mcp_max_results: 50, permissions: [] },
             confirmModal: { show: false, title: '', message: '', onConfirm: null }
         };
     },
@@ -550,10 +598,12 @@ export default {
                 this.roleForm = {
                     name: role.name,
                     description: desc,
+                    mcp_rate_limit_rpm: role.mcp_rate_limit_rpm ?? 5,
+                    mcp_max_results: role.mcp_max_results ?? 50,
                     permissions: Array.isArray(role.permissions) ? [...role.permissions] : []
                 };
             } else {
-                this.roleForm = { name: '', description: '', permissions: [] };
+                this.roleForm = { name: '', description: '', mcp_rate_limit_rpm: 5, mcp_max_results: 50, permissions: [] };
             }
         },
         async saveRole() {
@@ -566,6 +616,8 @@ export default {
                 const payload = {
                     name: this.roleForm.name,
                     description: desc,
+                    mcp_rate_limit_rpm: Number(this.roleForm.mcp_rate_limit_rpm ?? 5),
+                    mcp_max_results: Number(this.roleForm.mcp_max_results ?? 50),
                     permissions: this.roleForm.permissions
                 };
                 if (this.roleModal.editing) {

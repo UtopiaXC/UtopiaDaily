@@ -77,6 +77,10 @@ func (a *baseAdapter) Locales() map[string]map[string]string {
 	return a.locales
 }
 
+func (a *baseAdapter) DefaultTaxonomy() *module.TaxonomySpec {
+	return a.manifest.Taxonomy
+}
+
 func (a *baseAdapter) execute(ctx context.Context, taskID string, cfgMap map[string]any) (*runner.TaskOutput, error) {
 	rt := a.manifest.Runtime
 	if rt == "" {

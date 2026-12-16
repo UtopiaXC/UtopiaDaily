@@ -1,0 +1,20 @@
+{
+  "module.bangumi_anime.name": "Rastreador de Animes Bangumi",
+  "module.bangumi_anime.description": "Busca a programação diária do Bangumi e os episódios recentes da sua lista pessoal de acompanhamento",
+  "module.bangumi_anime.config.username.desc": "Nome de usuário Bangumi",
+  "module.bangumi_anime.config.username.hint": "Nome de perfil ou UID numérico da sua conta Bangumi",
+  "module.bangumi_anime.config.access_token.desc": "Token de acesso",
+  "module.bangumi_anime.config.access_token.hint": "Token pessoal opcional para acessar coleções privadas",
+  "module.bangumi_anime.config.include_watching.desc": "Incluir lista Assistindo",
+  "module.bangumi_anime.config.include_watching.hint": "Acompanha os episódios mais recentes dos animes que você está assistindo",
+  "module.bangumi_anime.config.include_wish.desc": "Incluir lista Pretendidos",
+  "module.bangumi_anime.config.include_wish.hint": "Verifica episódios recentes para animes na lista de desejos",
+  "module.bangumi_anime.config.include_collect_airing.desc": "Incluir concluídos ainda em exibição",
+  "module.bangumi_anime.config.include_collect_airing.hint": "Inclui títulos marcados como vistos que ainda têm exibições recentes",
+  "module.bangumi_anime.config.user_agent.desc": "User-Agent da requisição",
+  "module.bangumi_anime.config.user_agent.hint": "Identificador User-Agent conforme recomendado pela API Bangumi",
+  "module.bangumi_anime.task.fetch_calendar.name": "Buscar calendário diário",
+  "module.bangumi_anime.task.fetch_calendar.desc": "Obtém a grade diária e semanal de animes do Bangumi",
+  "module.bangumi_anime.task.fetch_collections.name": "Verificar atualizações de acompanhamento",
+  "module.bangumi_anime.task.fetch_collections.desc": "Verifica novos episódios exibidos nas suas listas seguidas do Bangumi"
+}

@@ -1,0 +1,7 @@
+{
+  "theme.push_modern.name": "Resumo moderno em cartões",
+  "theme.push_modern.description": "Cabeçalho sóbrio com blocos de resumo em cartões",
+  "theme.push_modern.config.header_bg.desc": "Cor de fundo do cabeçalho",
+  "theme.push_modern.config.accent_color.desc": "Cor de destaque dos links",
+  "theme.push_modern.config.show_summary.desc": "Mostrar resumo do artigo"
+}

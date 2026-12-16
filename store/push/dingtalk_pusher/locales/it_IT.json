@@ -1,0 +1,8 @@
+{
+  "module.dingtalk_pusher.name": "Bot DingTalk",
+  "module.dingtalk_pusher.description": "Invia rassegne stampa in Markdown tramite webhook dei bot di gruppo DingTalk",
+  "module.dingtalk_pusher.config.webhook_url.desc": "URL Webhook",
+  "module.dingtalk_pusher.config.webhook_url.hint": "URL Webhook del robot personalizzato DingTalk",
+  "module.dingtalk_pusher.config.sign_secret.desc": "Segreto di firma",
+  "module.dingtalk_pusher.config.sign_secret.hint": "Chiave segreta HMAC facoltativa che inizia con SEC"
+}

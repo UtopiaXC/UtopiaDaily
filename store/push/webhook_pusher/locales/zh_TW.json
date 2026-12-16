@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "通用 Webhook 推送",
+  "module.webhook_pusher.description": "將新聞簡報透過 HTTP POST 請求發送至任意自訂 Webhook 介面",
+  "module.webhook_pusher.config.default_webhook_url.desc": "預設 Webhook 位址",
+  "module.webhook_pusher.config.default_webhook_url.hint": "當個人推送任務未單獨填寫接收網址時使用此預設位址",
+  "module.webhook_pusher.config.payload_format.desc": "請求酬載格式",
+  "module.webhook_pusher.config.payload_format.hint": "支援結構化 JSON、Slack 相容格式或純文字摘要",
+  "module.webhook_pusher.config.auth_header_name.desc": "驗證標頭名稱",
+  "module.webhook_pusher.config.auth_header_name.hint": "傳送自訂驗證權杖的 HTTP Header 名稱，如 Authorization 或 X-API-Key",
+  "module.webhook_pusher.config.auth_header_value.desc": "驗證標頭值",
+  "module.webhook_pusher.config.auth_header_value.hint": "留空則不附帶該驗證標頭"
+}

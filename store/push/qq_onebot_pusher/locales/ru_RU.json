@@ -1,0 +1,12 @@
+{
+  "module.qq_onebot_pusher.name": "QQ-бот OneBot v11",
+  "module.qq_onebot_pusher.description": "Отправляет новостные дайджесты друзьям или в группы QQ через OneBot v11 HTTP API",
+  "module.qq_onebot_pusher.config.api_url.desc": "HTTP URL OneBot",
+  "module.qq_onebot_pusher.config.api_url.hint": "Базовый URL сервиса OneBot v11, например NapCat или Lagrange",
+  "module.qq_onebot_pusher.config.access_token.desc": "Токен доступа",
+  "module.qq_onebot_pusher.config.access_token.hint": "Bearer-токен при включённой авторизации на сервере OneBot",
+  "module.qq_onebot_pusher.config.target_type.desc": "Тип цели по умолчанию",
+  "module.qq_onebot_pusher.config.target_type.hint": "В подписках можно переопределить префиксом group:ID или private:ID",
+  "module.qq_onebot_pusher.config.default_target_id.desc": "QQ или ID группы по умолчанию",
+  "module.qq_onebot_pusher.config.default_target_id.hint": "Числовой идентификатор по умолчанию при пустом получателе задачи"
+}

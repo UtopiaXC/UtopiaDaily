@@ -1,0 +1,7 @@
+{
+  "theme.push_modern.name": "Moderne Karten-Übersicht",
+  "theme.push_modern.description": "Klare Schiefer-Kopfzeile mit kompakten Nachrichten-Kartenblöcken",
+  "theme.push_modern.config.header_bg.desc": "Kopfzeilen-Hintergrundfarbe",
+  "theme.push_modern.config.accent_color.desc": "Link-Akzentfarbe",
+  "theme.push_modern.config.show_summary.desc": "Artikelzusammenfassung anzeigen"
+}

@@ -1,0 +1,10 @@
+{
+  "module.v2ex_hot.name": "V2EX-Community-Trends",
+  "module.v2ex_hot.description": "Sammelt aktuelle und beliebte Technikdiskussionen über die öffentliche V2EX-JSON-API",
+  "module.v2ex_hot.config.mode.desc": "Feed-Modus",
+  "module.v2ex_hot.config.mode.hint": "Ruft tägliche Top-Themen, neueste Beiträge oder beides kombiniert ab",
+  "module.v2ex_hot.config.max_items.desc": "Maximale Einträge",
+  "module.v2ex_hot.config.max_items.hint": "Maximale Anzahl gespeicherter Themen pro Lauf",
+  "module.v2ex_hot.task.fetch_topics.name": "V2EX-Themen abrufen",
+  "module.v2ex_hot.task.fetch_topics.desc": "Sammelt beliebte und aktuelle Diskussionen auf V2EX"
+}

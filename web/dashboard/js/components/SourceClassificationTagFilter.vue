@@ -45,6 +45,7 @@
                 :key="tag.id"
                 type="button"
                 :disabled="disabled"
+                :title="(tag.keywords && tag.keywords.length > 0) ? tag.keywords.join(', ') : ''"
                 @click="toggleTag(tag.id)"
                 class="px-2 py-0.5 rounded text-[11px] border transition-colors disabled:opacity-60"
                 :class="hasTag(tag.id)

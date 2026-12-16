@@ -1,0 +1,14 @@
+{
+  "module.telegram_channel.name": "Öffentlicher Telegram-Kanal",
+  "module.telegram_channel.description": "Ruft Nachrichten aus öffentlichen Telegram-Kanal-Webansichten ab",
+  "module.telegram_channel.config.channels.desc": "Kanäle",
+  "module.telegram_channel.config.channels.hint": "Ein oder mehrere öffentliche Kanalnamen oder t.me-URLs",
+  "module.telegram_channel.config.lookback_days.desc": "Rückblickzeitraum in Tagen",
+  "module.telegram_channel.config.lookback_days.hint": "Sammelt Nachrichten aus den letzten N Tagen",
+  "module.telegram_channel.config.timezone.desc": "Zeitzonenversatz",
+  "module.telegram_channel.config.timezone.hint": "UTC-Stundenversatz für automatisch erzeugte Beitragstitel",
+  "module.telegram_channel.config.max_pages.desc": "Maximale Seitenzahl",
+  "module.telegram_channel.config.max_pages.hint": "Maximale Anzahl historischer Seitenabfragen pro Kanal",
+  "module.telegram_channel.task.fetch_news.name": "Nachrichten abrufen",
+  "module.telegram_channel.task.fetch_news.desc": "Sammelt die neuesten öffentlichen Nachrichten der konfigurierten Kanäle"
+}

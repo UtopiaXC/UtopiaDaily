@@ -1,0 +1,12 @@
+{
+  "module.qq_onebot_pusher.name": "QQ 봇 OneBot v11",
+  "module.qq_onebot_pusher.description": "OneBot v11 HTTP API를 통해 QQ 친구나 그룹으로 뉴스 요약을 전송합니다",
+  "module.qq_onebot_pusher.config.api_url.desc": "OneBot HTTP URL",
+  "module.qq_onebot_pusher.config.api_url.hint": "NapCat 또는 Lagrange 같은 OneBot v11 호환 서비스의 기본 URL",
+  "module.qq_onebot_pusher.config.access_token.desc": "액세스 토큰",
+  "module.qq_onebot_pusher.config.access_token.hint": "OneBot 서버에서 인증이 활성화된 경우 입력하는 Bearer 토큰",
+  "module.qq_onebot_pusher.config.target_type.desc": "기본 대상 유형",
+  "module.qq_onebot_pusher.config.target_type.hint": "구독 대상에서는 group:ID 또는 private:ID 접두어로 재정의할 수 있습니다",
+  "module.qq_onebot_pusher.config.default_target_id.desc": "기본 QQ 또는 그룹 ID",
+  "module.qq_onebot_pusher.config.default_target_id.hint": "작업 대상이 비어 있을 때 사용하는 기본 숫자 ID"
+}

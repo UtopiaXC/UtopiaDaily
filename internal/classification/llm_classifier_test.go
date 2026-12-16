@@ -77,35 +77,81 @@ func testRichNewsProfile() ProfileSpec {
 	}
 }
 
-func TestBuildLLMPromptsMarksKeywordsAsOptionalAndNoTruncation(t *testing.T) {
+func TestBuildLLMPromptsCompactAndThreeTierKeywords(t *testing.T) {
 	rich := testRichNewsProfile()
 	sys, usr := buildLLMPrompts("Quantum Processor Breakthrough", "TechNews", "Researchers built a fault-tolerant quantum circuit.", rich, "")
-	if !strings.Contains(sys, "optional_keywords") {
-		t.Fatalf("expected optional_keywords marker in prompt: %s", sys)
+	if !strings.Contains(sys, "Level-2") || !strings.Contains(sys, "Level-3") || !strings.Contains(sys, "NEVER invent unlisted keywords") {
+		t.Fatalf("expected strict preset 3-tier classification guidance in prompt: %s", sys)
 	}
-	if !strings.Contains(sys, "NOT required match conditions") {
-		t.Fatalf("expected explicit instruction that keywords are optional: %s", sys)
+	if !strings.Contains(sys, "^10") || !strings.Contains(sys, "^9") {
+		t.Fatalf("expected compact ^priority markers in prompt: %s", sys)
 	}
-	if !strings.Contains(sys, "[priority: 10]") || !strings.Contains(sys, "[priority: 9]") {
-		t.Fatalf("expected nonzero tag priorities in prompt: %s", sys)
+	if strings.Contains(sys, "^0") {
+		t.Fatalf("did not expect ^0 clutter in prompt: %s", sys)
 	}
-	if strings.Contains(sys, "[priority: 0]") {
-		t.Fatalf("did not expect [priority: 0] clutter in prompt: %s", sys)
+	if strings.Contains(sys, "[optional_keywords:") || strings.Contains(sys, "[priority:") {
+		t.Fatalf("expected token-saving compact notation instead of verbose brackets: %s", sys)
 	}
-	if !strings.Contains(sys, "Prefer higher-priority and more specific tags over broader umbrella tags") {
-		t.Fatalf("expected priority specificity guidance in prompt: %s", sys)
+	if !strings.Contains(sys, "日本") || !strings.Contains(sys, "k1") || !strings.Contains(sys, "半岛") {
+		t.Fatalf("expected full preset Level-3 list inside compact [...] brackets: %s", sys)
 	}
-	if strings.Contains(sys, "If no tag in a group clearly fits, omit that group.") {
-		t.Fatalf("prompt should not encourage omitting relevant groups: %s", sys)
-	}
-	if !strings.Contains(sys, "北京") || !strings.Contains(sys, "上海") || !strings.Contains(sys, "新加坡") || !strings.Contains(sys, "半岛") {
-		t.Fatalf("expected all configured keywords past the 8th item to appear in prompt: %s", sys)
-	}
-	if !strings.Contains(sys, `"groups"`) || !strings.Contains(sys, `<exact tag name from group 区域>`) {
-		t.Fatalf("expected groups example structure with neutral placeholder in prompt: %s", sys)
+	if !strings.Contains(sys, `"groups"`) || !strings.Contains(sys, `<exact tag name from group 区域>`) || !strings.Contains(sys, `"keywords"`) {
+		t.Fatalf("expected groups example structure with keywords array in prompt: %s", sys)
 	}
 	if !strings.Contains(usr, "Quantum Processor Breakthrough") {
 		t.Fatalf("expected title in user prompt: %s", usr)
+	}
+
+	// Verify Level-3 outputs strictly reject unlisted/hallucinated keywords while allowing unlimited valid presets.
+	raw := `{"groups":{"体裁":{"reason":"news","tags":[{"tag":"快讯/消息","confidence":0.9,"keywords":["消息"]}]},"领域":{"reason":"tech","tags":[{"tag":"Hard/Tech","confidence":0.88,"keywords":["chip","InventedEntity"]}]},"区域":{"reason":"asia","tags":[{"tag":"亚太","confidence":0.95,"keywords":["日本","东京","Faraday Future","大阪","韩国","东盟"]}]}}}`
+	tags, err := parseLLMClassificationOutput(raw, rich, 60)
+	if err != nil {
+		t.Fatalf("unexpected parse error: %v", err)
+	}
+	enriched := enrichAssignedKeywordsFromText(tags, rich, "半岛新动态", "首尔与日本东京联合声明")
+	foundAP := false
+	for _, tg := range enriched {
+		if tg.GroupName == "区域" && tg.TagName == "亚太" {
+			foundAP = true
+			kwJoined := strings.Join(tg.Keywords, ",")
+			if strings.Contains(kwJoined, "Faraday Future") {
+				t.Fatalf("expected unlisted hallucinated keyword Faraday Future to be dropped, got %v", tg.Keywords)
+			}
+			for _, want := range []string{"日本", "东京", "大阪", "韩国", "东盟", "首尔", "半岛"} {
+				if !strings.Contains(kwJoined, want) {
+					t.Fatalf("expected preset Level-3 keyword %q in %v", want, tg.Keywords)
+				}
+			}
+		}
+	}
+	if !foundAP {
+		t.Fatalf("expected 亚太 Level-2 tag in enriched output: %+v", enriched)
+	}
+}
+
+func TestDefaultTemplatesLoadFromI18nFiles(t *testing.T) {
+	zh := DefaultTemplate("zh_CN")
+	if zh.Name != "默认新闻分类" || len(zh.Groups) != 3 {
+		t.Fatalf("expected zh_CN default taxonomy from i18n file, got name=%q groups=%d", zh.Name, len(zh.Groups))
+	}
+	en := DefaultTemplate("en_US")
+	if en.Name != "Default News Taxonomy" || len(en.Groups) != 3 {
+		t.Fatalf("expected en_US default taxonomy from i18n file, got name=%q groups=%d", en.Name, len(en.Groups))
+	}
+	// Ensure Mainland China and Japan sit cleanly as Level-3 presets under Region -> 亚太 / Asia-Pacific
+	regionZh := zh.Groups[2]
+	var apKeywords []string
+	for _, tg := range regionZh.Tags {
+		if tg.Name == "亚太" {
+			apKeywords = tg.Keywords
+		}
+		if tg.Name == "中国大陆" || tg.Name == "东亚" {
+			t.Fatalf("unexpected overlapping Level-2 tag %q in redesigned region hierarchy", tg.Name)
+		}
+	}
+	joined := strings.Join(apKeywords, ",")
+	if !strings.Contains(joined, "中国大陆") || !strings.Contains(joined, "日本") {
+		t.Fatalf("expected 中国大陆 and 日本 as Level-3 tags under 亚太, got %v", apKeywords)
 	}
 }
 
@@ -658,5 +704,69 @@ func TestUntranslatedOutputTriggersFocusedFallback(t *testing.T) {
 	}
 	if !isTextInTargetLanguage(out.TranslatedTitle, "zh_CN") || !isTextInTargetLanguage(out.TranslatedSummary, "zh_CN") {
 		t.Fatalf("expected Chinese translated output after fallback, got title=%q summary=%q", out.TranslatedTitle, out.TranslatedSummary)
+	}
+}
+
+func TestAllTwelveLocaleTemplatesAndMultilingualHelpers(t *testing.T) {
+	locales := []string{
+		"en_US", "zh_CN", "zh_TW", "ja_JP", "ko_KR",
+		"fr_FR", "de_DE", "ru_RU", "it_IT", "es_ES", "pt_PT", "pt_BR",
+	}
+	seenNames := make(map[string]bool)
+	for _, code := range locales {
+		tpl := DefaultTemplate(code)
+		if tpl.Name == "" || len(tpl.Groups) != 3 {
+			t.Fatalf("locale %s expected 3 groups and non-empty name, got name=%q groups=%d", code, tpl.Name, len(tpl.Groups))
+		}
+		if len(tpl.Groups[0].Tags) != 5 || len(tpl.Groups[1].Tags) != 11 || len(tpl.Groups[2].Tags) != 6 {
+			t.Fatalf("locale %s unexpected group tag counts: [%d, %d, %d]", code, len(tpl.Groups[0].Tags), len(tpl.Groups[1].Tags), len(tpl.Groups[2].Tags))
+		}
+		seenNames[tpl.Name] = true
+	}
+	if !seenNames["默认新闻分类"] || !seenNames["預設新聞分類"] {
+		t.Fatalf("expected distinct zh_CN and zh_TW taxonomy names, got %v", seenNames)
+	}
+
+	// Verify updated zh_CN domain tags: 社会民生, 突发灾难 (Level-2), 文娱体育.
+	zhDomain := DefaultTemplate("zh_CN").Groups[1].Tags
+	zhDomainMap := make(map[string][]string, len(zhDomain))
+	for _, tg := range zhDomain {
+		zhDomainMap[tg.Name] = tg.Keywords
+	}
+	for _, wantTag := range []string{"社会民生", "突发灾难", "文娱体育"} {
+		if _, ok := zhDomainMap[wantTag]; !ok {
+			t.Fatalf("expected Level-2 tag %q in zh_CN domain group, got keys %v", wantTag, zhDomainMap)
+		}
+	}
+	for _, removedTag := range []string{"社会法治", "数字文化"} {
+		if _, exists := zhDomainMap[removedTag]; exists {
+			t.Fatalf("unexpected legacy Level-2 tag %q in zh_CN domain group", removedTag)
+		}
+	}
+	if strings.Contains(strings.Join(zhDomainMap["社会民生"], ","), "突发灾害") {
+		t.Fatalf("expected 突发灾害 removed from 社会民生 Level-3 keywords once promoted, got %v", zhDomainMap["社会民生"])
+	}
+
+	// Verify Latin-script and Cyrillic language detection & preservation.
+	if got := resolveSourceLanguage("fr", "Le gouvernement français annonce une réforme fiscale"); got != "fr" {
+		t.Fatalf("expected French source language preserved instead of collapsing to en, got %q", got)
+	}
+	if got := resolveSourceLanguage("pt-BR", "O mercado financeiro brasileiro registrou alta hoje"); got != "pt-BR" {
+		t.Fatalf("expected pt-BR source language preserved, got %q", got)
+	}
+	if got := resolveSourceLanguage("", "Российская экономика показала рост по итогам квартала"); got != "ru" {
+		t.Fatalf("expected Cyrillic text detected as ru, got %q", got)
+	}
+	if !isTextInTargetLanguage("Национальный рынок завершил торги ростом", "ru_RU") {
+		t.Fatal("expected Cyrillic text accepted for ru_RU target")
+	}
+	if isTextInTargetLanguage("The market closed higher today", "ru_RU") {
+		t.Fatal("expected English text rejected for ru_RU target")
+	}
+	if isTextInTargetLanguage("今日股市上涨", "fr_FR") {
+		t.Fatal("expected Chinese text rejected for fr_FR target")
+	}
+	if translateLanguageLabel("pt_PT") != "European Portuguese" || translateLanguageLabel("pt_BR") != "Brazilian Portuguese" {
+		t.Fatalf("unexpected Portuguese labels: %q / %q", translateLanguageLabel("pt_PT"), translateLanguageLabel("pt_BR"))
 	}
 }

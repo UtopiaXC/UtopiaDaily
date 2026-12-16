@@ -6,15 +6,1391 @@
   "version": "0.0.1",
   "author": "UtopiaXC",
   "configs": [
-    { "key": "username", "type": "string", "default_value": "", "sort_order": 1 },
-    { "key": "access_token", "type": "password", "secret": true, "default_value": "", "sort_order": 2 },
-    { "key": "include_watching", "type": "bool", "default_value": "true", "sort_order": 3 },
-    { "key": "include_wish", "type": "bool", "default_value": "false", "sort_order": 4 },
-    { "key": "include_collect_airing", "type": "bool", "default_value": "true", "sort_order": 5 },
-    { "key": "user_agent", "type": "string", "default_value": "UtopiaXC/UtopiaDaily/0.0.1 (+https://github.com/UtopiaXC/UtopiaDaily)", "sort_order": 6 }
+    {
+      "key": "username",
+      "type": "string",
+      "default_value": "",
+      "sort_order": 1
+    },
+    {
+      "key": "access_token",
+      "type": "password",
+      "secret": true,
+      "default_value": "",
+      "sort_order": 2
+    },
+    {
+      "key": "include_watching",
+      "type": "bool",
+      "default_value": "true",
+      "sort_order": 3
+    },
+    {
+      "key": "include_wish",
+      "type": "bool",
+      "default_value": "false",
+      "sort_order": 4
+    },
+    {
+      "key": "include_collect_airing",
+      "type": "bool",
+      "default_value": "true",
+      "sort_order": 5
+    },
+    {
+      "key": "user_agent",
+      "type": "string",
+      "default_value": "UtopiaXC/UtopiaDaily/0.0.1 (+https://github.com/UtopiaXC/UtopiaDaily)",
+      "sort_order": 6
+    }
   ],
   "tasks": [
-    { "key": "fetch_calendar", "default_cron": "0 8 * * *", "default_enabled": false },
-    { "key": "fetch_collections", "default_cron": "0 */3 * * *", "default_enabled": false }
-  ]
+    {
+      "key": "fetch_calendar",
+      "default_cron": "0 8 * * *",
+      "default_enabled": false
+    },
+    {
+      "key": "fetch_collections",
+      "default_cron": "0 */3 * * *",
+      "default_enabled": false
+    }
+  ],
+  "taxonomy": {
+    "name": "Bangumi Anime Taxonomy",
+    "name_i18n": {
+      "zh_CN": "番剧与动画分类",
+      "en_US": "Bangumi Anime Taxonomy",
+      "zh_TW": "番劇與動畫分類",
+      "ja_JP": "アニメ放送・作品分類",
+      "ko_KR": "애니메이션 분류",
+      "fr_FR": "Taxonomie d'animés Bangumi",
+      "de_DE": "Bangumi Anime-Taxonomie",
+      "ru_RU": "Классификация аниме Bangumi",
+      "it_IT": "Tassonomia Anime Bangumi",
+      "es_ES": "Taxonomía de anime Bangumi",
+      "pt_PT": "Taxonomia de Anime Bangumi",
+      "pt_BR": "Taxonomia de Animes Bangumi"
+    },
+    "description": "Tailored 3-tier classification for anime schedules, genres, and watch status",
+    "description_i18n": {
+      "zh_CN": "专为 Bangumi 新番放送与追番动态定制的三级分类方案",
+      "en_US": "Tailored 3-tier classification for anime schedules, genres, and watch status",
+      "zh_TW": "專為 Bangumi 新番放送與追番動態定製的三級分類方案",
+      "ja_JP": "Bangumi の放送スケジュール、ジャンル、視聴状況向けの3階層分類テンプレート",
+      "ko_KR": "Bangumi 방영 일정, 장르, 시청 상태에 맞춘 3단계 분류 체계",
+      "fr_FR": "Classification à 3 niveaux adaptée aux programmes, genres et suivis d'animés Bangumi",
+      "de_DE": "Dreistufige Klassifikation für Anime-Sendepläne, Genres und Merklisten",
+      "ru_RU": "Трёхуровневая классификация расписания, жанров и статусов просмотра аниме",
+      "it_IT": "Classificazione a 3 livelli per palinsesti, generi e stati di visione anime",
+      "es_ES": "Clasificación en 3 niveles para horarios, géneros y estado de seguimiento de anime",
+      "pt_PT": "Classificação em 3 níveis para horários, géneros e estado de visualização de anime",
+      "pt_BR": "Classificação em 3 níveis para horários, gêneros e status de acompanhamento de animes"
+    },
+    "groups": [
+      {
+        "name": "Format",
+        "name_i18n": {
+          "zh_CN": "放送形式",
+          "en_US": "Format",
+          "zh_TW": "放送形式",
+          "ja_JP": "放送形式",
+          "ko_KR": "방영 형식",
+          "fr_FR": "Format",
+          "de_DE": "Format",
+          "ru_RU": "Формат",
+          "it_IT": "Formato",
+          "es_ES": "Formato",
+          "pt_PT": "Formato",
+          "pt_BR": "Formato"
+        },
+        "selection_mode": "single",
+        "max_results": 1,
+        "tags": [
+          {
+            "name": "TV Series",
+            "name_i18n": {
+              "zh_CN": "TV新番",
+              "en_US": "TV Series",
+              "zh_TW": "TV 新番",
+              "ja_JP": "TV シリーズ",
+              "ko_KR": "TV 시리즈",
+              "fr_FR": "Série TV",
+              "de_DE": "TV-Serie",
+              "ru_RU": "ТВ-сериал",
+              "it_IT": "Serie TV",
+              "es_ES": "Serie de TV",
+              "pt_PT": "Série TV",
+              "pt_BR": "Série de TV"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "TV",
+                "放送",
+                "新番",
+                "季度番",
+                "周播",
+                "更新",
+                "集数"
+              ],
+              "en_US": [
+                "TV",
+                "broadcast",
+                "seasonal",
+                "weekly",
+                "episode"
+              ],
+              "zh_TW": [
+                "TV",
+                "放送",
+                "新番",
+                "季度番",
+                "週播",
+                "更新",
+                "集數"
+              ],
+              "ja_JP": [
+                "TV",
+                "放送",
+                "新番組",
+                "毎週",
+                "話数"
+              ],
+              "ko_KR": [
+                "TV",
+                "방영",
+                "신작",
+                "주간",
+                "에피소드"
+              ],
+              "fr_FR": [
+                "TV",
+                "diffusion",
+                "saison",
+                "hebdomadaire",
+                "épisode"
+              ],
+              "de_DE": [
+                "TV",
+                "Ausstrahlung",
+                "Saison",
+                "wöchentlich",
+                "Episode"
+              ],
+              "ru_RU": [
+                "ТВ",
+                "эфир",
+                "сезон",
+                "еженедельно",
+                "серия"
+              ],
+              "it_IT": [
+                "TV",
+                "trasmissione",
+                "stagionale",
+                "settimanale",
+                "episodio"
+              ],
+              "es_ES": [
+                "TV",
+                "emisión",
+                "temporada",
+                "semanal",
+                "episodio"
+              ],
+              "pt_PT": [
+                "TV",
+                "transmissão",
+                "temporada",
+                "semanal",
+                "episódio"
+              ],
+              "pt_BR": [
+                "TV",
+                "exibição",
+                "temporada",
+                "semanal",
+                "episódio"
+              ]
+            }
+          },
+          {
+            "name": "Movie",
+            "name_i18n": {
+              "zh_CN": "剧场版",
+              "en_US": "Movie",
+              "zh_TW": "劇場版",
+              "ja_JP": "劇場版",
+              "ko_KR": "극장판",
+              "fr_FR": "Film d'animation",
+              "de_DE": "Kinofilm",
+              "ru_RU": "Полнометражный фильм",
+              "it_IT": "Film",
+              "es_ES": "Película",
+              "pt_PT": "Filme",
+              "pt_BR": "Filme"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "剧场版",
+                "动画电影",
+                "上映",
+                "总集篇"
+              ],
+              "en_US": [
+                "movie",
+                "film",
+                "theatrical",
+                "cinema"
+              ],
+              "zh_TW": [
+                "劇場版",
+                "動畫電影",
+                "上映",
+                "總集篇"
+              ],
+              "ja_JP": [
+                "劇場版",
+                "アニメ映画",
+                "公開",
+                "総集編"
+              ],
+              "ko_KR": [
+                "극장판",
+                "영화",
+                "개봉",
+                "총집편"
+              ],
+              "fr_FR": [
+                "film",
+                "cinéma",
+                "long-métrage",
+                "sortie en salle"
+              ],
+              "de_DE": [
+                "Kinofilm",
+                "Film",
+                "Kino",
+                "Leinwand"
+              ],
+              "ru_RU": [
+                "фильм",
+                "кинотеатр",
+                "полнометражный",
+                "премьера"
+              ],
+              "it_IT": [
+                "film",
+                "cinema",
+                "lungometraggio",
+                "uscita"
+              ],
+              "es_ES": [
+                "película",
+                "cine",
+                "largometraje",
+                "estreno"
+              ],
+              "pt_PT": [
+                "filme",
+                "cinema",
+                "longa-metragem",
+                "estreia"
+              ],
+              "pt_BR": [
+                "filme",
+                "cinema",
+                "longa-metragem",
+                "estreia"
+              ]
+            }
+          },
+          {
+            "name": "OVA / Special",
+            "name_i18n": {
+              "zh_CN": "OVA与特别篇",
+              "en_US": "OVA / Special",
+              "zh_TW": "OVA 與特別篇",
+              "ja_JP": "OVA・特別編",
+              "ko_KR": "OVA 및 스페셜",
+              "fr_FR": "OVA / Spécial",
+              "de_DE": "OVA / Spezial",
+              "ru_RU": "OVA / Спешл",
+              "it_IT": "OVA / Special",
+              "es_ES": "OVA / Especial",
+              "pt_PT": "OVA / Especial",
+              "pt_BR": "OVA / Especial"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "OVA",
+                "OAD",
+                "SP",
+                "特别篇",
+                "Web动画",
+                "网飞"
+              ],
+              "en_US": [
+                "OVA",
+                "OAD",
+                "special",
+                "ONA",
+                "web anime"
+              ],
+              "zh_TW": [
+                "OVA",
+                "OAD",
+                "SP",
+                "特別篇",
+                "Web動畫",
+                "網飛"
+              ],
+              "ja_JP": [
+                "OVA",
+                "OAD",
+                "特別編",
+                "ONA",
+                "Webアニメ"
+              ],
+              "ko_KR": [
+                "OVA",
+                "OAD",
+                "스페셜",
+                "ONA",
+                "웹 애니"
+              ],
+              "fr_FR": [
+                "OVA",
+                "OAD",
+                "spécial",
+                "ONA",
+                "web-anime"
+              ],
+              "de_DE": [
+                "OVA",
+                "OAD",
+                "Spezial",
+                "ONA",
+                "Web-Anime"
+              ],
+              "ru_RU": [
+                "OVA",
+                "OAD",
+                "спешл",
+                "ONA",
+                "веб-аниме"
+              ],
+              "it_IT": [
+                "OVA",
+                "OAD",
+                "speciale",
+                "ONA",
+                "web anime"
+              ],
+              "es_ES": [
+                "OVA",
+                "OAD",
+                "especial",
+                "ONA",
+                "anime web"
+              ],
+              "pt_PT": [
+                "OVA",
+                "OAD",
+                "especial",
+                "ONA",
+                "anime web"
+              ],
+              "pt_BR": [
+                "OVA",
+                "OAD",
+                "especial",
+                "ONA",
+                "anime web"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Anime Genre",
+        "name_i18n": {
+          "zh_CN": "动画题材",
+          "en_US": "Anime Genre",
+          "zh_TW": "動畫題材",
+          "ja_JP": "アニメジャンル",
+          "ko_KR": "애니메이션 장르",
+          "fr_FR": "Genre d'animé",
+          "de_DE": "Anime-Genre",
+          "ru_RU": "Жанр аниме",
+          "it_IT": "Genere Anime",
+          "es_ES": "Género de anime",
+          "pt_PT": "Género de Anime",
+          "pt_BR": "Gênero de Anime"
+        },
+        "selection_mode": "limit",
+        "max_results": 3,
+        "tags": [
+          {
+            "name": "Fantasy & Isekai",
+            "name_i18n": {
+              "zh_CN": "奇幻与异世界",
+              "en_US": "Fantasy & Isekai",
+              "zh_TW": "奇幻與異世界",
+              "ja_JP": "ファンタジー・異世界",
+              "ko_KR": "판타지 및 이세계",
+              "fr_FR": "Fantaisie et Isekai",
+              "de_DE": "Fantasy & Isekai",
+              "ru_RU": "Фэнтези и исэкай",
+              "it_IT": "Fantasy e Isekai",
+              "es_ES": "Fantasía e Isekai",
+              "pt_PT": "Fantasia e Isekai",
+              "pt_BR": "Fantasia e Isekai"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "异世界",
+                "奇幻",
+                "魔法",
+                "冒险",
+                "勇者",
+                "魔王",
+                "转生"
+              ],
+              "en_US": [
+                "isekai",
+                "fantasy",
+                "magic",
+                "adventure",
+                "reincarnation"
+              ],
+              "zh_TW": [
+                "異世界",
+                "奇幻",
+                "魔法",
+                "冒險",
+                "勇者",
+                "魔王",
+                "轉生"
+              ],
+              "ja_JP": [
+                "異世界",
+                "ファンタジー",
+                "魔法",
+                "冒険",
+                "転生"
+              ],
+              "ko_KR": [
+                "이세계",
+                "판타지",
+                "마법",
+                "모험",
+                "환생"
+              ],
+              "fr_FR": [
+                "isekai",
+                "fantaisie",
+                "magie",
+                "aventure",
+                "réincarnation"
+              ],
+              "de_DE": [
+                "Isekai",
+                "Fantasy",
+                "Magie",
+                "Abenteuer",
+                "Wiedergeburt"
+              ],
+              "ru_RU": [
+                "исэкай",
+                "фэнтези",
+                "магия",
+                "приключения",
+                "перерождение"
+              ],
+              "it_IT": [
+                "isekai",
+                "fantasy",
+                "magia",
+                "avventura",
+                "reincarnazione"
+              ],
+              "es_ES": [
+                "isekai",
+                "fantasía",
+                "magia",
+                "aventura",
+                "reencarnación"
+              ],
+              "pt_PT": [
+                "isekai",
+                "fantasia",
+                "magia",
+                "aventura",
+                "reencarnação"
+              ],
+              "pt_BR": [
+                "isekai",
+                "fantasia",
+                "magia",
+                "aventura",
+                "reencarnação"
+              ]
+            }
+          },
+          {
+            "name": "Sci-Fi & Mecha",
+            "name_i18n": {
+              "zh_CN": "科幻与机战",
+              "en_US": "Sci-Fi & Mecha",
+              "zh_TW": "科幻與機戰",
+              "ja_JP": "SF・メカ",
+              "ko_KR": "SF 및 메카",
+              "fr_FR": "Science-fiction et Mécha",
+              "de_DE": "Sci-Fi & Mecha",
+              "ru_RU": "Научная фантастика и меха",
+              "it_IT": "Fantascienza e Mecha",
+              "es_ES": "Ciencia ficción y Mecha",
+              "pt_PT": "Ficção Científica e Mecha",
+              "pt_BR": "Ficção Científica e Mecha"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "科幻",
+                "机战",
+                "高达",
+                "赛博朋克",
+                "太空",
+                "未来"
+              ],
+              "en_US": [
+                "sci-fi",
+                "mecha",
+                "gundam",
+                "cyberpunk",
+                "space"
+              ],
+              "zh_TW": [
+                "科幻",
+                "機戰",
+                "鋼彈",
+                "賽博龐克",
+                "太空",
+                "未來"
+              ],
+              "ja_JP": [
+                "SF",
+                "メカ",
+                "ガンダム",
+                "サイバーパンク",
+                "宇宙"
+              ],
+              "ko_KR": [
+                "SF",
+                "메카",
+                "건담",
+                "사이버펑크",
+                "우주"
+              ],
+              "fr_FR": [
+                "science-fiction",
+                "mécha",
+                "gundam",
+                "cyberpunk",
+                "espace"
+              ],
+              "de_DE": [
+                "Sci-Fi",
+                "Mecha",
+                "Gundam",
+                "Cyberpunk",
+                "Weltraum"
+              ],
+              "ru_RU": [
+                "научная фантастика",
+                "меха",
+                "гандам",
+                "киберпанк",
+                "космос"
+              ],
+              "it_IT": [
+                "fantascienza",
+                "mecha",
+                "gundam",
+                "cyberpunk",
+                "spazio"
+              ],
+              "es_ES": [
+                "ciencia ficción",
+                "mecha",
+                "gundam",
+                "ciberpunk",
+                "espacio"
+              ],
+              "pt_PT": [
+                "ficção científica",
+                "mecha",
+                "gundam",
+                "cyberpunk",
+                "espaço"
+              ],
+              "pt_BR": [
+                "ficção científica",
+                "mecha",
+                "gundam",
+                "cyberpunk",
+                "espaço"
+              ]
+            }
+          },
+          {
+            "name": "Action & Shonen",
+            "name_i18n": {
+              "zh_CN": "热血与战斗",
+              "en_US": "Action & Shonen",
+              "zh_TW": "熱血與戰鬥",
+              "ja_JP": "アクション・バトル",
+              "ko_KR": "액션 및 소년물",
+              "fr_FR": "Action et Shonen",
+              "de_DE": "Action & Shonen",
+              "ru_RU": "Экшен и сёнэн",
+              "it_IT": "Azione e Shonen",
+              "es_ES": "Acción y Shonen",
+              "pt_PT": "Ação e Shonen",
+              "pt_BR": "Ação e Shonen"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "热血",
+                "战斗",
+                "格斗",
+                "少年向",
+                "运动",
+                "竞技"
+              ],
+              "en_US": [
+                "action",
+                "battle",
+                "shonen",
+                "sports",
+                "fighting"
+              ],
+              "zh_TW": [
+                "熱血",
+                "戰鬥",
+                "格鬥",
+                "少年向",
+                "運動",
+                "競技"
+              ],
+              "ja_JP": [
+                "アクション",
+                "バトル",
+                "少年向け",
+                "スポーツ",
+                "格闘"
+              ],
+              "ko_KR": [
+                "액션",
+                "배틀",
+                "소년만화",
+                "스포츠",
+                "격투"
+              ],
+              "fr_FR": [
+                "action",
+                "combat",
+                "shonen",
+                "sport",
+                "arts martiaux"
+              ],
+              "de_DE": [
+                "Action",
+                "Kampf",
+                "Shonen",
+                "Sport",
+                "Kampfkunst"
+              ],
+              "ru_RU": [
+                "экшен",
+                "битвы",
+                "сёнэн",
+                "спорт",
+                "единоборства"
+              ],
+              "it_IT": [
+                "azione",
+                "battaglia",
+                "shonen",
+                "sport",
+                "combattimento"
+              ],
+              "es_ES": [
+                "acción",
+                "batalla",
+                "shonen",
+                "deportes",
+                "lucha"
+              ],
+              "pt_PT": [
+                "ação",
+                "batalha",
+                "shonen",
+                "desporto",
+                "combate"
+              ],
+              "pt_BR": [
+                "ação",
+                "batalha",
+                "shonen",
+                "esporte",
+                "luta"
+              ]
+            }
+          },
+          {
+            "name": "Romance & Slice of Life",
+            "name_i18n": {
+              "zh_CN": "恋爱与日常",
+              "en_US": "Romance & Slice of Life",
+              "zh_TW": "戀愛與日常",
+              "ja_JP": "恋愛・日常",
+              "ko_KR": "로맨스 및 일상",
+              "fr_FR": "Romance et Tranche de vie",
+              "de_DE": "Romantik & Alltag",
+              "ru_RU": "Романтика и повседневность",
+              "it_IT": "Romantico e Slice of Life",
+              "es_ES": "Romance y Recuentos de la vida",
+              "pt_PT": "Romance e Quotidiano",
+              "pt_BR": "Romance e Cotidiano"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "恋爱",
+                "日常",
+                "校园",
+                "治愈",
+                "喜剧",
+                "搞笑",
+                "百合"
+              ],
+              "en_US": [
+                "romance",
+                "slice of life",
+                "school",
+                "healing",
+                "comedy"
+              ],
+              "zh_TW": [
+                "戀愛",
+                "日常",
+                "校園",
+                "治癒",
+                "喜劇",
+                "搞笑",
+                "百合"
+              ],
+              "ja_JP": [
+                "恋愛",
+                "日常",
+                "学園",
+                "癒やし",
+                "コメディ"
+              ],
+              "ko_KR": [
+                "로맨스",
+                "일상",
+                "학원",
+                "치유",
+                "코미디"
+              ],
+              "fr_FR": [
+                "romance",
+                "tranche de vie",
+                "école",
+                "apaisant",
+                "comédie"
+              ],
+              "de_DE": [
+                "Romantik",
+                "Alltag",
+                "Schule",
+                "Wohlfühl",
+                "Komödie"
+              ],
+              "ru_RU": [
+                "романтика",
+                "повседневность",
+                "школа",
+                "уют",
+                "комедия"
+              ],
+              "it_IT": [
+                "romantico",
+                "vita quotidiana",
+                "scuola",
+                "rilassante",
+                "commedia"
+              ],
+              "es_ES": [
+                "romance",
+                "recuentos",
+                "escolar",
+                "relajante",
+                "comedia"
+              ],
+              "pt_PT": [
+                "romance",
+                "quotidiano",
+                "escolar",
+                "reconfortante",
+                "comédia"
+              ],
+              "pt_BR": [
+                "romance",
+                "cotidiano",
+                "escolar",
+                "reconfortante",
+                "comédia"
+              ]
+            }
+          },
+          {
+            "name": "Mystery & Thriller",
+            "name_i18n": {
+              "zh_CN": "悬疑与推理",
+              "en_US": "Mystery & Thriller",
+              "zh_TW": "懸疑與推理",
+              "ja_JP": "ミステリー・サスペンス",
+              "ko_KR": "미스터리 및 스릴러",
+              "fr_FR": "Mystère et Thriller",
+              "de_DE": "Mystery & Thriller",
+              "ru_RU": "Мистика и триллер",
+              "it_IT": "Mistero e Thriller",
+              "es_ES": "Misterio y Suspense",
+              "pt_PT": "Mistério e Thriller",
+              "pt_BR": "Mistério e Suspense"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "悬疑",
+                "推理",
+                "惊悚",
+                "智斗",
+                "暗黑",
+                "剧情"
+              ],
+              "en_US": [
+                "mystery",
+                "thriller",
+                "detective",
+                "suspense",
+                "drama"
+              ],
+              "zh_TW": [
+                "懸疑",
+                "推理",
+                "驚悚",
+                "智鬥",
+                "暗黑",
+                "劇情"
+              ],
+              "ja_JP": [
+                "ミステリー",
+                "サスペンス",
+                "探偵",
+                "心理戦",
+                "ドラマ"
+              ],
+              "ko_KR": [
+                "미스터리",
+                "스릴러",
+                "추리",
+                "두뇌싸움",
+                "드라마"
+              ],
+              "fr_FR": [
+                "mystère",
+                "thriller",
+                "détective",
+                "suspense",
+                "drame"
+              ],
+              "de_DE": [
+                "Mystery",
+                "Thriller",
+                "Detektiv",
+                "Spannung",
+                "Drama"
+              ],
+              "ru_RU": [
+                "мистика",
+                "триллер",
+                "детектив",
+                "саспенс",
+                "драма"
+              ],
+              "it_IT": [
+                "mistero",
+                "thriller",
+                "investigativo",
+                "suspense",
+                "drammatico"
+              ],
+              "es_ES": [
+                "misterio",
+                "thriller",
+                "detective",
+                "suspense",
+                "drama"
+              ],
+              "pt_PT": [
+                "mistério",
+                "thriller",
+                "detetive",
+                "suspense",
+                "drama"
+              ],
+              "pt_BR": [
+                "mistério",
+                "suspense",
+                "detetive",
+                "tensão",
+                "drama"
+              ]
+            }
+          },
+          {
+            "name": "Music & Idol",
+            "name_i18n": {
+              "zh_CN": "音乐与偶像",
+              "en_US": "Music & Idol",
+              "zh_TW": "音樂與偶像",
+              "ja_JP": "音楽・アイドル",
+              "ko_KR": "음악 및 아이돌",
+              "fr_FR": "Musique et Idoles",
+              "de_DE": "Musik & Idol",
+              "ru_RU": "Музыка и айдолы",
+              "it_IT": "Musica e Idol",
+              "es_ES": "Música e Idols",
+              "pt_PT": "Música e Ídolos",
+              "pt_BR": "Música e Idols"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "音乐",
+                "乐队",
+                "偶像",
+                "演唱会",
+                "Live",
+                "声优"
+              ],
+              "en_US": [
+                "music",
+                "band",
+                "idol",
+                "concert",
+                "live"
+              ],
+              "zh_TW": [
+                "音樂",
+                "樂團",
+                "偶像",
+                "演唱會",
+                "Live",
+                "聲優"
+              ],
+              "ja_JP": [
+                "音楽",
+                "バンド",
+                "アイドル",
+                "ライブ",
+                "コンサート"
+              ],
+              "ko_KR": [
+                "음악",
+                "밴드",
+                "아이돌",
+                "콘서트",
+                "라이브"
+              ],
+              "fr_FR": [
+                "musique",
+                "groupe",
+                "idole",
+                "concert",
+                "live"
+              ],
+              "de_DE": [
+                "Musik",
+                "Band",
+                "Idol",
+                "Konzert",
+                "Live"
+              ],
+              "ru_RU": [
+                "музыка",
+                "группа",
+                "айдол",
+                "концерт",
+                "лайв"
+              ],
+              "it_IT": [
+                "musica",
+                "band",
+                "idol",
+                "concerto",
+                "live"
+              ],
+              "es_ES": [
+                "música",
+                "banda",
+                "idol",
+                "concierto",
+                "en vivo"
+              ],
+              "pt_PT": [
+                "música",
+                "banda",
+                "ídolo",
+                "concerto",
+                "ao vivo"
+              ],
+              "pt_BR": [
+                "música",
+                "banda",
+                "idol",
+                "show",
+                "ao vivo"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Tracking Status",
+        "name_i18n": {
+          "zh_CN": "追番与评价",
+          "en_US": "Tracking Status",
+          "zh_TW": "追番與評價",
+          "ja_JP": "視聴・評価状況",
+          "ko_KR": "시청 및 평가 상태",
+          "fr_FR": "Suivi et statut",
+          "de_DE": "Verfolgungsstatus",
+          "ru_RU": "Статус просмотра",
+          "it_IT": "Stato di visione",
+          "es_ES": "Estado de seguimiento",
+          "pt_PT": "Estado de seguimento",
+          "pt_BR": "Status de acompanhamento"
+        },
+        "selection_mode": "limit",
+        "max_results": 2,
+        "tags": [
+          {
+            "name": "Airing Update",
+            "name_i18n": {
+              "zh_CN": "连载放送中",
+              "en_US": "Airing Update",
+              "zh_TW": "連載放送中",
+              "ja_JP": "放送・更新中",
+              "ko_KR": "방영 업데이트",
+              "fr_FR": "Diffusion en cours",
+              "de_DE": "Aktuell laufend",
+              "ru_RU": "Онгоинг",
+              "it_IT": "In trasmissione",
+              "es_ES": "En emisión",
+              "pt_PT": "Em exibição",
+              "pt_BR": "Em exibição"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "放送",
+                "首播",
+                "更新",
+                "第",
+                "本周",
+                "放送时间"
+              ],
+              "en_US": [
+                "airing",
+                "premiere",
+                "schedule",
+                "today",
+                "ongoing"
+              ],
+              "zh_TW": [
+                "放送",
+                "首播",
+                "更新",
+                "第",
+                "本週",
+                "放送時間"
+              ],
+              "ja_JP": [
+                "放送中",
+                "初回",
+                "更新",
+                "本日",
+                "最新話"
+              ],
+              "ko_KR": [
+                "방영",
+                "첫 방송",
+                "업데이트",
+                "오늘",
+                "신규"
+              ],
+              "fr_FR": [
+                "diffusion",
+                "première",
+                "programme",
+                "aujourd'hui",
+                "en cours"
+              ],
+              "de_DE": [
+                "läuft",
+                "Premiere",
+                "Sendeplan",
+                "heute",
+                "aktuell"
+              ],
+              "ru_RU": [
+                "выходит",
+                "премьера",
+                "расписание",
+                "сегодня",
+                "онгоинг"
+              ],
+              "it_IT": [
+                "in onda",
+                "prima visione",
+                "palinsesto",
+                "oggi",
+                "in corso"
+              ],
+              "es_ES": [
+                "en emisión",
+                "estreno",
+                "horario",
+                "hoy",
+                "actualización"
+              ],
+              "pt_PT": [
+                "em exibição",
+                "estreia",
+                "horário",
+                "hoje",
+                "atualização"
+              ],
+              "pt_BR": [
+                "em exibição",
+                "estreia",
+                "grade",
+                "hoje",
+                "atualização"
+              ]
+            }
+          },
+          {
+            "name": "Highly Rated",
+            "name_i18n": {
+              "zh_CN": "高分口碑",
+              "en_US": "Highly Rated",
+              "zh_TW": "高分口碑",
+              "ja_JP": "高評価",
+              "ko_KR": "높은 평점",
+              "fr_FR": "Très bien noté",
+              "de_DE": "Hoch bewertet",
+              "ru_RU": "Высокий рейтинг",
+              "it_IT": "Molto apprezzato",
+              "es_ES": "Muy valorado",
+              "pt_PT": "Muito bem avaliado",
+              "pt_BR": "Bem avaliado"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "高分",
+                "评分",
+                "排行榜",
+                "霸权",
+                "神作"
+              ],
+              "en_US": [
+                "top rated",
+                "score",
+                "ranking",
+                "acclaimed"
+              ],
+              "zh_TW": [
+                "高分",
+                "評分",
+                "排行榜",
+                "霸權",
+                "神作"
+              ],
+              "ja_JP": [
+                "高評価",
+                "スコア",
+                "ランキング",
+                "名作"
+              ],
+              "ko_KR": [
+                "고득점",
+                "평점",
+                "순위",
+                "명작"
+              ],
+              "fr_FR": [
+                "mieux noté",
+                "score",
+                "classement",
+                "acclamé"
+              ],
+              "de_DE": [
+                "top bewertet",
+                "Punktzahl",
+                "Ranking",
+                "gefeiert"
+              ],
+              "ru_RU": [
+                "высокий рейтинг",
+                "оценка",
+                "топ",
+                "признание"
+              ],
+              "it_IT": [
+                "voto alto",
+                "punteggio",
+                "classifica",
+                "acclamato"
+              ],
+              "es_ES": [
+                "mejor valorado",
+                "puntuación",
+                "ranking",
+                "aclamado"
+              ],
+              "pt_PT": [
+                "bem avaliado",
+                "pontuação",
+                "classificação",
+                "aclamado"
+              ],
+              "pt_BR": [
+                "bem avaliado",
+                "nota",
+                "ranking",
+                "aclamado"
+              ]
+            }
+          },
+          {
+            "name": "Watchlist",
+            "name_i18n": {
+              "zh_CN": "想看与在看",
+              "en_US": "Watchlist",
+              "zh_TW": "想看與在看",
+              "ja_JP": "マイリスト",
+              "ko_KR": "시청 목록",
+              "fr_FR": "Liste de suivi",
+              "de_DE": "Merkliste",
+              "ru_RU": "В списках",
+              "it_IT": "Lista personale",
+              "es_ES": "Lista de seguimiento",
+              "pt_PT": "Lista de seguimento",
+              "pt_BR": "Lista de acompanhamento"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "在看",
+                "想看",
+                "看过",
+                "补番",
+                "收藏"
+              ],
+              "en_US": [
+                "watching",
+                "wish",
+                "completed",
+                "collection"
+              ],
+              "zh_TW": [
+                "在看",
+                "想看",
+                "看過",
+                "補番",
+                "收藏"
+              ],
+              "ja_JP": [
+                "視聴中",
+                "見たい",
+                "見た",
+                "コレクション"
+              ],
+              "ko_KR": [
+                "시청 중",
+                "볼 예정",
+                "완료",
+                "컬렉션"
+              ],
+              "fr_FR": [
+                "en cours",
+                "souhaité",
+                "terminé",
+                "collection"
+              ],
+              "de_DE": [
+                "schaue ich",
+                "Wunsch",
+                "gesehen",
+                "Sammlung"
+              ],
+              "ru_RU": [
+                "смотрю",
+                "в планах",
+                "просмотрено",
+                "коллекция"
+              ],
+              "it_IT": [
+                "in visione",
+                "desiderati",
+                "completati",
+                "raccolta"
+              ],
+              "es_ES": [
+                "viendo",
+                "pendiente",
+                "completado",
+                "colección"
+              ],
+              "pt_PT": [
+                "a ver",
+                "pretendido",
+                "concluído",
+                "coleção"
+              ],
+              "pt_BR": [
+                "assistindo",
+                "pretendido",
+                "concluído",
+                "coleção"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
 }

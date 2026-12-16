@@ -35,12 +35,13 @@
                 </template>
             </n-button>
 
-            <div class="w-28 md:w-32">
+            <div class="w-44 sm:w-52">
                 <n-select
                     size="small"
                     :value="currentLocale"
                     @update:value="$emit('update:locale', $event)"
                     :options="uiLocaleOptions"
+                    :consistent-menu-width="false"
                 />
             </div>
 

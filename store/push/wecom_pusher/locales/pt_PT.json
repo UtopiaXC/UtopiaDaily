@@ -1,0 +1,6 @@
+{
+  "module.wecom_pusher.name": "Bot de grupo WeCom",
+  "module.wecom_pusher.description": "Envia resumos em Markdown para um grupo WeCom através do robô webhook oficial",
+  "module.wecom_pusher.config.webhook_url.desc": "URL do Webhook",
+  "module.wecom_pusher.config.webhook_url.hint": "Endpoint webhook predefinido do bot de grupo WeCom quando o destino está vazio"
+}

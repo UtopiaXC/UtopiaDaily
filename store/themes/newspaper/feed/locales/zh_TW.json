@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "資訊流",
+  "theme.feed.description": "緊湊高效的時間線資訊流版面",
+  "theme.feed.config.accent_color.desc": "啟用狀態強調色",
+  "theme.feed.config.controls_bg.desc": "頂部控制項背景色",
+  "theme.feed.config.controls_text.desc": "頂部控制項文字色",
+  "theme.feed.config.show_dashboard_link.desc": "顯示控制台跳轉按鈕"
+}

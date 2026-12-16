@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "타임라인 피드",
+  "theme.feed.description": "간결한 시간순 타임라인 피드 레이아웃",
+  "theme.feed.config.accent_color.desc": "활성 강조 색상",
+  "theme.feed.config.controls_bg.desc": "상단 컨트롤 배경색",
+  "theme.feed.config.controls_text.desc": "상단 컨트롤 글자색",
+  "theme.feed.config.show_dashboard_link.desc": "대시보드 링크 표시"
+}

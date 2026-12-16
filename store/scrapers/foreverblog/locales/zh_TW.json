@@ -1,0 +1,10 @@
+{
+  "module.foreverblog.name": "十年之約簽約部落格",
+  "module.foreverblog.description": "聚合中文獨立部落格聯盟十年之約官網動態流中的簽約部落格最新文章更新",
+  "module.foreverblog.config.feed_url.desc": "聚合訂閱網址",
+  "module.foreverblog.config.feed_url.hint": "預設擷取 https://www.foreverblog.cn/feeds.html，同時相容官方 XML 訂閱連結",
+  "module.foreverblog.config.max_items.desc": "每次擷取條數",
+  "module.foreverblog.config.max_items.hint": "單次擷取保留的部落格更新文章數量上限",
+  "module.foreverblog.task.fetch_blogs.name": "擷取簽約部落格更新",
+  "module.foreverblog.task.fetch_blogs.desc": "從十年之約官網動態流收集簽約獨立部落格最新文章"
+}

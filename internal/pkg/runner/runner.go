@@ -74,9 +74,9 @@ func BuildSubprocessEnv(base []string, extra map[string]string) []string {
 	return out
 }
 
-func resolveProxyEnvVars() (map[string]string, func(), error) {
-	cfg := netutil.CurrentProxyConfig()
-	if !cfg.Enabled || strings.TrimSpace(cfg.URL) == "" {
+func resolveProxyEnvVars(ctx context.Context) (map[string]string, func(), error) {
+	cfg, ok := netutil.ProxyConfigFromContext(ctx)
+	if !ok || !cfg.Enabled || strings.TrimSpace(cfg.URL) == "" {
 		return nil, nil, nil
 	}
 	parsed, err := netutil.ValidateProxyURL(cfg.URL)
@@ -136,7 +136,7 @@ func (r *LocalPluginRunner) ExecutePlugin(
 	timeoutCtx, cancel := context.WithTimeout(ctx, r.DefaultTimeout)
 	defer cancel()
 
-	proxyExtra, proxyCleanup, proxyErr := resolveProxyEnvVars()
+	proxyExtra, proxyCleanup, proxyErr := resolveProxyEnvVars(ctx)
 	if proxyErr != nil {
 		slog.Warn("Global proxy configuration ignored for plugin due to invalid settings", "error", proxyErr)
 	}

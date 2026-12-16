@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "Webhook genérico",
+  "module.webhook_pusher.description": "Entrega resumos de notícias por HTTP POST para qualquer endpoint Webhook personalizado",
+  "module.webhook_pusher.config.default_webhook_url.desc": "URL Webhook predefinido",
+  "module.webhook_pusher.config.default_webhook_url.hint": "Endpoint de recurso quando o destino da subscrição está vazio",
+  "module.webhook_pusher.config.payload_format.desc": "Formato do payload",
+  "module.webhook_pusher.config.payload_format.hint": "Envia JSON estruturado, payload compatível com Slack ou texto simples",
+  "module.webhook_pusher.config.auth_header_name.desc": "Nome do cabeçalho de autenticação",
+  "module.webhook_pusher.config.auth_header_name.hint": "Chave de cabeçalho HTTP para autenticação, como Authorization ou X-API-Key",
+  "module.webhook_pusher.config.auth_header_value.desc": "Valor do cabeçalho de autenticação",
+  "module.webhook_pusher.config.auth_header_value.hint": "Deixe em branco para omitir o cabeçalho de autenticação"
+}

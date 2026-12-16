@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "모던 미니멀",
+  "theme.modern.description": "깔끔한 모던 매이슨리 카드 레이아웃",
+  "theme.modern.config.accent_color.desc": "강조 색상",
+  "theme.modern.config.controls_bg.desc": "상단 컨트롤 배경색",
+  "theme.modern.config.controls_text.desc": "상단 컨트롤 글자색",
+  "theme.modern.config.show_dashboard_link.desc": "대시보드 링크 표시"
+}

@@ -1,0 +1,12 @@
+{
+  "module.rss_feed.name": "범용 RSS 및 Atom 피드",
+  "module.rss_feed.description": "공개된 RSS 2.0, Atom 1.0 또는 RDF XML 피드 URL을 구독합니다",
+  "module.rss_feed.config.feed_urls.desc": "피드 URL 목록",
+  "module.rss_feed.config.feed_urls.hint": "완전한 HTTP 또는 HTTPS RSS/Atom 피드 URL을 하나 이상 입력하세요",
+  "module.rss_feed.config.max_items_per_feed.desc": "피드당 최대 항목 수",
+  "module.rss_feed.config.max_items_per_feed.hint": "실행 시 각 피드에서 추출할 최대 항목 수",
+  "module.rss_feed.config.user_agent.desc": "요청 User-Agent",
+  "module.rss_feed.config.user_agent.hint": "원격 피드 서버에 전달할 HTTP User-Agent 헤더",
+  "module.rss_feed.task.fetch_feeds.name": "RSS 피드 가져오기",
+  "module.rss_feed.task.fetch_feeds.desc": "설정된 모든 RSS 및 Atom URL에서 최신 글을 수집합니다"
+}

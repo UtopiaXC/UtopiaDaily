@@ -59,12 +59,28 @@ func (r *MCPRepository) CreateToken(userID uint, name string) (*model.MCPToken, 
 		Name:        name,
 		TokenHash:   hash,
 		TokenPrefix: prefix,
+		RawToken:    raw,
 		IsEnabled:   true,
 	}
 	if err := r.db.Create(rec).Error; err != nil {
 		return nil, "", err
 	}
 	return rec, raw, nil
+}
+
+func (r *MCPRepository) GetByID(id uint) (*model.MCPToken, error) {
+	var tok model.MCPToken
+	if err := r.db.Where("id = ?", id).First(&tok).Error; err != nil {
+		return nil, err
+	}
+	return &tok, nil
+}
+
+func (r *MCPRepository) RenameToken(id uint, name string) error {
+	return r.db.Model(&model.MCPToken{}).Where("id = ?", id).Updates(map[string]any{
+		"name":       name,
+		"updated_at": time.Now().UTC(),
+	}).Error
 }
 
 func (r *MCPRepository) SetTokenEnabled(id uint, enabled bool) error {

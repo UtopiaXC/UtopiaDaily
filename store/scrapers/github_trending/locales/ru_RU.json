@@ -1,0 +1,16 @@
+{
+  "module.github_trending.name": "Тренды Open Source на GitHub",
+  "module.github_trending.description": "Находит популярные open-source репозитории через официальный GitHub Search API",
+  "module.github_trending.config.languages.desc": "Целевые языки",
+  "module.github_trending.config.languages.hint": "Фильтр по языкам вроде Go, Python или TypeScript; пусто для всех",
+  "module.github_trending.config.lookback_days.desc": "Глубина поиска в днях",
+  "module.github_trending.config.lookback_days.hint": "Поиск репозиториев, созданных или обновлённых за последние N дней",
+  "module.github_trending.config.min_stars.desc": "Минимум звёзд",
+  "module.github_trending.config.min_stars.hint": "Сохранять только репозитории с числом звёзд не ниже указанного",
+  "module.github_trending.config.max_items.desc": "Максимум записей",
+  "module.github_trending.config.max_items.hint": "Максимальное количество репозиториев за один запуск",
+  "module.github_trending.config.github_token.desc": "Токен GitHub",
+  "module.github_trending.config.github_token.hint": "Необязательный личный токен для увеличения лимитов GitHub API",
+  "module.github_trending.task.fetch_trending.name": "Получить трендовые репозитории",
+  "module.github_trending.task.fetch_trending.desc": "Запрашивает быстрорастущие репозитории через GitHub REST API"
+}

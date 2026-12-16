@@ -1,0 +1,14 @@
+{
+  "module.bilibili_ranking_and_update.name": "Bilibili-Trends & Kanal-Updates",
+  "module.bilibili_ranking_and_update.description": "Ruft Bilibili-Trendcharts und neueste Uploads ausgewählter Creator ab",
+  "module.bilibili_ranking_and_update.config.uploader_id.desc": "Creator-UIDs",
+  "module.bilibili_ranking_and_update.config.uploader_id.hint": "Liste numerischer Bilibili-Creator-UIDs zur Verfolgung",
+  "module.bilibili_ranking_and_update.config.ranking_limit.desc": "Ranking-Limit",
+  "module.bilibili_ranking_and_update.config.ranking_limit.hint": "Maximale Anzahl gespeicherter Ranking-Einträge pro Lauf",
+  "module.bilibili_ranking_and_update.config.cookie.desc": "Sitzungs-Cookie",
+  "module.bilibili_ranking_and_update.config.cookie.hint": "Nutzen Sie den QR-Login unten, um Cookies für höhere Zuverlässigkeit zu setzen",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Trend-Ranking abrufen",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Ruft die seitenweiten Bilibili-Trendvideos ab",
+  "module.bilibili_ranking_and_update.task.fetch_update.name": "Creator-Updates abrufen",
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Ruft die neuesten Videos der konfigurierten Creator ab"
+}

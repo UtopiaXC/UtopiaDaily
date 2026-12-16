@@ -1,0 +1,8 @@
+{
+  "module.oschina_news.name": "Notícias OSChina",
+  "module.oschina_news.description": "Obtém lançamentos open source e notícias de programadores do RSS oficial do OSCHINA",
+  "module.oschina_news.config.max_items.desc": "Máximo de itens",
+  "module.oschina_news.config.max_items.hint": "Número máximo de notícias mantidas por execução",
+  "module.oschina_news.task.fetch_news.name": "Obter notícias OSChina",
+  "module.oschina_news.task.fetch_news.desc": "Obtém as últimas notícias open source do feed RSS OSCHINA"
+}

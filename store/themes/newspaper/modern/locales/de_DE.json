@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "Modern Minimalistisch",
+  "theme.modern.description": "Klares modernes Masonry-Kartenlayout",
+  "theme.modern.config.accent_color.desc": "Akzentfarbe",
+  "theme.modern.config.controls_bg.desc": "Hintergrundfarbe der Kopfzeile",
+  "theme.modern.config.controls_text.desc": "Textfarbe der Kopfzeile",
+  "theme.modern.config.show_dashboard_link.desc": "Dashboard-Link anzeigen"
+}

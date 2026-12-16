@@ -1,0 +1,8 @@
+{
+  "module.discord_pusher.name": "Вебхук Discord",
+  "module.discord_pusher.description": "Отправляет новостные сводки в канал Discord через официальный Webhook API",
+  "module.discord_pusher.config.webhook_url.desc": "URL вебхука",
+  "module.discord_pusher.config.webhook_url.hint": "URL вебхука, созданный в разделе интеграций канала Discord",
+  "module.discord_pusher.config.username.desc": "Имя бота",
+  "module.discord_pusher.config.username.hint": "Отображаемое имя отправителя для публикуемых сводок"
+}

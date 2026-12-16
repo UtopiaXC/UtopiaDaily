@@ -1,0 +1,8 @@
+{
+  "module.discord_pusher.name": "Webhook Discord",
+  "module.discord_pusher.description": "Envia resumos de notícias para um canal do Discord através da API oficial de Webhook",
+  "module.discord_pusher.config.webhook_url.desc": "URL do Webhook",
+  "module.discord_pusher.config.webhook_url.hint": "URL Webhook gerado nas integrações do canal Discord",
+  "module.discord_pusher.config.username.desc": "Nome do bot",
+  "module.discord_pusher.config.username.hint": "Nome apresentado nas mensagens de resumo publicadas"
+}

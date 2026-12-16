@@ -1,0 +1,14 @@
+{
+  "module.bark_pusher.name": "Notificação Bark iOS",
+  "module.bark_pusher.description": "Envia notificações APNs nativas para dispositivos iOS e iPadOS pelo Bark",
+  "module.bark_pusher.config.server_url.desc": "URL do servidor Bark",
+  "module.bark_pusher.config.server_url.hint": "Padrão https://api.day.app ou seu servidor Bark auto-hospedado",
+  "module.bark_pusher.config.device_key.desc": "Chave de dispositivo padrão",
+  "module.bark_pusher.config.device_key.hint": "Chave do app Bark iOS usada quando o destino da tarefa está em branco",
+  "module.bark_pusher.config.group.desc": "Grupo de notificação",
+  "module.bark_pusher.config.group.hint": "Rótulo de agrupamento exibido na Central de Notificações do iOS",
+  "module.bark_pusher.config.sound.desc": "Som de alerta",
+  "module.bark_pusher.config.sound.hint": "Deixe em branco para usar o som padrão ou informe um som do Bark",
+  "module.bark_pusher.config.level.desc": "Nível de interrupção",
+  "module.bark_pusher.config.level.hint": "Selecione o nível de entrega active, timeSensitive ou passive"
+}

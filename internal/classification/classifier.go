@@ -20,12 +20,13 @@ type InputItem struct {
 }
 
 type TagAssignment struct {
-	GroupName  string  `json:"group_name"`
-	TagName    string  `json:"tag_name"`
-	TagID      uint    `json:"tag_id"`
-	Confidence float64 `json:"confidence"`
-	Provider   string  `json:"provider"`
-	Reason     string  `json:"reason,omitempty"`
+	GroupName  string   `json:"group_name"`
+	TagName    string   `json:"tag_name"`
+	TagID      uint     `json:"tag_id"`
+	Confidence float64  `json:"confidence"`
+	Provider   string   `json:"provider"`
+	Reason     string   `json:"reason,omitempty"`
+	Keywords   []string `json:"keywords,omitempty"`
 }
 
 type Result struct {

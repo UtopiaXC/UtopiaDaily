@@ -1,0 +1,8 @@
+{
+  "module.dingtalk_pusher.name": "釘釘群組機器人",
+  "module.dingtalk_pusher.description": "透過釘釘自訂群組機器人 Webhook 推送 Markdown 新聞簡報",
+  "module.dingtalk_pusher.config.webhook_url.desc": "機器人 Webhook 位址",
+  "module.dingtalk_pusher.config.webhook_url.hint": "釘釘群組自訂機器人產生的 Webhook URL",
+  "module.dingtalk_pusher.config.sign_secret.desc": "簽章密鑰",
+  "module.dingtalk_pusher.config.sign_secret.hint": "以 SEC 開頭的安全簽章密鑰，選填"
+}

@@ -97,12 +97,13 @@ type SetupInput struct {
 }
 
 type AuthResponse struct {
-	Requires2FA  bool    `json:"requires_2fa,omitempty"`
-	TempToken    string  `json:"temp_token,omitempty"`
-	AccessToken  string  `json:"token,omitempty"`
-	RefreshToken string  `json:"refresh_token,omitempty"`
-	ExpiresIn    int64   `json:"expires_in,omitempty"`
-	User         UserDTO `json:"user"`
+	Requires2FA      bool     `json:"requires_2fa,omitempty"`
+	TempToken        string   `json:"temp_token,omitempty"`
+	TwoFactorMethods []string `json:"two_factor_methods,omitempty"`
+	AccessToken      string   `json:"token,omitempty"`
+	RefreshToken     string   `json:"refresh_token,omitempty"`
+	ExpiresIn        int64    `json:"expires_in,omitempty"`
+	User             UserDTO  `json:"user"`
 }
 
 type TOTPSetupResponse struct {
@@ -444,15 +445,25 @@ func (s *AuthService) Login(account, password, powPayload string, rememberMe boo
 		})
 	}
 
+	var twoFAMethods []string
 	if user.TOTPEnabled {
+		twoFAMethods = append(twoFAMethods, "totp")
+	}
+	if s.passkeyRepo != nil {
+		if cnt, pErr := s.passkeyRepo.CountByUserID(user.ID); pErr == nil && cnt > 0 {
+			twoFAMethods = append(twoFAMethods, "passkey")
+		}
+	}
+	if len(twoFAMethods) > 0 {
 		tempTok, err := s.jwtMgr.Issue2FAPendingToken(user, rememberMe, 5*time.Minute)
 		if err != nil {
 			return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
 		}
 		return &AuthResponse{
-			Requires2FA: true,
-			TempToken:   tempTok,
-			User:        s.EnrichUserDTO(user),
+			Requires2FA:      true,
+			TempToken:        tempTok,
+			TwoFactorMethods: twoFAMethods,
+			User:             s.EnrichUserDTO(user),
 		}, nil
 	}
 

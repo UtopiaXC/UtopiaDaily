@@ -176,17 +176,24 @@
                         </td>
                         <td class="px-4 py-3 align-top">
                             <div class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ item.source || '-' }}</div>
-                            <div class="text-[11px] font-mono text-slate-400 mt-0.5 truncate">{{ item.module_id }}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5 truncate">{{ moduleDisplayName(item.module_id) }}</div>
                         </td>
                         <td class="px-4 py-3 align-top">
                             <div v-if="item.tags && item.tags.length > 0" class="flex flex-wrap gap-1">
-                                <span
-                                    v-for="tag in item.tags"
-                                    :key="tag.tag_id"
-                                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30"
-                                >
-                                    #{{ tag.tag }}
-                                </span>
+                                <template v-for="tag in item.tags" :key="tag.tag_id">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30">
+                                        #{{ tag.tag }}
+                                    </span>
+                                    <button
+                                        v-for="kw in (tag.keywords || [])"
+                                        :key="`${tag.tag_id}-${kw}`"
+                                        type="button"
+                                        @click="filters.search = kw; applyFilters()"
+                                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] bg-slate-100 text-slate-700 border border-slate-200 hover:border-emerald-400 hover:text-emerald-700 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12] dark:hover:border-[#63e2b7]/50 dark:hover:text-[#63e2b7] transition-colors"
+                                    >
+                                        {{ kw }}
+                                    </button>
+                                </template>
                             </div>
                             <span
                                 v-else
@@ -266,7 +273,7 @@
                             </h2>
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-2">
                                 <span>{{ detailModal.item.source }}</span>
-                                <span class="font-mono">{{ detailModal.item.module_id }}</span>
+                                <span>{{ moduleDisplayName(detailModal.item.module_id) }}</span>
                                 <span v-if="detailModal.item.author">{{ detailModal.item.author }}</span>
                                 <span class="font-mono">{{ formatTime(detailModal.item.datetime_released) }}</span>
                                 <a
@@ -306,13 +313,20 @@
                                 >
                                     {{ t('data.untagged_badge') }}
                                 </span>
-                                <span
+                                <div
                                     v-for="tag in (detailModal.item.tags || [])"
                                     :key="tag.tag_id"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-white dark:bg-[#18181c] border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-slate-200"
+                                    class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-white dark:bg-[#18181c] border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-slate-200"
                                 >
                                     <span v-if="tag.group_name" class="text-[11px] text-slate-400">{{ tag.group_name }} /</span>
                                     <span>{{ tag.tag }}</span>
+                                    <span
+                                        v-for="kw in (tag.keywords || [])"
+                                        :key="kw"
+                                        class="text-[11px] font-normal px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.12] dark:text-emerald-300 dark:border-[#63e2b7]/30"
+                                    >
+                                        {{ kw }}
+                                    </span>
                                     <span class="text-[10px] font-mono px-1 py-0.2 rounded bg-slate-100 dark:bg-[#28282e] text-slate-500">
                                         {{ formatTagProvider(tag) }}
                                     </span>
@@ -326,7 +340,7 @@
                                     >
                                         <span class="material-icons text-[14px]">close</span>
                                     </button>
-                                </span>
+                                </div>
                             </div>
 
                             <div v-if="canEdit" class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200 dark:border-white/[0.09]">
@@ -444,6 +458,7 @@ export default {
         return {
             articles: [],
             modules: [],
+            moduleOptions: [],
             allTags: [],
             total: 0,
             page: 1,
@@ -495,6 +510,12 @@ export default {
         },
         moduleSelectOptions() {
             const opts = [{ value: '', label: this.t('data.all_modules') }];
+            if (Array.isArray(this.moduleOptions) && this.moduleOptions.length > 0) {
+                this.moduleOptions.forEach(m => {
+                    opts.push({ value: m.id, label: this.t(m.name_key, m.id) });
+                });
+                return opts;
+            }
             (this.modules || []).forEach(m => {
                 opts.push({ value: m, label: m });
             });
@@ -541,6 +562,14 @@ export default {
     },
     methods: {
         plainText: stripMarkdownPlain,
+        moduleDisplayName(moduleId) {
+            if (!moduleId) return '-';
+            const found = (this.moduleOptions || []).find(m => m.id === moduleId);
+            if (found && found.name_key) {
+                return this.t(found.name_key, moduleId);
+            }
+            return moduleId;
+        },
         renderMd: renderMarkdown,
         safeUrl: sanitizeHttpUrl,
         sanitizeRichHtml,
@@ -597,6 +626,9 @@ export default {
                 this.page = Number(data.page) || targetPage;
                 if (Array.isArray(data.modules)) {
                     this.modules = data.modules;
+                }
+                if (Array.isArray(data.module_options)) {
+                    this.moduleOptions = data.module_options;
                 }
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');

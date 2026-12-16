@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "Современный минимализм",
+  "theme.modern.description": "Лаконичная современная плиточная вёрстка карточками",
+  "theme.modern.config.accent_color.desc": "Цвет акцента",
+  "theme.modern.config.controls_bg.desc": "Цвет фона верхней панели",
+  "theme.modern.config.controls_text.desc": "Цвет текста верхней панели",
+  "theme.modern.config.show_dashboard_link.desc": "Показывать ссылку на панель"
+}

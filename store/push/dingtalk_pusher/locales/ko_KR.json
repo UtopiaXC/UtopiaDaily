@@ -1,0 +1,8 @@
+{
+  "module.dingtalk_pusher.name": "DingTalk 봇",
+  "module.dingtalk_pusher.description": "DingTalk 사용자 정의 그룹 봇 웹훅을 통해 Markdown 뉴스 요약을 전송합니다",
+  "module.dingtalk_pusher.config.webhook_url.desc": "Webhook URL",
+  "module.dingtalk_pusher.config.webhook_url.hint": "DingTalk 사용자 정의 로봇 웹훅 URL",
+  "module.dingtalk_pusher.config.sign_secret.desc": "서명 시크릿",
+  "module.dingtalk_pusher.config.sign_secret.hint": "SEC로 시작하는 선택적 HMAC 서명 시크릿"
+}

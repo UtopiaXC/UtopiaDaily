@@ -1,0 +1,10 @@
+{
+  "module.foreverblog.name": "Blog indipendenti cinesi ForeverBlog",
+  "module.foreverblog.description": "Raccoglie gli ultimi articoli dei blog indipendenti cinesi aderenti a ForeverBlog",
+  "module.foreverblog.config.feed_url.desc": "URL del feed",
+  "module.foreverblog.config.feed_url.hint": "Predefinito https://www.foreverblog.cn/feeds.html; supporta anche feed XML",
+  "module.foreverblog.config.max_items.desc": "Massimo elementi",
+  "module.foreverblog.config.max_items.hint": "Numero massimo di articoli di blog mantenuti per esecuzione",
+  "module.foreverblog.task.fetch_blogs.name": "Recupera blog indipendenti",
+  "module.foreverblog.task.fetch_blogs.desc": "Raccoglie gli ultimi post dalla pagina dinamica dei feed di ForeverBlog"
+}

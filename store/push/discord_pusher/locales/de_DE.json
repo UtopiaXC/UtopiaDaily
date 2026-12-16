@@ -1,0 +1,8 @@
+{
+  "module.discord_pusher.name": "Discord-Webhook",
+  "module.discord_pusher.description": "Sendet Nachrichten-Digests über die offizielle Webhook-API an einen Discord-Kanal",
+  "module.discord_pusher.config.webhook_url.desc": "Webhook-URL",
+  "module.discord_pusher.config.webhook_url.hint": "In den Kanalintegrationen Ihres Discord-Servers erzeugte Webhook-URL",
+  "module.discord_pusher.config.username.desc": "Bot-Benutzername",
+  "module.discord_pusher.config.username.hint": "Anzeigename für gesendete Nachrichtenübersichten"
+}

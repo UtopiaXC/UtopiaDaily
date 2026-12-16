@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "Хронологическая лента",
+  "theme.feed.description": "Компактный хронологический макет новостной ленты",
+  "theme.feed.config.accent_color.desc": "Активный цвет акцента",
+  "theme.feed.config.controls_bg.desc": "Цвет фона верхней панели",
+  "theme.feed.config.controls_text.desc": "Цвет текста верхней панели",
+  "theme.feed.config.show_dashboard_link.desc": "Показывать ссылку на панель"
+}

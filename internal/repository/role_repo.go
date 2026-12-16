@@ -8,13 +8,15 @@ import (
 )
 
 type RoleWithCount struct {
-	ID             uint     `json:"id"`
-	Name           string   `json:"name"`
-	Description    string   `json:"description"`
-	IsSystem       bool     `json:"is_system"`
-	UserCount      int64    `json:"user_count"`
-	Permissions    []string `json:"permissions"`
-	AllowedModules []string `json:"allowed_modules"`
+	ID              uint     `json:"id"`
+	Name            string   `json:"name"`
+	Description     string   `json:"description"`
+	IsSystem        bool     `json:"is_system"`
+	MCPRateLimitRPM int      `json:"mcp_rate_limit_rpm"`
+	MCPMaxResults   int      `json:"mcp_max_results"`
+	UserCount       int64    `json:"user_count"`
+	Permissions     []string `json:"permissions"`
+	AllowedModules  []string `json:"allowed_modules"`
 }
 
 type RoleRepository struct {
@@ -68,13 +70,15 @@ func (r *RoleRepository) ListRolesWithCounts() ([]RoleWithCount, error) {
 			mods = []string{}
 		}
 		result = append(result, RoleWithCount{
-			ID:             role.ID,
-			Name:           role.Name,
-			Description:    role.Description,
-			IsSystem:       role.IsSystem,
-			UserCount:      countMap[role.ID],
-			Permissions:    codes,
-			AllowedModules: mods,
+			ID:              role.ID,
+			Name:            role.Name,
+			Description:     role.Description,
+			IsSystem:        role.IsSystem,
+			MCPRateLimitRPM: role.MCPRateLimitRPM,
+			MCPMaxResults:   role.MCPMaxResults,
+			UserCount:       countMap[role.ID],
+			Permissions:     codes,
+			AllowedModules:  mods,
 		})
 	}
 	return result, nil
@@ -113,14 +117,22 @@ func (r *RoleRepository) FindPermissionsByCodes(codes []string) ([]model.Permiss
 	return perms, err
 }
 
-func (r *RoleRepository) CreateRole(name, description string, perms []model.Permission) (*model.Role, error) {
+func (r *RoleRepository) CreateRole(name, description string, mcpRateLimitRPM, mcpMaxResults int, perms []model.Permission) (*model.Role, error) {
 	now := time.Now().UTC()
+	if mcpRateLimitRPM < 0 {
+		mcpRateLimitRPM = 0
+	}
+	if mcpMaxResults <= 0 {
+		mcpMaxResults = 50
+	}
 	role := &model.Role{
-		Name:        name,
-		Description: description,
-		IsSystem:    false,
-		CreatedAt:   now,
-		UpdatedAt:   now,
+		Name:            name,
+		Description:     description,
+		IsSystem:        false,
+		MCPRateLimitRPM: mcpRateLimitRPM,
+		MCPMaxResults:   mcpMaxResults,
+		CreatedAt:       now,
+		UpdatedAt:       now,
 	}
 	err := r.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(role).Error; err != nil {
@@ -139,16 +151,24 @@ func (r *RoleRepository) CreateRole(name, description string, perms []model.Perm
 	return role, nil
 }
 
-func (r *RoleRepository) UpdateRole(roleID uint, name, description string, perms []model.Permission) error {
+func (r *RoleRepository) UpdateRole(roleID uint, name, description string, mcpRateLimitRPM, mcpMaxResults int, perms []model.Permission) error {
+	if mcpRateLimitRPM < 0 {
+		mcpRateLimitRPM = 0
+	}
+	if mcpMaxResults <= 0 {
+		mcpMaxResults = 50
+	}
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var role model.Role
 		if err := tx.Where("id = ?", roleID).First(&role).Error; err != nil {
 			return err
 		}
 		if err := tx.Model(&role).Updates(map[string]any{
-			"name":        name,
-			"description": description,
-			"updated_at":  time.Now().UTC(),
+			"name":               name,
+			"description":        description,
+			"mcp_rate_limit_rpm": mcpRateLimitRPM,
+			"mcp_max_results":    mcpMaxResults,
+			"updated_at":         time.Now().UTC(),
 		}).Error; err != nil {
 			return err
 		}

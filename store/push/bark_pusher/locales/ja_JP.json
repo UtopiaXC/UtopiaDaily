@@ -1,0 +1,14 @@
+{
+  "module.bark_pusher.name": "Bark iOS 通知",
+  "module.bark_pusher.description": "Bark 経由で iOS および iPadOS デバイスにネイティブ APNs 通知を送信します",
+  "module.bark_pusher.config.server_url.desc": "Bark サーバー URL",
+  "module.bark_pusher.config.server_url.hint": "既定は https://api.day.app、セルフホスト Bark サーバーも指定できます",
+  "module.bark_pusher.config.device_key.desc": "既定のデバイスキー",
+  "module.bark_pusher.config.device_key.hint": "タスク送信先が空欄の際に使用する Bark iOS アプリのデバイスキー",
+  "module.bark_pusher.config.group.desc": "通知グループ",
+  "module.bark_pusher.config.group.hint": "iOS 通知センターに表示されるグループラベル",
+  "module.bark_pusher.config.sound.desc": "通知サウンド",
+  "module.bark_pusher.config.sound.hint": "空欄でシステム標準音を使用、または Bark 対応サウンド名を指定",
+  "module.bark_pusher.config.level.desc": "割り込みレベル",
+  "module.bark_pusher.config.level.hint": "active、timeSensitive、または passive の配信レベルを選択します"
+}

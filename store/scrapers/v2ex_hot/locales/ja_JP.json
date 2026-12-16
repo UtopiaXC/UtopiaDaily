@@ -1,0 +1,10 @@
+{
+  "module.v2ex_hot.name": "V2EX コミュニティ人気話題",
+  "module.v2ex_hot.description": "V2EX 公開 JSON API から注目トピックおよび最新技術ディスカッションを収集します",
+  "module.v2ex_hot.config.mode.desc": "フィードモード",
+  "module.v2ex_hot.config.mode.hint": "日別人気トピック、最新投稿、または両方の統合取得を選択します",
+  "module.v2ex_hot.config.max_items.desc": "最大取得件数",
+  "module.v2ex_hot.config.max_items.hint": "1回の実行で保持する最大トピック数",
+  "module.v2ex_hot.task.fetch_topics.name": "V2EX トピックを取得",
+  "module.v2ex_hot.task.fetch_topics.desc": "V2EX から注目および最新のディスカッションを収集します"
+}

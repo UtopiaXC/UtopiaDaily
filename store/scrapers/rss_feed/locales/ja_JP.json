@@ -1,0 +1,12 @@
+{
+  "module.rss_feed.name": "汎用 RSS・Atom フィード",
+  "module.rss_feed.description": "公開されている任意の RSS 2.0、Atom 1.0、RDF XML フィードを購読します",
+  "module.rss_feed.config.feed_urls.desc": "フィード URL リスト",
+  "module.rss_feed.config.feed_urls.hint": "有効な HTTP または HTTPS の RSS・Atom フィード URL を1つ以上追加します",
+  "module.rss_feed.config.max_items_per_feed.desc": "フィードごとの最大件数",
+  "module.rss_feed.config.max_items_per_feed.hint": "1回の実行で各フィードから抽出する最大記事数",
+  "module.rss_feed.config.user_agent.desc": "リクエスト User-Agent",
+  "module.rss_feed.config.user_agent.hint": "リモートフィードサーバーに送信する HTTP User-Agent ヘッダー",
+  "module.rss_feed.task.fetch_feeds.name": "RSS フィードを取得",
+  "module.rss_feed.task.fetch_feeds.desc": "設定済みのすべての RSS・Atom URL から最新記事を収集します"
+}

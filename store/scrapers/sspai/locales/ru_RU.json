@@ -1,0 +1,8 @@
+{
+  "module.sspai.name": "Избранное Sspai",
+  "module.sspai.description": "Собирает статьи о продуктивности, приложениях и цифровой жизни из официального RSS Sspai",
+  "module.sspai.config.max_items.desc": "Максимум записей",
+  "module.sspai.config.max_items.hint": "Максимальное число статей за один запуск",
+  "module.sspai.task.fetch_articles.name": "Получить статьи Sspai",
+  "module.sspai.task.fetch_articles.desc": "Загружает свежие статьи из официального RSS Sspai"
+}

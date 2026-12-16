@@ -1,0 +1,20 @@
+{
+  "module.bangumi_anime.name": "Bangumi 番組計畫追番提醒",
+  "module.bangumi_anime.description": "擷取 Bangumi 每日放送新番與個人追番清單最近更新",
+  "module.bangumi_anime.config.username.desc": "Bangumi 使用者名稱",
+  "module.bangumi_anime.config.username.hint": "Bangumi 個人主頁連結結尾處的使用者名稱或數字 UID",
+  "module.bangumi_anime.config.access_token.desc": "API 存取權杖",
+  "module.bangumi_anime.config.access_token.hint": "可選填寫個人 Access Token，用於讀取私人收藏與在看清單",
+  "module.bangumi_anime.config.include_watching.desc": "包含在看番劇",
+  "module.bangumi_anime.config.include_watching.hint": "追蹤狀態為在看的動畫劇集最新播出的集數",
+  "module.bangumi_anime.config.include_wish.desc": "包含想看番劇",
+  "module.bangumi_anime.config.include_wish.hint": "關注想看清單中近期更新播出的動畫",
+  "module.bangumi_anime.config.include_collect_airing.desc": "包含連載中已看清單",
+  "module.bangumi_anime.config.include_collect_airing.hint": "追蹤已標記看過但仍在播出或最近有新集更新的作品",
+  "module.bangumi_anime.config.user_agent.desc": "請求 User-Agent",
+  "module.bangumi_anime.config.user_agent.hint": "Bangumi API 建議使用的合規用戶端識別字串",
+  "module.bangumi_anime.task.fetch_calendar.name": "擷取每日放送新番表",
+  "module.bangumi_anime.task.fetch_calendar.desc": "拉取 Bangumi 今日及本週放送動畫列表",
+  "module.bangumi_anime.task.fetch_collections.name": "檢查追番更新提醒",
+  "module.bangumi_anime.task.fetch_collections.desc": "拉取個人追番清單中正在播出與最新更新的劇集"
+}

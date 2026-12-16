@@ -1,0 +1,12 @@
+{
+  "module.rss_feed.name": "Universeller RSS- & Atom-Feed",
+  "module.rss_feed.description": "Abonniert beliebige öffentliche RSS-2.0-, Atom-1.0- oder RDF-XML-Feed-URLs",
+  "module.rss_feed.config.feed_urls.desc": "Feed-URLs",
+  "module.rss_feed.config.feed_urls.hint": "Fügen Sie eine oder mehrere vollständige HTTP- oder HTTPS-Feed-URLs hinzu",
+  "module.rss_feed.config.max_items_per_feed.desc": "Max. Einträge pro Feed",
+  "module.rss_feed.config.max_items_per_feed.hint": "Maximale Anzahl pro Lauf aus jedem Feed extrahierter Einträge",
+  "module.rss_feed.config.user_agent.desc": "Anfrage-User-Agent",
+  "module.rss_feed.config.user_agent.hint": "HTTP-User-Agent-Header für Abfragen an entfernte Feed-Server",
+  "module.rss_feed.task.fetch_feeds.name": "RSS-Feeds abrufen",
+  "module.rss_feed.task.fetch_feeds.desc": "Sammelt die neuesten Einträge aller konfigurierten RSS- und Atom-URLs"
+}

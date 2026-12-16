@@ -1,0 +1,6 @@
+{
+  "module.wecom_pusher.name": "WeCom グループボット",
+  "module.wecom_pusher.description": "WeCom 公式 Webhook ロボット経由でグループへ Markdown ダイジェストを送信します",
+  "module.wecom_pusher.config.webhook_url.desc": "Webhook URL",
+  "module.wecom_pusher.config.webhook_url.hint": "タスク送信先が空欄の際に使う既定の WeCom グループボット Webhook URL"
+}

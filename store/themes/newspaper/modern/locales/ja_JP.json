@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "モダンミニマル",
+  "theme.modern.description": "洗練されたモダン・メイソンリーカードレイアウト",
+  "theme.modern.config.accent_color.desc": "アクセントカラー",
+  "theme.modern.config.controls_bg.desc": "上部コントロール背景色",
+  "theme.modern.config.controls_text.desc": "上部コントロール文字色",
+  "theme.modern.config.show_dashboard_link.desc": "管理画面リンクを表示"
+}

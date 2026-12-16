@@ -1,0 +1,8 @@
+{
+  "module.oschina_news.name": "OSChina 오픈소스 뉴스",
+  "module.oschina_news.description": "OSCHINA 공식 RSS에서 중국 오픈소스 릴리스와 개발자 뉴스를 가져옵니다",
+  "module.oschina_news.config.max_items.desc": "최대 수집 항목 수",
+  "module.oschina_news.config.max_items.hint": "실행당 유지할 최대 뉴스 항목 수",
+  "module.oschina_news.task.fetch_news.name": "OSChina 뉴스 가져오기",
+  "module.oschina_news.task.fetch_news.desc": "OSCHINA RSS에서 최신 오픈소스 뉴스를 가져옵니다"
+}

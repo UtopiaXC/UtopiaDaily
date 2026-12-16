@@ -1,0 +1,16 @@
+{
+  "module.github_trending.name": "Tendenze Open Source GitHub",
+  "module.github_trending.description": "Scopre i repository open source di tendenza tramite l'API ufficiale GitHub Search",
+  "module.github_trending.config.languages.desc": "Linguaggi target",
+  "module.github_trending.config.languages.hint": "Filtra per linguaggi come Go, Python o TypeScript; vuoto per tutti",
+  "module.github_trending.config.lookback_days.desc": "Giorni di ricerca",
+  "module.github_trending.config.lookback_days.hint": "Cerca repository creati o aggiornati negli ultimi N giorni",
+  "module.github_trending.config.min_stars.desc": "Stelle minime",
+  "module.github_trending.config.min_stars.hint": "Mantiene solo i repository con almeno questo numero di stelle",
+  "module.github_trending.config.max_items.desc": "Massimo elementi",
+  "module.github_trending.config.max_items.hint": "Numero massimo di repository mantenuti per esecuzione",
+  "module.github_trending.config.github_token.desc": "Token GitHub",
+  "module.github_trending.config.github_token.hint": "Token personale facoltativo per aumentare il limite di richieste dell'API GitHub",
+  "module.github_trending.task.fetch_trending.name": "Recupera repository di tendenza",
+  "module.github_trending.task.fetch_trending.desc": "Interroga i repository in forte crescita tramite l'API REST di GitHub"
+}

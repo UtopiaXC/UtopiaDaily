@@ -1,0 +1,14 @@
+{
+  "module.bilibili_ranking_and_update.name": "Bilibili 인기 순위 및 업로더 소식",
+  "module.bilibili_ranking_and_update.description": "Bilibili 전체 인기 순위와 지정한 업로더의 최신 영상을 가져옵니다",
+  "module.bilibili_ranking_and_update.config.uploader_id.desc": "업로더 UID 목록",
+  "module.bilibili_ranking_and_update.config.uploader_id.hint": "최신 업로드를 추적할 Bilibili 업로더의 숫자 UID 목록",
+  "module.bilibili_ranking_and_update.config.ranking_limit.desc": "인기 순위 최대 개수",
+  "module.bilibili_ranking_and_update.config.ranking_limit.hint": "실행당 저장할 최대 순위 항목 수",
+  "module.bilibili_ranking_and_update.config.cookie.desc": "세션 Cookie",
+  "module.bilibili_ranking_and_update.config.cookie.hint": "아래 QR 로그인을 사용하면 안정적인 수집을 위한 인증 쿠키가 자동 저장됩니다",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.name": "전체 인기 순위 가져오기",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Bilibili 사이트 전체 인기 동영상 순위를 가져옵니다",
+  "module.bilibili_ranking_and_update.task.fetch_update.name": "업로더 최신 영상 가져오기",
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "설정된 업로더의 최신 업로드 영상을 가져옵니다"
+}

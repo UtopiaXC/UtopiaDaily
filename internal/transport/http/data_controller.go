@@ -53,11 +53,12 @@ func (ctl *DataController) List(c *gin.Context) {
 		return
 	}
 	common.RespondSuccess(c, gin.H{
-		"items":     items,
-		"total":     total,
-		"page":      page,
-		"page_size": pageSize,
-		"modules":   mods,
+		"items":          items,
+		"total":          total,
+		"page":           page,
+		"page_size":      pageSize,
+		"modules":        mods,
+		"module_options": ctl.dataSvc.BuildModuleOptions(mods),
 	})
 }
 

@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "Minimaliste moderne",
+  "theme.modern.description": "Mise en page moderne épurée en cartes cascade",
+  "theme.modern.config.accent_color.desc": "Couleur d'accentuation",
+  "theme.modern.config.controls_bg.desc": "Couleur d'arrière-plan des contrôles",
+  "theme.modern.config.controls_text.desc": "Couleur du texte des contrôles",
+  "theme.modern.config.show_dashboard_link.desc": "Afficher le lien du tableau de bord"
+}

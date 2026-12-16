@@ -63,8 +63,9 @@ type UserPushQuotasDTO struct {
 }
 
 type SourceTagOptionDTO struct {
-	ID   uint   `json:"id"`
-	Name string `json:"name"`
+	ID       uint     `json:"id"`
+	Name     string   `json:"name"`
+	Keywords []string `json:"keywords,omitempty"`
 }
 
 type SourceTagGroupDTO struct {
@@ -91,6 +92,7 @@ type PushService struct {
 	userRepo    *repository.UserRepository
 	clsRepo     *repository.ClassificationRepository
 	roleRepo    *repository.RoleRepository
+	proxySvc    *ProxyService
 	themeSvc    *ThemeService
 	bus         *event.Bus
 	onReload    func()
@@ -130,6 +132,10 @@ func (s *PushService) AttachClassificationRepository(clsRepo *repository.Classif
 
 func (s *PushService) AttachRoleRepository(roleRepo *repository.RoleRepository) {
 	s.roleRepo = roleRepo
+}
+
+func (s *PushService) AttachProxyService(proxySvc *ProxyService) {
+	s.proxySvc = proxySvc
 }
 
 func (s *PushService) resolveUserAllowedModules(userID uint) (bool, map[string]bool) {
@@ -230,10 +236,29 @@ func (s *PushService) TestConfig(ctx context.Context, id string, overrides map[s
 	if !ok {
 		return module.TestResult{}, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForModuleID(ctx, id)
+	}
 	rows, _ := s.modRepo.GetConfigRows(id)
 	sysMap, _ := s.cfgRepo.GetMap()
 	acc := repository.NewMemoryConfigAccessor(contract.ConfigSchema(), overrides, rows, sysMap)
 	return contract.TestConfig(ctx, acc), nil
+}
+
+func (s *PushService) SetModuleProxy(moduleID string, proxyID *uint) error {
+	modRec, err := s.modRepo.GetByID(moduleID)
+	if err != nil || modRec.Kind != module.KindPush {
+		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	if proxyID != nil && *proxyID > 0 && s.proxySvc != nil {
+		if _, pErr := s.proxySvc.proxyRepo.GetByID(*proxyID); pErr != nil {
+			return common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
+		}
+	}
+	if err := s.modRepo.SetProxyID(moduleID, proxyID); err != nil {
+		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	return nil
 }
 
 func (s *PushService) GetUserPushQuotas() UserPushQuotasDTO {
@@ -861,6 +886,10 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 		Rendered:  rendered,
 	}
 
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForModule(ctx, modRec)
+	}
+
 	uid := user.ID
 	if err := contract.Push(ctx, "user_digest", acc, payload); err != nil {
 		_ = s.pushRepo.CreateDeliveryLog(&model.PushDeliveryLog{
@@ -921,10 +950,22 @@ func toDigestArticle(r model.ScraperResult, summaryOnly bool) mailer.DigestArtic
 }
 
 func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, useAITitle, useTransTitle, useAISummary, useTransSummary bool) mailer.DigestArticle {
-	tags := make([]string, 0, len(r.ResultTags))
+	tags := make([]string, 0, len(r.ResultTags)*2)
+	seenTag := make(map[string]bool)
+	appendTagUnique := func(v string) {
+		v = strings.TrimSpace(v)
+		if v == "" || seenTag[v] {
+			return
+		}
+		seenTag[v] = true
+		tags = append(tags, v)
+	}
 	for _, rt := range r.ResultTags {
 		if rt.Tag != nil && rt.Tag.Name != "" {
-			tags = append(tags, rt.Tag.Name)
+			appendTagUnique(rt.Tag.Name)
+		}
+		for _, kw := range repository.ExtractResultTagKeywords(rt) {
+			appendTagUnique(kw)
 		}
 	}
 	resolved := ResolveArticleDisplay(r, useAITitle, useTransTitle, useAISummary, useTransSummary)

@@ -14,6 +14,8 @@ import (
 
 const ProtocolVersion = "2025-03-26"
 
+const ErrCodeQuotaExceeded = -32029
+
 type Request struct {
 	JSONRPC string          `json:"jsonrpc"`
 	ID      json.RawMessage `json:"id,omitempty"`
@@ -46,8 +48,6 @@ type ToolCallParams struct {
 
 type RuntimeSettings struct {
 	Enabled      bool
-	RequireAuth  bool
-	MaxResults   int
 	AllowContent bool
 }
 
@@ -75,8 +75,6 @@ func NewServer(
 func (s *Server) GetSettings() RuntimeSettings {
 	st := RuntimeSettings{
 		Enabled:      true,
-		RequireAuth:  true,
-		MaxResults:   50,
 		AllowContent: true,
 	}
 	if s.cfgRepo == nil {
@@ -88,17 +86,6 @@ func (s *Server) GetSettings() RuntimeSettings {
 	}
 	if v, ok := m["mcp_enabled"]; ok {
 		st.Enabled = strings.EqualFold(strings.TrimSpace(v), "true")
-	}
-	if v, ok := m["mcp_require_auth"]; ok {
-		st.RequireAuth = strings.EqualFold(strings.TrimSpace(v), "true")
-	}
-	if v, ok := m["mcp_max_results"]; ok {
-		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
-			st.MaxResults = n
-		}
-	}
-	if st.MaxResults > 100 {
-		st.MaxResults = 100
 	}
 	if v, ok := m["mcp_allow_content"]; ok {
 		st.AllowContent = strings.EqualFold(strings.TrimSpace(v), "true")
@@ -166,7 +153,14 @@ func (s *Server) HandleRequest(ctx context.Context, raw []byte) (*Response, bool
 				Error:   &RPCError{Code: -32602, Message: "invalid tools/call params"},
 			}, false
 		}
-		res, isErr := s.callTool(ctx, params.Name, params.Arguments)
+		res, isErr, rpcErr := s.callTool(ctx, params.Name, params.Arguments)
+		if rpcErr != nil {
+			return &Response{
+				JSONRPC: "2.0",
+				ID:      req.ID,
+				Error:   rpcErr,
+			}, false
+		}
 		return &Response{
 			JSONRPC: "2.0",
 			ID:      req.ID,
@@ -201,9 +195,9 @@ func (s *Server) ToolDefinitions() []ToolDefinition {
 			InputSchema: map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"query":  map[string]any{"type": "string", "description": "Keyword search across title, summary, content, and source"},
+					"query":  map[string]any{"type": "string", "description": "Keyword search across title, summary, content, source, Level-2 tags, and Level-3 sub-tags"},
 					"source": map[string]any{"type": "string", "description": "Scraper module ID or partial source name filter, such as bangumi_daily"},
-					"tag":    map[string]any{"type": "string", "description": "Classification tag name filter"},
+					"tag":    map[string]any{"type": "string", "description": "Classification Level-2 tag or Level-3 sub-tag keyword filter"},
 					"hours":  map[string]any{"type": "integer", "description": "Look back this many hours from now"},
 					"days":   map[string]any{"type": "integer", "description": "Look back this many days from now if hours is omitted"},
 					"limit":  map[string]any{"type": "integer", "description": "Maximum number of articles to return"},
@@ -218,7 +212,7 @@ func (s *Server) ToolDefinitions() []ToolDefinition {
 				"properties": map[string]any{
 					"hours":  map[string]any{"type": "integer", "description": "Lookback window in hours, defaults to 24"},
 					"source": map[string]any{"type": "string", "description": "Optional source name or module ID filter"},
-					"tag":    map[string]any{"type": "string", "description": "Optional tag name filter"},
+					"tag":    map[string]any{"type": "string", "description": "Optional Level-2 tag or Level-3 sub-tag keyword filter"},
 					"limit":  map[string]any{"type": "integer", "description": "Maximum number of articles to return"},
 				},
 			},
@@ -248,6 +242,42 @@ func (s *Server) ToolDefinitions() []ToolDefinition {
 			InputSchema: map[string]any{
 				"type":       "object",
 				"properties": map[string]any{},
+			},
+		},
+		{
+			Name:        "get_daily_digest",
+			Description: "Retrieve a structured daily news digest for a specific date (YYYY-MM-DD, defaults to today) across permitted sources.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"date":   map[string]any{"type": "string", "description": "Target date in YYYY-MM-DD format, defaults to today"},
+					"source": map[string]any{"type": "string", "description": "Optional scraper module ID or partial source name filter"},
+					"limit":  map[string]any{"type": "integer", "description": "Maximum number of articles to return"},
+				},
+			},
+		},
+		{
+			Name:        "get_news_stats",
+			Description: "Return article counts grouped by permitted source modules and top classification tags within a time window.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"hours": map[string]any{"type": "integer", "description": "Lookback window in hours, defaults to 24"},
+				},
+			},
+		},
+		{
+			Name:        "get_articles_by_tag",
+			Description: "Fetch articles matching a specific classification tag name from permitted source modules.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"tag":   map[string]any{"type": "string", "description": "Classification tag name to filter by"},
+					"hours": map[string]any{"type": "integer", "description": "Optional lookback window in hours"},
+					"days":  map[string]any{"type": "integer", "description": "Optional lookback window in days"},
+					"limit": map[string]any{"type": "integer", "description": "Maximum number of articles to return"},
+				},
+				"required": []string{"tag"},
 			},
 		},
 	}
@@ -287,7 +317,47 @@ func moduleWhitelistFromContext(ctx context.Context) (bool, []string, map[string
 	return true, v.allowedIDs, v.allowedSet
 }
 
-func (s *Server) callTool(ctx context.Context, name string, args map[string]any) (string, bool) {
+type mcpRoleQuotaKey struct{}
+
+// WithRoleQuota attaches the caller role's maximum MCP result limit to ctx.
+func WithRoleQuota(ctx context.Context, maxResults int) context.Context {
+	if maxResults <= 0 {
+		maxResults = 50
+	}
+	return context.WithValue(ctx, mcpRoleQuotaKey{}, maxResults)
+}
+
+func roleMaxResultsFromContext(ctx context.Context) int {
+	if ctx != nil {
+		if v, ok := ctx.Value(mcpRoleQuotaKey{}).(int); ok && v > 0 {
+			return v
+		}
+	}
+	return 50
+}
+
+func resolveBoundedLimit(ctx context.Context, args map[string]any, fallback int) (int, *RPCError) {
+	maxResults := roleMaxResultsFromContext(ctx)
+	if rawVal, exists := args["limit"]; exists && rawVal != nil {
+		reqLimit := argInt(args, "limit", fallback)
+		if reqLimit <= 0 {
+			reqLimit = fallback
+		}
+		if reqLimit > maxResults {
+			return 0, &RPCError{
+				Code:    ErrCodeQuotaExceeded,
+				Message: fmt.Sprintf("requested limit %d exceeds role maximum %d", reqLimit, maxResults),
+			}
+		}
+		return reqLimit, nil
+	}
+	if fallback > maxResults {
+		return maxResults, nil
+	}
+	return fallback, nil
+}
+
+func (s *Server) callTool(ctx context.Context, name string, args map[string]any) (string, bool, *RPCError) {
 	settings := s.GetSettings()
 	if args == nil {
 		args = map[string]any{}
@@ -303,23 +373,33 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]any)
 		}
 		return s.toolSearchNews(ctx, args, settings, defaultHours)
 	case "get_article_detail":
-		return s.toolGetArticleDetail(ctx, args, settings)
+		res, isErr := s.toolGetArticleDetail(ctx, args, settings)
+		return res, isErr, nil
 	case "list_news_sources":
-		return s.toolListSources(ctx)
+		res, isErr := s.toolListSources(ctx)
+		return res, isErr, nil
 	case "list_news_tags":
-		return s.toolListTags()
+		res, isErr := s.toolListTags()
+		return res, isErr, nil
+	case "get_daily_digest":
+		return s.toolGetDailyDigest(ctx, args, settings)
+	case "get_news_stats":
+		res, isErr := s.toolGetNewsStats(ctx, args)
+		return res, isErr, nil
+	case "get_articles_by_tag":
+		if argString(args, "tag") == "" {
+			return "tag argument is required", true, nil
+		}
+		return s.toolSearchNews(ctx, args, settings, 0)
 	default:
-		return fmt.Sprintf("unknown tool: %s", name), true
+		return fmt.Sprintf("unknown tool: %s", name), true, nil
 	}
 }
 
-func (s *Server) toolSearchNews(ctx context.Context, args map[string]any, settings RuntimeSettings, defaultHours int) (string, bool) {
-	limit := argInt(args, "limit", 20)
-	if limit <= 0 {
-		limit = 20
-	}
-	if settings.MaxResults > 0 && limit > settings.MaxResults {
-		limit = settings.MaxResults
+func (s *Server) toolSearchNews(ctx context.Context, args map[string]any, settings RuntimeSettings, defaultHours int) (string, bool, *RPCError) {
+	limit, rpcErr := resolveBoundedLimit(ctx, args, 20)
+	if rpcErr != nil {
+		return "", true, rpcErr
 	}
 
 	var since *time.Time
@@ -347,9 +427,19 @@ func (s *Server) toolSearchNews(ctx context.Context, args map[string]any, settin
 		AllowedModuleIDs: allowedIDs,
 	})
 	if err != nil {
-		return fmt.Sprintf("query error: %v", err), true
+		return fmt.Sprintf("query error: %v", err), true, nil
 	}
 
+	out := formatMCPArticles(items, settings.AllowContent)
+	payload, _ := json.MarshalIndent(map[string]any{
+		"total_matched": total,
+		"returned":      len(out),
+		"articles":      out,
+	}, "", "  ")
+	return string(payload), false, nil
+}
+
+func formatMCPArticles(items []model.ScraperResult, allowContent bool) []map[string]any {
 	out := make([]map[string]any, 0, len(items))
 	for _, it := range items {
 		entry := map[string]any{
@@ -362,8 +452,24 @@ func (s *Server) toolSearchNews(ctx context.Context, args map[string]any, settin
 			"author":      it.Author,
 			"released_at": it.DatetimeReleased.Format(time.RFC3339),
 			"tags":        extractTagNames(it.ResultTags),
+			"tags_detail": extractTagDetails(it.ResultTags),
 		}
-		if settings.AllowContent && it.Content != "" {
+		if it.AITitle != "" {
+			entry["ai_title"] = it.AITitle
+		}
+		if it.AISummary != "" {
+			entry["ai_summary"] = it.AISummary
+		}
+		if it.TranslatedTitle != "" {
+			entry["translated_title"] = it.TranslatedTitle
+		}
+		if it.TranslatedSummary != "" {
+			entry["translated_summary"] = it.TranslatedSummary
+		}
+		if it.SourceLanguage != "" {
+			entry["source_language"] = it.SourceLanguage
+		}
+		if allowContent && it.Content != "" {
 			snippet := it.Content
 			if len([]rune(snippet)) > 400 {
 				snippet = string([]rune(snippet)[:400]) + "..."
@@ -372,11 +478,65 @@ func (s *Server) toolSearchNews(ctx context.Context, args map[string]any, settin
 		}
 		out = append(out, entry)
 	}
+	return out
+}
 
+func (s *Server) toolGetDailyDigest(ctx context.Context, args map[string]any, settings RuntimeSettings) (string, bool, *RPCError) {
+	limit, rpcErr := resolveBoundedLimit(ctx, args, 20)
+	if rpcErr != nil {
+		return "", true, rpcErr
+	}
+	now := time.Now()
+	targetDate := now.Format("2006-01-02")
+	if rawDate := argString(args, "date"); rawDate != "" {
+		parsed, err := time.ParseInLocation("2006-01-02", rawDate, now.Location())
+		if err != nil {
+			return "invalid date format, expected YYYY-MM-DD", true, nil
+		}
+		targetDate = rawDate
+		now = parsed
+	}
+	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	endOfDay := startOfDay.Add(24 * time.Hour)
+
+	enforce, allowedIDs, _ := moduleWhitelistFromContext(ctx)
+	items, total, err := s.scraperRepo.MCPQueryNews(repository.MCPNewsQueryParams{
+		Source:           argString(args, "source"),
+		Since:            &startOfDay,
+		Until:            &endOfDay,
+		Limit:            limit,
+		EnforceWhitelist: enforce,
+		AllowedModuleIDs: allowedIDs,
+	})
+	if err != nil {
+		return fmt.Sprintf("query error: %v", err), true, nil
+	}
+	out := formatMCPArticles(items, settings.AllowContent)
 	payload, _ := json.MarshalIndent(map[string]any{
+		"date":          targetDate,
 		"total_matched": total,
 		"returned":      len(out),
 		"articles":      out,
+	}, "", "  ")
+	return string(payload), false, nil
+}
+
+func (s *Server) toolGetNewsStats(ctx context.Context, args map[string]any) (string, bool) {
+	hours := argInt(args, "hours", 24)
+	if hours <= 0 {
+		hours = 24
+	}
+	since := time.Now().Add(-time.Duration(hours) * time.Hour)
+	enforce, allowedIDs, _ := moduleWhitelistFromContext(ctx)
+	stats, err := s.scraperRepo.MCPGetStats(since, enforce, allowedIDs)
+	if err != nil {
+		return fmt.Sprintf("stats error: %v", err), true
+	}
+	payload, _ := json.MarshalIndent(map[string]any{
+		"window_hours":   hours,
+		"total_articles": stats.TotalArticles,
+		"by_module":      stats.ByModule,
+		"top_tags":       stats.TopTags,
 	}, "", "  ")
 	return string(payload), false
 }
@@ -403,6 +563,7 @@ func (s *Server) toolGetArticleDetail(ctx context.Context, args map[string]any, 
 		"author":      rec.Author,
 		"released_at": rec.DatetimeReleased.Format(time.RFC3339),
 		"tags":        extractTagNames(rec.ResultTags),
+		"tags_detail": extractTagDetails(rec.ResultTags),
 	}
 	if rec.QuotationContent != "" {
 		detail["quotation"] = map[string]any{
@@ -469,9 +630,16 @@ func (s *Server) toolListTags() (string, bool) {
 		for _, g := range p.Groups {
 			tags := make([]map[string]any, 0, len(g.Tags))
 			for _, t := range g.Tags {
+				kws := make([]string, 0, len(t.Keywords))
+				for _, k := range t.Keywords {
+					if kw := strings.TrimSpace(k.Keyword); kw != "" {
+						kws = append(kws, kw)
+					}
+				}
 				tags = append(tags, map[string]any{
-					"id":   t.ID,
-					"name": t.Name,
+					"id":       t.ID,
+					"name":     t.Name,
+					"keywords": kws,
 				})
 			}
 			groups = append(groups, map[string]any{
@@ -497,11 +665,47 @@ func extractTagNames(tags []model.ScraperResultTag) []string {
 	if len(tags) == 0 {
 		return []string{}
 	}
-	out := make([]string, 0, len(tags))
+	out := make([]string, 0, len(tags)*2)
+	seen := make(map[string]bool)
+	appendUnique := func(v string) {
+		v = strings.TrimSpace(v)
+		if v == "" || seen[v] {
+			return
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
 	for _, rt := range tags {
 		if rt.Tag != nil && rt.Tag.Name != "" {
-			out = append(out, rt.Tag.Name)
+			appendUnique(rt.Tag.Name)
 		}
+		for _, kw := range repository.ExtractResultTagKeywords(rt) {
+			appendUnique(kw)
+		}
+	}
+	return out
+}
+
+func extractTagDetails(tags []model.ScraperResultTag) []map[string]any {
+	if len(tags) == 0 {
+		return []map[string]any{}
+	}
+	out := make([]map[string]any, 0, len(tags))
+	for _, rt := range tags {
+		if rt.Tag == nil || rt.Tag.Name == "" {
+			continue
+		}
+		gName := ""
+		if rt.Tag.Group != nil {
+			gName = rt.Tag.Group.Name
+		}
+		out = append(out, map[string]any{
+			"group":      gName,
+			"tag":        rt.Tag.Name,
+			"confidence": rt.Confidence,
+			"provider":   rt.Provider,
+			"keywords":   repository.ExtractResultTagKeywords(rt),
+		})
 	}
 	return out
 }

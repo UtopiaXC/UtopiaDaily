@@ -1,0 +1,12 @@
+{
+  "module.hackernews.name": "Hacker News",
+  "module.hackernews.description": "Собирает популярные новости о технологиях, разработке и стартапах через официальный API Hacker News",
+  "module.hackernews.config.feed_type.desc": "Категория ленты",
+  "module.hackernews.config.feed_type.hint": "Выберите topstories, beststories или newstories",
+  "module.hackernews.config.min_score.desc": "Минимальный рейтинг",
+  "module.hackernews.config.min_score.hint": "Включать только записи с рейтингом не ниже указанного значения",
+  "module.hackernews.config.max_items.desc": "Максимум записей",
+  "module.hackernews.config.max_items.hint": "Максимальное количество новостей за один запуск",
+  "module.hackernews.task.fetch_stories.name": "Получить Hacker News",
+  "module.hackernews.task.fetch_stories.desc": "Получает популярные технологические публикации из официального API Hacker News"
+}

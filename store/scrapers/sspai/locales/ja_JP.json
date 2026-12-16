@@ -1,0 +1,8 @@
+{
+  "module.sspai.name": "少数派 ピックアップ",
+  "module.sspai.description": "少数派公式 RSS から生産性アプリ、仕事術、ガジェットレビュー記事を収集します",
+  "module.sspai.config.max_items.desc": "最大取得件数",
+  "module.sspai.config.max_items.hint": "1回の実行で保持する最大記事数",
+  "module.sspai.task.fetch_articles.name": "少数派記事を取得",
+  "module.sspai.task.fetch_articles.desc": "少数派公式 RSS から最新記事を取得します"
+}

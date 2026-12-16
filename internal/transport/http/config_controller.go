@@ -2,6 +2,7 @@ package http
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
 	"github.com/UtopiaXC/UtopiaDaily/internal/service"
@@ -9,11 +10,16 @@ import (
 )
 
 type ConfigController struct {
-	cfgSvc *service.ConfigService
+	cfgSvc   *service.ConfigService
+	proxySvc *service.ProxyService
 }
 
 func NewConfigController(cfgSvc *service.ConfigService) *ConfigController {
 	return &ConfigController{cfgSvc: cfgSvc}
+}
+
+func (ctl *ConfigController) AttachProxyService(proxySvc *service.ProxyService) {
+	ctl.proxySvc = proxySvc
 }
 
 func (ctl *ConfigController) ListSystemConfigs(c *gin.Context) {
@@ -114,4 +120,93 @@ func (ctl *ConfigController) UpdateFrontendConfig(c *gin.Context) {
 		return
 	}
 	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *ConfigController) ListProxies(c *gin.Context) {
+	if ctl.proxySvc == nil {
+		common.RespondSuccess(c, []any{})
+		return
+	}
+	list, err := ctl.proxySvc.List()
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, list)
+}
+
+func (ctl *ConfigController) CreateProxy(c *gin.Context) {
+	if ctl.proxySvc == nil {
+		common.RespondError(c, http.StatusServiceUnavailable, common.ErrOperationFailed)
+		return
+	}
+	var req service.ProxyInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	res, err := ctl.proxySvc.Create(req)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}
+
+func (ctl *ConfigController) UpdateProxy(c *gin.Context) {
+	if ctl.proxySvc == nil {
+		common.RespondError(c, http.StatusServiceUnavailable, common.ErrOperationFailed)
+		return
+	}
+	id64, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id64 == 0 {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	var req service.ProxyInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	res, err := ctl.proxySvc.Update(uint(id64), req)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}
+
+func (ctl *ConfigController) DeleteProxy(c *gin.Context) {
+	if ctl.proxySvc == nil {
+		common.RespondError(c, http.StatusServiceUnavailable, common.ErrOperationFailed)
+		return
+	}
+	id64, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id64 == 0 {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.proxySvc.Delete(uint(id64)); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *ConfigController) TestProxy(c *gin.Context) {
+	if ctl.proxySvc == nil {
+		common.RespondError(c, http.StatusServiceUnavailable, common.ErrOperationFailed)
+		return
+	}
+	var req service.ProxyTestInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	res, err := ctl.proxySvc.Test(c.Request.Context(), req)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
 }

@@ -1,0 +1,7 @@
+{
+  "theme.push_modern.name": "Synthèse cartes moderne",
+  "theme.push_modern.description": "En-tête sobre ardoise avec blocs de synthèse en cartes",
+  "theme.push_modern.config.header_bg.desc": "Couleur d'arrière-plan d'en-tête",
+  "theme.push_modern.config.accent_color.desc": "Couleur d'accentuation des liens",
+  "theme.push_modern.config.show_summary.desc": "Afficher le résumé de l'article"
+}

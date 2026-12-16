@@ -1,0 +1,7 @@
+{
+  "theme.push_modern.name": "Riepilogo a schede moderno",
+  "theme.push_modern.description": "Intestazione ardesia con blocchi di riepilogo a schede",
+  "theme.push_modern.config.header_bg.desc": "Sfondo intestazione",
+  "theme.push_modern.config.accent_color.desc": "Colore d'accento link",
+  "theme.push_modern.config.show_summary.desc": "Mostra riassunto articolo"
+}

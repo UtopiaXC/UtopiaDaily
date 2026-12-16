@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "Minimalista moderno",
+  "theme.modern.description": "Esquema moderno e limpo em cartões em cascata",
+  "theme.modern.config.accent_color.desc": "Cor de destaque",
+  "theme.modern.config.controls_bg.desc": "Fundo dos controlos superiores",
+  "theme.modern.config.controls_text.desc": "Cor do texto dos controlos superiores",
+  "theme.modern.config.show_dashboard_link.desc": "Mostrar hiperligação do painel"
+}

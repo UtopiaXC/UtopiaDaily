@@ -1,0 +1,12 @@
+{
+  "module.qq_onebot_pusher.name": "QQ ボット OneBot v11",
+  "module.qq_onebot_pusher.description": "OneBot v11 HTTP API 経由で QQ の友人またはグループにニュースダイジェストを送信します",
+  "module.qq_onebot_pusher.config.api_url.desc": "OneBot HTTP URL",
+  "module.qq_onebot_pusher.config.api_url.hint": "NapCat や Lagrange など OneBot v11 互換サービスのベース URL",
+  "module.qq_onebot_pusher.config.access_token.desc": "アクセストークン",
+  "module.qq_onebot_pusher.config.access_token.hint": "OneBot サーバー側で認証が有効な場合に指定する Bearer トークン",
+  "module.qq_onebot_pusher.config.target_type.desc": "既定の送信先種別",
+  "module.qq_onebot_pusher.config.target_type.hint": "購読ターゲットでは group:ID または private:ID プレフィックスで上書きできます",
+  "module.qq_onebot_pusher.config.default_target_id.desc": "既定の QQ またはグループ ID",
+  "module.qq_onebot_pusher.config.default_target_id.hint": "タスク送信先が空欄のときに使用される数値 ID"
+}

@@ -111,47 +111,39 @@ func DefaultProtocolBaseURL(protocol string) string {
 	}
 }
 
-func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputItem, opts EngineOptions) (ClassificationOutput, error) {
-	protocol := strings.ToLower(strings.TrimSpace(opts.LLMProtocol))
+func resolveLLMEndpoint(opts EngineOptions) (protocol, baseURL, modelName string, err error) {
+	protocol = strings.ToLower(strings.TrimSpace(opts.LLMProtocol))
 	if protocol == "" {
 		protocol = "ollama"
 	}
-	baseURL := strings.TrimRight(strings.TrimSpace(opts.LLMURL), "/")
+	baseURL = strings.TrimRight(strings.TrimSpace(opts.LLMURL), "/")
 	if baseURL == "" {
 		baseURL = DefaultProtocolBaseURL(protocol)
 	}
 	if baseURL == "" {
-		return ClassificationOutput{}, errors.New("LLM endpoint URL is required")
+		return "", "", "", errors.New("LLM endpoint URL is required")
 	}
-	modelName := strings.TrimSpace(opts.LLMModel)
+	modelName = strings.TrimSpace(opts.LLMModel)
 	if modelName == "" {
 		modelName = strings.TrimSpace(opts.ModelName)
 	}
 	if modelName == "" {
-		return ClassificationOutput{}, errors.New("LLM model name is required")
+		return "", "", "", errors.New("LLM model name is required")
 	}
 	if len(opts.Profile.Groups) == 0 {
-		return ClassificationOutput{}, errors.New("no classification groups or tags configured")
+		return "", "", "", errors.New("no classification groups or tags configured")
 	}
+	return protocol, baseURL, modelName, nil
+}
 
-	headerTitle, sampled := PrepareClassificationParts(item, opts.MaxInputChars, opts.TruncateStrategy)
-	if headerTitle == "" && sampled == "" {
-		return ClassificationOutput{}, errors.New("article content is empty")
-	}
-
-	systemPrompt, userPrompt := buildLLMPromptsWithOptions(headerTitle, item.SourceName, sampled, opts)
-	schema := buildOllamaTaxonomySchemaWithOptions(opts.Profile, opts.TranslateEnabled)
-
-	contentStr, err := l.callLLMChat(ctx, protocol, baseURL, opts.LLMAPIKey, modelName, systemPrompt, userPrompt, schema)
-	if err != nil {
-		return ClassificationOutput{}, err
-	}
-
-	out, err := parseLLMClassificationWithExtras(contentStr, opts)
-	if err != nil {
-		return ClassificationOutput{}, err
-	}
-
+func (l *LLMClassifier) finalizeOutputWithExtras(
+	ctx context.Context,
+	protocol, baseURL, apiKey, modelName string,
+	item InputItem,
+	sampled string,
+	out ClassificationOutput,
+	opts EngineOptions,
+) ClassificationOutput {
 	// Detect original language strictly from the article's original title and sampled body
 	out.SourceLanguage = resolveSourceLanguage(out.SourceLanguage, item.Title+"\n"+sampled)
 
@@ -169,7 +161,7 @@ func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputIt
 		}
 		if titleMismatch || summaryMismatch {
 			if repTitle, repSummary, repErr := l.translateTitleAndSummary(
-				ctx, protocol, baseURL, opts.LLMAPIKey, modelName,
+				ctx, protocol, baseURL, apiKey, modelName,
 				out.AITitle, out.AISummary, out.SourceLanguage, 25, 160,
 			); repErr == nil {
 				if titleMismatch && strings.TrimSpace(repTitle) != "" {
@@ -200,7 +192,7 @@ func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputIt
 			needSummary := strings.TrimSpace(out.AISummary) != "" && !isTextInTargetLanguage(out.TranslatedSummary, opts.TranslateTarget)
 			if needTitle || needSummary {
 				if trTitle, trSummary, trErr := l.translateTitleAndSummary(
-					ctx, protocol, baseURL, opts.LLMAPIKey, modelName,
+					ctx, protocol, baseURL, apiKey, modelName,
 					out.AITitle, out.AISummary, opts.TranslateTarget, tMax, sMax,
 				); trErr == nil {
 					if needTitle && strings.TrimSpace(trTitle) != "" {
@@ -213,8 +205,116 @@ func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputIt
 			}
 		}
 	}
+	out.Tags = enrichAssignedKeywordsFromText(out.Tags, opts.Profile, item.Title, sampled)
+	return out
+}
 
-	return out, nil
+func (l *LLMClassifier) ClassifyItemWithExtras(ctx context.Context, item InputItem, opts EngineOptions) (ClassificationOutput, error) {
+	protocol, baseURL, modelName, err := resolveLLMEndpoint(opts)
+	if err != nil {
+		return ClassificationOutput{}, err
+	}
+
+	headerTitle, sampled := PrepareClassificationParts(item, opts.MaxInputChars, opts.TruncateStrategy)
+	if headerTitle == "" && sampled == "" {
+		return ClassificationOutput{}, errors.New("article content is empty")
+	}
+
+	systemPrompt, userPrompt := buildLLMPromptsWithOptions(headerTitle, item.SourceName, sampled, opts)
+	schema := buildOllamaTaxonomySchemaWithOptions(opts.Profile, opts.TranslateEnabled)
+
+	contentStr, err := l.callLLMChat(ctx, protocol, baseURL, opts.LLMAPIKey, modelName, systemPrompt, userPrompt, schema)
+	if err != nil {
+		return ClassificationOutput{}, err
+	}
+
+	out, err := parseLLMClassificationWithExtras(contentStr, opts)
+	if err != nil {
+		return ClassificationOutput{}, err
+	}
+	return l.finalizeOutputWithExtras(ctx, protocol, baseURL, opts.LLMAPIKey, modelName, item, sampled, out, opts), nil
+}
+
+// ClassifyBatchWithExtras classifies multiple items sharing the same taxonomy in one LLM call.
+// opts.MaxInputChars is applied independently per item so batching multiplies total input capacity.
+func (l *LLMClassifier) ClassifyBatchWithExtras(ctx context.Context, items []InputItem, opts EngineOptions) ([]ClassificationOutput, error) {
+	if len(items) == 0 {
+		return nil, nil
+	}
+	if len(items) == 1 {
+		single, err := l.ClassifyItemWithExtras(ctx, items[0], opts)
+		if err != nil {
+			return nil, err
+		}
+		return []ClassificationOutput{single}, nil
+	}
+
+	protocol, baseURL, modelName, err := resolveLLMEndpoint(opts)
+	if err != nil {
+		return nil, err
+	}
+
+	type preparedBatchEntry struct {
+		title   string
+		sampled string
+	}
+	prepared := make([]preparedBatchEntry, len(items))
+	nonEmptyCount := 0
+	for i, it := range items {
+		t, s := PrepareClassificationParts(it, opts.MaxInputChars, opts.TruncateStrategy)
+		prepared[i] = preparedBatchEntry{title: t, sampled: s}
+		if t != "" || s != "" {
+			nonEmptyCount++
+		}
+	}
+	if nonEmptyCount == 0 {
+		return nil, errors.New("all articles in batch have empty content")
+	}
+
+	// Build shared system prompt with ONE taxonomy definition and batch JSON envelope instruction
+	singleExample := buildSingleExampleJSON(opts)
+	var sysSB strings.Builder
+	sysSB.WriteString("You are a fast, exact news tagging & summarization engine. Classify ALL items below using the shared taxonomy.\n")
+	sysSB.WriteString("Return ONLY valid JSON object matching:\n")
+	sysSB.WriteString(`{"items":[{"index":0,`)
+	sysSB.WriteString(strings.TrimPrefix(singleExample, "{"))
+	sysSB.WriteString("]}\n\n")
+	sysSB.WriteString("Rules:\n")
+	sysSB.WriteString("- Output one entry in \"items\" per input item, preserving its integer \"index\".\n")
+	sysSB.WriteString("- CRITICAL: For each item, detect its own language from that item's title/content and write ai_title and ai_summary in THAT item's own original language.\n")
+	appendCommonLLMRulesAndTaxonomy(&sysSB, opts)
+
+	var userSB strings.Builder
+	for i, it := range items {
+		userSB.WriteString(fmt.Sprintf("[ITEM %d]\n", i))
+		if strings.TrimSpace(it.SourceName) != "" {
+			userSB.WriteString("Source: " + strings.TrimSpace(it.SourceName) + "\n")
+		}
+		if strings.TrimSpace(prepared[i].title) != "" {
+			userSB.WriteString("Title: " + strings.TrimSpace(prepared[i].title) + "\n")
+		}
+		if strings.TrimSpace(prepared[i].sampled) != "" {
+			userSB.WriteString("Content:\n" + prepared[i].sampled + "\n")
+		}
+		userSB.WriteString("\n")
+	}
+
+	schema := buildOllamaBatchTaxonomySchema(opts.Profile, opts.TranslateEnabled)
+	contentStr, err := l.callLLMChat(ctx, protocol, baseURL, opts.LLMAPIKey, modelName, sysSB.String(), userSB.String(), schema)
+	if err != nil {
+		return nil, err
+	}
+
+	rawOutputs, err := parseLLMBatchOutputs(contentStr, len(items), opts)
+	if err != nil {
+		return nil, err
+	}
+
+	results := make([]ClassificationOutput, len(items))
+	for i := range items {
+		results[i] = l.finalizeOutputWithExtras(ctx, protocol, baseURL, opts.LLMAPIKey, modelName, items[i], prepared[i].sampled, rawOutputs[i], opts)
+	}
+	return results, nil
 }
 
 func buildOllamaTaxonomySchema(profile ProfileSpec) map[string]any {
@@ -271,8 +371,12 @@ func buildOllamaTaxonomySchemaWithOptions(profile ProfileSpec, translateEnabled 
 							"confidence": map[string]any{
 								"type": "number",
 							},
+							"keywords": map[string]any{
+								"type":  "array",
+								"items": map[string]any{"type": "string"},
+							},
 						},
-						"required":             []string{"tag", "confidence"},
+						"required":             []string{"tag", "confidence", "keywords"},
 						"additionalProperties": false,
 					},
 				},
@@ -312,18 +416,65 @@ func buildOllamaTaxonomySchemaWithOptions(profile ProfileSpec, translateEnabled 
 	}
 }
 
+func buildOllamaBatchTaxonomySchema(profile ProfileSpec, translateEnabled bool) map[string]any {
+	single := buildOllamaTaxonomySchemaWithOptions(profile, translateEnabled)
+	if single == nil {
+		return nil
+	}
+	props, _ := single["properties"].(map[string]any)
+	req, _ := single["required"].([]string)
+	itemProps := make(map[string]any, len(props)+1)
+	for k, v := range props {
+		itemProps[k] = v
+	}
+	itemProps["index"] = map[string]any{"type": "integer"}
+	itemReq := append([]string{"index"}, req...)
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"items": map[string]any{
+				"type": "array",
+				"items": map[string]any{
+					"type":                 "object",
+					"properties":           itemProps,
+					"required":             itemReq,
+					"additionalProperties": false,
+				},
+			},
+		},
+		"required":             []string{"items"},
+		"additionalProperties": false,
+	}
+}
+
 func translateLanguageLabel(code string) string {
-	switch strings.ToLower(strings.TrimSpace(code)) {
-	case "zh_cn", "zh-cn", "zh":
+	switch strings.ToLower(strings.ReplaceAll(strings.TrimSpace(code), "-", "_")) {
+	case "zh_cn", "zh_sg", "zh_hans", "zh":
 		return "Simplified Chinese"
-	case "zh_tw", "zh-tw":
+	case "zh_tw", "zh_hk", "zh_mo", "zh_hant":
 		return "Traditional Chinese"
-	case "en_us", "en-us", "en":
+	case "en_us", "en_gb", "en":
 		return "English"
 	case "ja", "ja_jp":
 		return "Japanese"
 	case "ko", "ko_kr":
 		return "Korean"
+	case "fr", "fr_fr":
+		return "French"
+	case "de", "de_de":
+		return "German"
+	case "ru", "ru_ru":
+		return "Russian"
+	case "it", "it_it":
+		return "Italian"
+	case "es", "es_es":
+		return "Spanish"
+	case "pt_pt":
+		return "European Portuguese"
+	case "pt_br":
+		return "Brazilian Portuguese"
+	case "pt":
+		return "Portuguese"
 	default:
 		if strings.TrimSpace(code) == "" {
 			return "Simplified Chinese"
@@ -339,12 +490,12 @@ func buildLLMPrompts(title, sourceName, sampledBody string, profile ProfileSpec,
 	})
 }
 
-func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts EngineOptions) (string, string) {
+func buildSingleExampleJSON(opts EngineOptions) string {
 	profile := opts.Profile
-	customPrompt := opts.LLMPrompt
 	type exampleTag struct {
-		Tag        string  `json:"tag"`
-		Confidence float64 `json:"confidence"`
+		Tag        string   `json:"tag"`
+		Confidence float64  `json:"confidence"`
+		Keywords   []string `json:"keywords"`
 	}
 	type exampleGroup struct {
 		Reason string       `json:"reason"`
@@ -381,27 +532,24 @@ func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts Engi
 				{
 					Tag:        fmt.Sprintf("<exact tag name from group %s>", g.Name),
 					Confidence: 0.9,
+					Keywords:   []string{"<exact Level-3 keywords from tag's [...] list>"},
 				},
 			},
 		}))
 		addedExample++
 	}
 	if addedExample == 0 {
-		exampleSB.WriteString(`"<exact group name>":{"reason":"<brief reason>","tags":[{"tag":"<exact tag name>","confidence":0.9}]}`)
+		exampleSB.WriteString(`"<exact group name>":{"reason":"<brief reason>","tags":[{"tag":"<exact tag name>","confidence":0.9,"keywords":["<exact Level-3 keyword>"]}]}`)
 	}
 	exampleSB.WriteString("}}")
+	return exampleSB.String()
+}
 
-	var sb strings.Builder
-	sb.WriteString("You are a fast, exact news tagging & summarization engine. Return ONLY valid JSON matching:\n")
-	sb.WriteString(exampleSB.String() + "\n\n")
-	sb.WriteString("Rules:\n")
-	if origLang := DetectTextLanguage(title + "\n" + sampledBody); origLang != "" {
-		origLabel := translateLanguageLabel(origLang)
-		sb.WriteString(fmt.Sprintf("- CRITICAL: The article is in %s (%s). You MUST write ai_title and ai_summary in %s.\n", origLabel, origLang, origLabel))
-	}
-	sb.WriteString("- source_lang: BCP-47 language code of the article's original text (e.g. zh-CN, zh-TW, en, ja, ko).\n")
-	sb.WriteString("- ai_title: concrete 5W1H news headline (Who + What + Key Fact/Number/Place/Time where present) in the article's original language, strictly <=25 Chinese chars or words; never vague slogans.\n")
-	sb.WriteString("- ai_summary: concise 1-2 sentence factual lead with key details and outcome.\n")
+func appendCommonLLMRulesAndTaxonomy(sb *strings.Builder, opts EngineOptions) {
+	profile := opts.Profile
+	sb.WriteString("- source_lang: BCP-47 code of original text (zh-CN, zh-TW, en, ja, ko).\n")
+	sb.WriteString("- ai_title: concrete 5W1H headline (Who+What+Key Fact/Number/Place/Time) in original language, <=25 Chinese chars or words.\n")
+	sb.WriteString("- ai_summary: concise 1-2 sentence factual lead with outcome.\n")
 	if opts.TranslateEnabled {
 		tMax := opts.TranslateTitleMaxLen
 		if tMax <= 0 {
@@ -412,13 +560,12 @@ func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts Engi
 			sMax = 120
 		}
 		targetLang := translateLanguageLabel(opts.TranslateTarget)
-		sb.WriteString(fmt.Sprintf("- translated_title (<=%d chars/words) & translated_summary (<=%d chars/words): MUST be in %s. If already in %s, copy ai_title and ai_summary verbatim without shortening; otherwise translate completely into %s.\n", tMax, sMax, targetLang, targetLang, targetLang))
+		sb.WriteString(fmt.Sprintf("- translated_title (<=%d) & translated_summary (<=%d): MUST be in %s; if already %s copy ai_title/ai_summary.\n", tMax, sMax, targetLang, targetLang))
 	}
-	sb.WriteString("- Classify EVERY group independently using exact Tag names only; never output unlisted names.\n")
-	sb.WriteString("- `optional_keywords` are ONLY auxiliary hints, NOT required match conditions; map semantic matches.\n")
-	sb.WriteString("- Prefer higher-priority and more specific tags over broader umbrella tags; obey group limits (single=1, limit<=max, multi=all relevant) and omit 0.0 fillers.\n")
-	sb.WriteString("- Set confidence in 0.0-1.0.\n")
-	if cp := strings.TrimSpace(customPrompt); cp != "" {
+	sb.WriteString("- Pick EXACT Level-2 tag names from Taxonomy; group caps (single:1, limit:N) restrict ONLY Level-2 tags per group.\n")
+	sb.WriteString("- Under each chosen Level-2 tag, set `keywords` using ONLY EXACT matching Level-3 tags from that tag's [...] list (unlimited count). NEVER invent unlisted keywords.\n")
+	sb.WriteString("- ^N indicates priority; prefer specific high-priority tags and set confidence 0.0-1.0.\n")
+	if cp := strings.TrimSpace(opts.LLMPrompt); cp != "" {
 		sb.WriteString("\nInstructions: " + cp + "\n")
 	}
 	sb.WriteString("\nTaxonomy:\n")
@@ -434,25 +581,38 @@ func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts Engi
 			}
 			modeDesc = fmt.Sprintf("limit:%d", maxR)
 		}
-		sb.WriteString(fmt.Sprintf("- Group %q [%s]", g.Name, modeDesc))
-		if strings.TrimSpace(g.Description) != "" {
-			sb.WriteString(": " + strings.TrimSpace(g.Description))
-		}
-		sb.WriteString("\n")
+		sb.WriteString(fmt.Sprintf("- %s [%s]\n", g.Name, modeDesc))
 		for _, t := range g.Tags {
-			sb.WriteString(fmt.Sprintf("  * %q", t.Name))
+			sb.WriteString("  * " + t.Name)
 			if t.Priority != 0 {
-				sb.WriteString(fmt.Sprintf(" [priority: %d]", t.Priority))
+				sb.WriteString(fmt.Sprintf("^%d", t.Priority))
 			}
-			if strings.TrimSpace(t.Description) != "" {
-				sb.WriteString(" — " + strings.TrimSpace(t.Description))
+			var kws []string
+			for _, kw := range t.Keywords {
+				if trimmed := strings.TrimSpace(kw); trimmed != "" {
+					kws = append(kws, trimmed)
+				}
 			}
-			if len(t.Keywords) > 0 {
-				sb.WriteString(" [optional_keywords: " + strings.Join(t.Keywords, ", ") + "]")
+			if len(kws) > 0 {
+				sb.WriteString(" [" + strings.Join(kws, ",") + "]")
+			} else if d := strings.TrimSpace(t.Description); d != "" {
+				sb.WriteString(" (" + d + ")")
 			}
-			sb.WriteString("\n")
+			sb.WriteByte('\n')
 		}
 	}
+}
+
+func buildLLMPromptsWithOptions(title, sourceName, sampledBody string, opts EngineOptions) (string, string) {
+	var sb strings.Builder
+	sb.WriteString("You are a fast, exact news tagging & summarization engine. Return ONLY valid JSON matching:\n")
+	sb.WriteString(buildSingleExampleJSON(opts) + "\n\n")
+	sb.WriteString("Rules:\n")
+	if origLang := DetectTextLanguage(title + "\n" + sampledBody); origLang != "" {
+		origLabel := translateLanguageLabel(origLang)
+		sb.WriteString(fmt.Sprintf("- CRITICAL: The article is in %s (%s). You MUST write ai_title and ai_summary in %s.\n", origLabel, origLang, origLabel))
+	}
+	appendCommonLLMRulesAndTaxonomy(&sb, opts)
 
 	var userSB strings.Builder
 	if strings.TrimSpace(sourceName) != "" {
@@ -685,13 +845,71 @@ func (f *flexFloat) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+type flexStringSlice []string
+
+func (f *flexStringSlice) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		*f = nil
+		return nil
+	}
+	if trimmed[0] == '[' {
+		var rawItems []json.RawMessage
+		if err := json.Unmarshal(trimmed, &rawItems); err != nil {
+			return err
+		}
+		out := make([]string, 0, len(rawItems))
+		for _, it := range rawItems {
+			itTrim := bytes.TrimSpace(it)
+			if len(itTrim) == 0 || bytes.Equal(itTrim, []byte("null")) {
+				continue
+			}
+			if itTrim[0] == '"' {
+				var s string
+				if json.Unmarshal(itTrim, &s) == nil {
+					out = append(out, s)
+				}
+			} else if itTrim[0] == '{' {
+				var obj struct {
+					Keyword string `json:"keyword"`
+					Name    string `json:"name"`
+					Tag     string `json:"tag"`
+				}
+				if json.Unmarshal(itTrim, &obj) == nil {
+					if obj.Keyword != "" {
+						out = append(out, obj.Keyword)
+					} else if obj.Name != "" {
+						out = append(out, obj.Name)
+					} else if obj.Tag != "" {
+						out = append(out, obj.Tag)
+					}
+				}
+			}
+		}
+		*f = out
+		return nil
+	}
+	if trimmed[0] == '"' {
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return err
+		}
+		*f = []string{s}
+		return nil
+	}
+	*f = nil
+	return nil
+}
+
 type llmRawTag struct {
-	Group      string    `json:"group"`
-	GroupName  string    `json:"group_name"`
-	Tag        string    `json:"tag"`
-	TagName    string    `json:"tag_name"`
-	Confidence flexFloat `json:"confidence"`
-	Reason     string    `json:"reason"`
+	Group      string          `json:"group"`
+	GroupName  string          `json:"group_name"`
+	Tag        string          `json:"tag"`
+	TagName    string          `json:"tag_name"`
+	Confidence flexFloat       `json:"confidence"`
+	Reason     string          `json:"reason"`
+	Keywords   flexStringSlice `json:"keywords"`
+	SubTags    flexStringSlice `json:"sub_tags"`
 }
 
 func extractJSONPayload(rawContent string) string {
@@ -814,6 +1032,8 @@ func appendGroupRawTags(out *[]llmRawTag, groupName string, raw json.RawMessage)
 			TagName    string          `json:"tag_name"`
 			Confidence flexFloat       `json:"confidence"`
 			Reason     string          `json:"reason"`
+			Keywords   flexStringSlice `json:"keywords"`
+			SubTags    flexStringSlice `json:"sub_tags"`
 			Tags       json.RawMessage `json:"tags"`
 		}
 		if err := json.Unmarshal(trimmed, &wrapper); err != nil {
@@ -841,6 +1061,8 @@ func appendGroupRawTags(out *[]llmRawTag, groupName string, raw json.RawMessage)
 				TagName:    wrapper.TagName,
 				Confidence: wrapper.Confidence,
 				Reason:     wrapper.Reason,
+				Keywords:   wrapper.Keywords,
+				SubTags:    wrapper.SubTags,
 			})
 		}
 		return nil
@@ -939,6 +1161,72 @@ func decodeOptionalStringField(m map[string]json.RawMessage, keys ...string) str
 	return ""
 }
 
+func parseLLMBatchOutputs(rawContent string, expectedCount int, opts EngineOptions) ([]ClassificationOutput, error) {
+	cleaned := extractJSONPayload(rawContent)
+	var itemMaps []map[string]json.RawMessage
+
+	if strings.HasPrefix(cleaned, "[") {
+		if err := json.Unmarshal([]byte(cleaned), &itemMaps); err != nil {
+			return nil, fmt.Errorf("failed parsing LLM batch JSON array: %w", err)
+		}
+	} else {
+		var envelope map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(cleaned), &envelope); err != nil {
+			return nil, fmt.Errorf("failed parsing LLM batch JSON object: %w", err)
+		}
+		if rawItems, ok := envelope["items"]; ok {
+			if err := json.Unmarshal(rawItems, &itemMaps); err != nil {
+				return nil, fmt.Errorf("failed parsing LLM batch items field: %w", err)
+			}
+		} else {
+			single, err := parseLLMClassificationWithExtras(cleaned, opts)
+			if err != nil {
+				return nil, fmt.Errorf("failed parsing LLM batch fallback: %w", err)
+			}
+			out := make([]ClassificationOutput, expectedCount)
+			if expectedCount > 0 {
+				out[0] = single
+			}
+			return out, nil
+		}
+	}
+
+	results := make([]ClassificationOutput, expectedCount)
+	assigned := make([]bool, expectedCount)
+	for pos, m := range itemMaps {
+		rawItem, _ := json.Marshal(m)
+		parsed, err := parseLLMClassificationWithExtras(string(rawItem), opts)
+		if err != nil {
+			continue
+		}
+		idx := -1
+		if rawIdx, ok := m["index"]; ok {
+			var parsedIdx int
+			if json.Unmarshal(rawIdx, &parsedIdx) == nil && parsedIdx >= 0 && parsedIdx < expectedCount {
+				idx = parsedIdx
+			}
+		}
+		if idx < 0 && pos < expectedCount && !assigned[pos] {
+			idx = pos
+		}
+		if idx >= 0 && idx < expectedCount {
+			results[idx] = parsed
+			assigned[idx] = true
+		}
+	}
+	anyAssigned := false
+	for _, ok := range assigned {
+		if ok {
+			anyAssigned = true
+			break
+		}
+	}
+	if !anyAssigned {
+		return nil, errors.New("LLM batch returned no parseable item entries")
+	}
+	return results, nil
+}
+
 func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (ClassificationOutput, error) {
 	profile := opts.Profile
 	confidencePct := opts.Confidence
@@ -974,7 +1262,7 @@ func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (Cl
 			filtered := make(map[string]json.RawMessage, len(topMap))
 			for k, v := range topMap {
 				switch k {
-				case "source_lang", "source_language", "lang", "ai_title", "ai_summary", "translated_title", "translated_summary":
+				case "index", "source_lang", "source_language", "lang", "ai_title", "ai_summary", "translated_title", "translated_summary":
 					continue
 				default:
 					filtered[k] = v
@@ -1151,6 +1439,9 @@ func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (Cl
 		}
 		seenKey[dedupeKey] = true
 
+		rawKWs := append([]string{}, item.Keywords...)
+		rawKWs = append(rawKWs, item.SubTags...)
+
 		candidates = append(candidates, candidateAssignment{
 			Assignment: TagAssignment{
 				TagID:      resolvedTag.ID,
@@ -1159,6 +1450,7 @@ func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (Cl
 				Confidence: math.Round(conf*10000) / 10000,
 				Provider:   "llm",
 				Reason:     strings.TrimSpace(item.Reason),
+				Keywords:   filterPresetKeywords(normalizeAssignedKeywords(rawKWs), resolvedTag.Keywords),
 			},
 			Priority: resolvedTag.Priority,
 		})
@@ -1204,6 +1496,138 @@ func parseLLMClassificationWithExtras(rawContent string, opts EngineOptions) (Cl
 	}
 	out.Tags = final
 	return out, nil
+}
+
+func filterPresetKeywords(candidate, allowed []string) []string {
+	if len(candidate) == 0 || len(allowed) == 0 {
+		return nil
+	}
+	canonByLower := make(map[string]string, len(allowed))
+	for _, a := range allowed {
+		trimmed := strings.TrimSpace(a)
+		if trimmed != "" {
+			canonByLower[strings.ToLower(trimmed)] = trimmed
+		}
+	}
+	var out []string
+	seen := make(map[string]bool)
+	for _, c := range candidate {
+		low := strings.ToLower(strings.TrimSpace(c))
+		canon, ok := canonByLower[low]
+		if !ok || seen[low] {
+			continue
+		}
+		seen[low] = true
+		out = append(out, canon)
+	}
+	return out
+}
+
+func normalizeAssignedKeywords(raw []string) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var out []string
+	seen := make(map[string]bool)
+	for _, entry := range raw {
+		parts := strings.FieldsFunc(entry, func(r rune) bool {
+			return r == ',' || r == '，' || r == '、' || r == ';' || r == '；' || r == '\n'
+		})
+		for _, p := range parts {
+			kw := strings.TrimSpace(strings.TrimPrefix(p, "#"))
+			if kw == "" || strings.HasPrefix(kw, "<") && strings.HasSuffix(kw, ">") {
+				continue
+			}
+			if utf8.RuneCountInString(kw) > 48 {
+				continue
+			}
+			low := strings.ToLower(kw)
+			if seen[low] {
+				continue
+			}
+			seen[low] = true
+			out = append(out, kw)
+		}
+	}
+	return out
+}
+
+func keywordMatchesText(textLower, textRaw, kw string) bool {
+	kwTrim := strings.TrimSpace(kw)
+	if kwTrim == "" {
+		return false
+	}
+	kwLower := strings.ToLower(kwTrim)
+	isASCIIWord := true
+	for _, r := range kwLower {
+		if r > unicode.MaxASCII || (!unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' && r != '-') {
+			isASCIIWord = false
+			break
+		}
+	}
+	if !isASCIIWord {
+		return strings.Contains(textLower, kwLower) || strings.Contains(textRaw, kwTrim)
+	}
+	idx := 0
+	for {
+		pos := strings.Index(textLower[idx:], kwLower)
+		if pos < 0 {
+			return false
+		}
+		start := idx + pos
+		end := start + len(kwLower)
+		prevOK := start == 0 || !isASCIIWordByte(textLower[start-1])
+		nextOK := end >= len(textLower) || !isASCIIWordByte(textLower[end])
+		if prevOK && nextOK {
+			return true
+		}
+		idx = start + 1
+	}
+}
+
+func isASCIIWordByte(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9')
+}
+
+func enrichAssignedKeywordsFromText(tags []TagAssignment, profile ProfileSpec, title, body string) []TagAssignment {
+	if len(tags) == 0 {
+		return tags
+	}
+	tagKWByKey := make(map[string][]string)
+	for _, g := range profile.Groups {
+		for _, t := range g.Tags {
+			if len(t.Keywords) > 0 {
+				tagKWByKey[strings.ToLower(strings.TrimSpace(g.Name))+"::"+strings.ToLower(strings.TrimSpace(t.Name))] = t.Keywords
+			}
+		}
+	}
+	combined := strings.TrimSpace(title + "\n" + body)
+	combinedLower := strings.ToLower(combined)
+
+	out := make([]TagAssignment, len(tags))
+	for i, ta := range tags {
+		merged := normalizeAssignedKeywords(ta.Keywords)
+		seen := make(map[string]bool, len(merged))
+		for _, k := range merged {
+			seen[strings.ToLower(k)] = true
+		}
+		key := strings.ToLower(strings.TrimSpace(ta.GroupName)) + "::" + strings.ToLower(strings.TrimSpace(ta.TagName))
+		if combined != "" {
+			for _, presetKW := range tagKWByKey[key] {
+				kw := strings.TrimSpace(presetKW)
+				if kw == "" || seen[strings.ToLower(kw)] {
+					continue
+				}
+				if keywordMatchesText(combinedLower, combined, kw) {
+					seen[strings.ToLower(kw)] = true
+					merged = append(merged, kw)
+				}
+			}
+		}
+		ta.Keywords = merged
+		out[i] = ta
+	}
+	return out
 }
 
 func (l *LLMClassifier) ListOllamaModels(ctx context.Context, baseURL string) ([]OllamaModelInfo, error) {
@@ -1439,7 +1863,7 @@ func isTextInTargetLanguage(text, target string) bool {
 	if trimmed == "" {
 		return false
 	}
-	var hanCount, kanaCount, hangulCount, latinCount int
+	var hanCount, kanaCount, hangulCount, cyrillicCount, latinCount int
 	for _, r := range trimmed {
 		switch {
 		case unicode.Is(unicode.Han, r):
@@ -1448,14 +1872,16 @@ func isTextInTargetLanguage(text, target string) bool {
 			kanaCount++
 		case unicode.Is(unicode.Hangul, r):
 			hangulCount++
+		case unicode.Is(unicode.Cyrillic, r):
+			cyrillicCount++
 		case (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'):
 			latinCount++
 		}
 	}
-	norm := strings.ToLower(strings.TrimSpace(target))
+	norm := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(target), "_", "-"))
 	switch {
 	case strings.HasPrefix(norm, "zh"), norm == "":
-		if kanaCount > 0 || hangulCount > 0 {
+		if kanaCount > 0 || hangulCount > 0 || cyrillicCount > 0 {
 			return false
 		}
 		return hanCount >= 2 && hanCount*3 >= (hanCount+latinCount)
@@ -1463,8 +1889,15 @@ func isTextInTargetLanguage(text, target string) bool {
 		return kanaCount >= 1
 	case strings.HasPrefix(norm, "ko"):
 		return hangulCount >= 1
-	case strings.HasPrefix(norm, "en"):
-		return latinCount >= 3 && hanCount == 0 && kanaCount == 0 && hangulCount == 0
+	case strings.HasPrefix(norm, "ru"):
+		return cyrillicCount >= 2 && hanCount == 0 && kanaCount == 0 && hangulCount == 0
+	case strings.HasPrefix(norm, "en"),
+		strings.HasPrefix(norm, "fr"),
+		strings.HasPrefix(norm, "de"),
+		strings.HasPrefix(norm, "it"),
+		strings.HasPrefix(norm, "es"),
+		strings.HasPrefix(norm, "pt"):
+		return latinCount >= 3 && hanCount == 0 && kanaCount == 0 && hangulCount == 0 && cyrillicCount == 0
 	default:
 		return true
 	}
@@ -1802,14 +2235,30 @@ func NormalizeLangCode(code string) string {
 		return ""
 	case norm == "zh" || norm == "zh-cn" || norm == "zh-hans" || norm == "zh-sg" || norm == "chinese":
 		return "zh-CN"
-	case norm == "zh-tw" || norm == "zh-hk" || norm == "zh-hant":
+	case norm == "zh-tw" || norm == "zh-hk" || norm == "zh-mo" || norm == "zh-hant":
 		return "zh-TW"
-	case strings.HasPrefix(norm, "en"):
+	case strings.HasPrefix(norm, "en") || norm == "english":
 		return "en"
 	case strings.HasPrefix(norm, "ja") || norm == "japanese":
 		return "ja"
 	case strings.HasPrefix(norm, "ko") || norm == "korean":
 		return "ko"
+	case strings.HasPrefix(norm, "fr") || norm == "french":
+		return "fr"
+	case strings.HasPrefix(norm, "de") || norm == "german":
+		return "de"
+	case strings.HasPrefix(norm, "ru") || norm == "russian":
+		return "ru"
+	case strings.HasPrefix(norm, "it") || norm == "italian":
+		return "it"
+	case strings.HasPrefix(norm, "es") || norm == "spanish":
+		return "es"
+	case norm == "pt-pt" || norm == "european portuguese":
+		return "pt-PT"
+	case norm == "pt-br" || norm == "brazilian portuguese":
+		return "pt-BR"
+	case strings.HasPrefix(norm, "pt") || norm == "portuguese":
+		return "pt"
 	default:
 		return norm
 	}
@@ -1835,7 +2284,7 @@ func DetectTextLanguage(text string) string {
 	if trimmed == "" {
 		return ""
 	}
-	var hanCount, kanaCount, hangulCount, latinCount int
+	var hanCount, kanaCount, hangulCount, cyrillicCount, latinCount int
 	for _, r := range trimmed {
 		switch {
 		case unicode.Is(unicode.Han, r):
@@ -1844,6 +2293,8 @@ func DetectTextLanguage(text string) string {
 			kanaCount++
 		case unicode.Is(unicode.Hangul, r):
 			hangulCount++
+		case unicode.Is(unicode.Cyrillic, r):
+			cyrillicCount++
 		case (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'):
 			latinCount++
 		}
@@ -1853,12 +2304,23 @@ func DetectTextLanguage(text string) string {
 		return "ja"
 	case hangulCount >= 2:
 		return "ko"
+	case cyrillicCount >= 3 && cyrillicCount >= latinCount:
+		return "ru"
 	case hanCount >= 3 && hanCount*3 >= (hanCount+latinCount):
 		return "zh-CN"
-	case latinCount >= 4 && hanCount == 0 && kanaCount == 0 && hangulCount == 0:
+	case latinCount >= 4 && hanCount == 0 && kanaCount == 0 && hangulCount == 0 && cyrillicCount == 0:
 		return "en"
 	default:
 		return ""
+	}
+}
+
+func isLatinLangCode(norm string) bool {
+	switch norm {
+	case "en", "fr", "de", "it", "es", "pt", "pt-PT", "pt-BR":
+		return true
+	default:
+		return false
 	}
 }
 
@@ -1866,9 +2328,13 @@ func resolveSourceLanguage(llmLang, sampleText string) string {
 	detected := DetectTextLanguage(sampleText)
 	normLLM := NormalizeLangCode(llmLang)
 	if detected != "" {
-		// Preserve zh-TW distinction if script says zh-CN and LLM explicitly said zh-TW
+		// Preserve zh-TW distinction if script says zh-CN and LLM explicitly said zh-TW.
 		if detected == "zh-CN" && normLLM == "zh-TW" {
 			return "zh-TW"
+		}
+		// Preserve Latin-script language distinction (fr/de/it/es/pt) when LLM accurately tagged it.
+		if detected == "en" && isLatinLangCode(normLLM) {
+			return normLLM
 		}
 		return detected
 	}

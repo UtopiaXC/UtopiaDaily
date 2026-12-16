@@ -1,0 +1,8 @@
+{
+  "module.discord_pusher.name": "Webhook Discord",
+  "module.discord_pusher.description": "Invia rassegne di notizie a un canale Discord tramite l'API Webhook ufficiale",
+  "module.discord_pusher.config.webhook_url.desc": "URL Webhook",
+  "module.discord_pusher.config.webhook_url.hint": "URL Webhook generato nelle integrazioni del canale Discord",
+  "module.discord_pusher.config.username.desc": "Nome utente del bot",
+  "module.discord_pusher.config.username.hint": "Nome visualizzato per i messaggi della rassegna inviati"
+}

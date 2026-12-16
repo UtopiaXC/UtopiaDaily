@@ -1,0 +1,10 @@
+{
+  "module.gotify_pusher.name": "Уведомления Gotify",
+  "module.gotify_pusher.description": "Доставляет уведомления в формате Markdown через собственный сервер Gotify",
+  "module.gotify_pusher.config.server_url.desc": "URL сервера Gotify",
+  "module.gotify_pusher.config.server_url.hint": "Базовый URL вашего сервера Gotify, например https://push.example.com",
+  "module.gotify_pusher.config.app_token.desc": "Токен приложения по умолчанию",
+  "module.gotify_pusher.config.app_token.hint": "Токен приложения Gotify; в получателе задачи можно указать отдельный токен",
+  "module.gotify_pusher.config.priority.desc": "Приоритет сообщения",
+  "module.gotify_pusher.config.priority.hint": "Целочисленный приоритет от 0 до 10"
+}

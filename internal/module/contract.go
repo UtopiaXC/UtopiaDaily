@@ -100,6 +100,38 @@ type ConfigAccessor interface {
 	GetSystemConfig(key string) string
 }
 
+type TaxonomyTagSpec struct {
+	Name         string              `json:"name"`
+	NameI18n     map[string]string   `json:"name_i18n,omitempty"`
+	Description  string              `json:"description,omitempty"`
+	DescI18n     map[string]string   `json:"description_i18n,omitempty"`
+	Priority     int                 `json:"priority,omitempty"`
+	Keywords     []string            `json:"keywords,omitempty"`
+	KeywordsI18n map[string][]string `json:"keywords_i18n,omitempty"`
+}
+
+type TaxonomyGroupSpec struct {
+	Name          string            `json:"name"`
+	NameI18n      map[string]string `json:"name_i18n,omitempty"`
+	Description   string            `json:"description,omitempty"`
+	DescI18n      map[string]string `json:"description_i18n,omitempty"`
+	SelectionMode string            `json:"selection_mode"`
+	MaxResults    int               `json:"max_results"`
+	Tags          []TaxonomyTagSpec `json:"tags"`
+}
+
+type TaxonomySpec struct {
+	Name        string              `json:"name"`
+	NameI18n    map[string]string   `json:"name_i18n,omitempty"`
+	Description string              `json:"description,omitempty"`
+	DescI18n    map[string]string   `json:"description_i18n,omitempty"`
+	Groups      []TaxonomyGroupSpec `json:"groups"`
+}
+
+type TaxonomyProvider interface {
+	DefaultTaxonomy() *TaxonomySpec
+}
+
 type Module interface {
 	Meta() Metadata
 	ConfigSchema() []ConfigFieldSpec

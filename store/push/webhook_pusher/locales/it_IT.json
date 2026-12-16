@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "Webhook generico",
+  "module.webhook_pusher.description": "Invia rassegne di notizie tramite HTTP POST a qualsiasi endpoint Webhook personalizzato",
+  "module.webhook_pusher.config.default_webhook_url.desc": "URL Webhook predefinito",
+  "module.webhook_pusher.config.default_webhook_url.hint": "Endpoint di riserva quando il destinatario è vuoto",
+  "module.webhook_pusher.config.payload_format.desc": "Formato payload",
+  "module.webhook_pusher.config.payload_format.hint": "Invia JSON strutturato, payload compatibile con Slack o testo semplice",
+  "module.webhook_pusher.config.auth_header_name.desc": "Nome intestazione auth",
+  "module.webhook_pusher.config.auth_header_name.hint": "Chiave intestazione HTTP per autenticazione come Authorization o X-API-Key",
+  "module.webhook_pusher.config.auth_header_value.desc": "Valore intestazione auth",
+  "module.webhook_pusher.config.auth_header_value.hint": "Lascia vuoto per omettere l'intestazione di autenticazione"
+}

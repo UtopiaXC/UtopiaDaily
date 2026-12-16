@@ -1,0 +1,13 @@
+{
+  "module.telegram_pusher.name": "Telegram ボット通知",
+  "module.telegram_pusher.description": "Telegram Bot API 経由でユーザー・グループ・チャンネルへニュースダイジェストを送信します",
+  "module.telegram_pusher.config.bot_token.desc": "ボットトークン",
+  "module.telegram_pusher.config.bot_token.hint": "BotFather から取得したボットトークン",
+  "module.telegram_pusher.config.default_chat_id.desc": "既定のチャット ID",
+  "module.telegram_pusher.config.default_chat_id.hint": "タスク送信先が空欄の際に使う既定の chat_id またはチャンネルハンドル",
+  "module.telegram_pusher.config.api_base_url.desc": "API ベース URL",
+  "module.telegram_pusher.config.api_base_url.hint": "既定は https://api.telegram.org でリバースプロキシにも対応します",
+  "module.telegram_pusher.config.parse_mode.desc": "パースモード",
+  "module.telegram_pusher.config.parse_mode.hint": "HTML、Markdown、またはプレーンテキスト形式を選択します",
+  "module.telegram_pusher.config.disable_web_page_preview.desc": "リンクプレビューを無効化"
+}

@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "Minimalista moderno",
+  "theme.modern.description": "Layout moderno ed essenziale a schede masonry",
+  "theme.modern.config.accent_color.desc": "Colore d'accento",
+  "theme.modern.config.controls_bg.desc": "Sfondo controlli superiori",
+  "theme.modern.config.controls_text.desc": "Colore testo controlli superiori",
+  "theme.modern.config.show_dashboard_link.desc": "Mostra link alla dashboard"
+}

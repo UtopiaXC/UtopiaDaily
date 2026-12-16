@@ -15,6 +15,7 @@ type PushController struct {
 	pushSvc    *service.PushService
 	scraperSvc *service.ScraperService
 	themeSvc   *service.ThemeService
+	proxySvc   *service.ProxyService
 }
 
 func NewPushController(pushSvc *service.PushService, scraperSvc *service.ScraperService, themeSvc *service.ThemeService) *PushController {
@@ -23,6 +24,38 @@ func NewPushController(pushSvc *service.PushService, scraperSvc *service.Scraper
 		scraperSvc: scraperSvc,
 		themeSvc:   themeSvc,
 	}
+}
+
+func (ctl *PushController) AttachProxyService(proxySvc *service.ProxyService) {
+	ctl.proxySvc = proxySvc
+}
+
+func (ctl *PushController) ListProxyOptions(c *gin.Context) {
+	if ctl.proxySvc == nil {
+		common.RespondSuccess(c, []any{})
+		return
+	}
+	list, err := ctl.proxySvc.ListOptions()
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, list)
+}
+
+func (ctl *PushController) SetModuleProxy(c *gin.Context) {
+	var req struct {
+		ProxyID *uint `json:"proxy_id"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.pushSvc.SetModuleProxy(c.Param("id"), req.ProxyID); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
 }
 
 func (ctl *PushController) ListModules(c *gin.Context) {

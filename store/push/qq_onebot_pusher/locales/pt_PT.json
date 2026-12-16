@@ -1,0 +1,12 @@
+{
+  "module.qq_onebot_pusher.name": "Bot QQ OneBot v11",
+  "module.qq_onebot_pusher.description": "Envia resumos de notícias para amigos ou grupos QQ através da API HTTP OneBot v11",
+  "module.qq_onebot_pusher.config.api_url.desc": "URL HTTP OneBot",
+  "module.qq_onebot_pusher.config.api_url.hint": "URL base do serviço compatível com OneBot v11 como NapCat ou Lagrange",
+  "module.qq_onebot_pusher.config.access_token.desc": "Token de acesso",
+  "module.qq_onebot_pusher.config.access_token.hint": "Token Bearer caso a autenticação esteja ativa no servidor OneBot",
+  "module.qq_onebot_pusher.config.target_type.desc": "Tipo de destino predefinido",
+  "module.qq_onebot_pusher.config.target_type.hint": "As subscrições podem substituir com os prefixos group:ID ou private:ID",
+  "module.qq_onebot_pusher.config.default_target_id.desc": "ID QQ ou de grupo predefinido",
+  "module.qq_onebot_pusher.config.default_target_id.hint": "ID numérico de recurso quando o destino da tarefa está vazio"
+}

@@ -451,6 +451,7 @@ def handle_classify(payload: dict):
 
     all_phrases = []
     phrase_meta = []
+    phrase_kw = []
     for idx, t in enumerate(all_tags):
         name = (t.get("name") or "").strip()
         desc = (t.get("description") or "").strip()
@@ -458,14 +459,17 @@ def handle_classify(payload: dict):
         if name:
             all_phrases.append(name)
             phrase_meta.append(idx)
+            phrase_kw.append(None)
         if desc:
             all_phrases.append(desc)
             phrase_meta.append(idx)
+            phrase_kw.append(None)
         for kw in keywords:
             kw_s = (kw or "").strip()
             if kw_s:
                 all_phrases.append(kw_s)
                 phrase_meta.append(idx)
+                phrase_kw.append(kw_s)
 
     if not all_phrases:
         return {"status": "ok", "tags": []}
@@ -485,13 +489,20 @@ def handle_classify(payload: dict):
     phrase_scores = np.max(sim_matrix, axis=0)
 
     tag_scores = {}
+    tag_kw_scores = {}
     for p_idx, score in enumerate(phrase_scores):
         t_idx = phrase_meta[p_idx]
         s_val = float(score)
         if t_idx not in tag_scores or s_val > tag_scores[t_idx]:
             tag_scores[t_idx] = s_val
+        kw_s = phrase_kw[p_idx]
+        if kw_s:
+            kw_map = tag_kw_scores.setdefault(t_idx, {})
+            if kw_s not in kw_map or s_val > kw_map[kw_s]:
+                kw_map[kw_s] = s_val
 
     threshold = confidence / 100.0
+    kw_threshold = max(threshold - 0.08, 0.35)
     text_lower = cleaned_text.lower()
     candidates = []
     best_candidate = None
@@ -500,11 +511,26 @@ def handle_classify(payload: dict):
         priority = int(tag_info.get("priority", 0) or 0)
         keywords = tag_info.get("keywords") or []
         final_score = raw_score
-        if raw_score > KEYWORD_BONUS_THRESHOLD:
-            for kw in keywords:
-                if kw and kw.lower() in text_lower:
-                    final_score += KEYWORD_HIT_BONUS
-                    break
+        matched_kws = []
+        kw_scores_map = tag_kw_scores.get(t_idx, {})
+        for kw in keywords:
+            kw_s = (kw or "").strip()
+            if not kw_s:
+                continue
+            exact = kw_s.lower() in text_lower
+            sim_val = kw_scores_map.get(kw_s, 0.0)
+            if exact or sim_val >= kw_threshold:
+                matched_kws.append((exact, sim_val, kw_s))
+        if raw_score > KEYWORD_BONUS_THRESHOLD and any(m[0] for m in matched_kws):
+            final_score += KEYWORD_HIT_BONUS
+        matched_kws.sort(key=lambda x: (1 if x[0] else 0, x[1]), reverse=True)
+        seen_kw = set()
+        final_kws = []
+        for _, _, kw_s in matched_kws:
+            k_low = kw_s.lower()
+            if k_low not in seen_kw:
+                seen_kw.add(k_low)
+                final_kws.append(kw_s)
         bounded_conf = round(min(max(final_score, 0.0), 1.0), 4)
         cand_obj = {
             "tag_id": int(tag_info.get("id", 0) or 0),
@@ -512,6 +538,7 @@ def handle_classify(payload: dict):
             "group_name": tag_info.get("_group", ""),
             "confidence": bounded_conf,
             "reason": "onnx_similarity",
+            "keywords": final_kws,
         }
         if best_candidate is None or bounded_conf > best_candidate["confidence"]:
             best_candidate = cand_obj

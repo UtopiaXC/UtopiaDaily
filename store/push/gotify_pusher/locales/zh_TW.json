@@ -1,0 +1,10 @@
+{
+  "module.gotify_pusher.name": "Gotify 自託管推送",
+  "module.gotify_pusher.description": "透過自託管 Gotify 訊息伺服器發送 Markdown 即時通知",
+  "module.gotify_pusher.config.server_url.desc": "Gotify 伺服器網址",
+  "module.gotify_pusher.config.server_url.hint": "自建 Gotify 伺服器端存取基址，如 https://push.example.com",
+  "module.gotify_pusher.config.app_token.desc": "預設應用權杖",
+  "module.gotify_pusher.config.app_token.hint": "Gotify 主控台建立的應用 Token，亦可在個人任務目標中填寫獨立 Token 覆蓋",
+  "module.gotify_pusher.config.priority.desc": "訊息優先級",
+  "module.gotify_pusher.config.priority.hint": "範圍 0 至 10 的整數，數字越大提醒優先級越高"
+}

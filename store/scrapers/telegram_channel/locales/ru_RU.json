@@ -1,0 +1,14 @@
+{
+  "module.telegram_channel.name": "Публичный канал Telegram",
+  "module.telegram_channel.description": "Собирает сообщения из публичных веб-версий каналов Telegram",
+  "module.telegram_channel.config.channels.desc": "Каналы",
+  "module.telegram_channel.config.channels.hint": "Одно или несколько имён публичных каналов либо ссылок t.me",
+  "module.telegram_channel.config.lookback_days.desc": "Глубина просмотра в днях",
+  "module.telegram_channel.config.lookback_days.hint": "Собирает сообщения, опубликованные за последние N дней",
+  "module.telegram_channel.config.timezone.desc": "Смещение часового пояса",
+  "module.telegram_channel.config.timezone.hint": "Смещение UTC в часах для резервных заголовков постов",
+  "module.telegram_channel.config.max_pages.desc": "Максимум страниц",
+  "module.telegram_channel.config.max_pages.hint": "Максимальное количество исторических страниц на канал",
+  "module.telegram_channel.task.fetch_news.name": "Получить сообщения",
+  "module.telegram_channel.task.fetch_news.desc": "Собирает последние публичные сообщения из настроенных каналов"
+}

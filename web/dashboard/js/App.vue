@@ -53,7 +53,21 @@
 </template>
 
 <script>
-import { darkTheme, zhCN, dateZhCN, enUS, dateEnUS } from 'naive-ui';
+import {
+    darkTheme,
+    zhCN, dateZhCN,
+    zhTW, dateZhTW,
+    enUS, dateEnUS,
+    jaJP, dateJaJP,
+    koKR, dateKoKR,
+    frFR, dateFrFR,
+    deDE, dateDeDE,
+    ruRU, dateRuRU,
+    itIT, dateItIT,
+    esES, dateEsES,
+    ptPT, datePtPT,
+    ptBR, datePtBR
+} from 'naive-ui';
 import ToastContainer from './components/Toast.vue';
 import Login from './views/Login.vue';
 import Dashboard from './views/Dashboard.vue';
@@ -65,6 +79,36 @@ import http, {
     updateStoredUser,
     clearAuthState
 } from './utils/http.js';
+
+const NAIVE_LOCALE_MAP = {
+    zh_CN: zhCN,
+    zh_TW: zhTW,
+    en_US: enUS,
+    ja_JP: jaJP,
+    ko_KR: koKR,
+    fr_FR: frFR,
+    de_DE: deDE,
+    ru_RU: ruRU,
+    it_IT: itIT,
+    es_ES: esES,
+    pt_PT: ptPT,
+    pt_BR: ptBR
+};
+
+const NAIVE_DATE_LOCALE_MAP = {
+    zh_CN: dateZhCN,
+    zh_TW: dateZhTW,
+    en_US: dateEnUS,
+    ja_JP: dateJaJP,
+    ko_KR: dateKoKR,
+    fr_FR: dateFrFR,
+    de_DE: dateDeDE,
+    ru_RU: dateRuRU,
+    it_IT: dateItIT,
+    es_ES: dateEsES,
+    pt_PT: datePtPT,
+    pt_BR: datePtBR
+};
 
 export default {
     components: { ToastContainer, Login, Dashboard },
@@ -110,11 +154,11 @@ export default {
         },
         naiveLocale() {
             const loc = this.currentLocale === 'auto' ? this.detectBrowserLocale() : this.currentLocale;
-            return loc === 'zh_CN' ? zhCN : enUS;
+            return NAIVE_LOCALE_MAP[loc] || enUS;
         },
         naiveDateLocale() {
             const loc = this.currentLocale === 'auto' ? this.detectBrowserLocale() : this.currentLocale;
-            return loc === 'zh_CN' ? dateZhCN : dateEnUS;
+            return NAIVE_DATE_LOCALE_MAP[loc] || dateEnUS;
         },
         naiveThemeOverrides() {
             if (this.isDarkMode) {
@@ -287,8 +331,19 @@ export default {
             }
         },
         detectBrowserLocale() {
-            const lang = (navigator.language || '').toLowerCase();
-            if (lang.includes('zh')) return 'zh_CN';
+            const lang = (navigator.language || '').toLowerCase().replace('_', '-');
+            if (lang.startsWith('zh-tw') || lang.startsWith('zh-hk') || lang.startsWith('zh-mo') || lang.includes('hant')) return 'zh_TW';
+            if (lang.startsWith('zh')) return 'zh_CN';
+            if (lang.startsWith('ja')) return 'ja_JP';
+            if (lang.startsWith('ko')) return 'ko_KR';
+            if (lang.startsWith('fr')) return 'fr_FR';
+            if (lang.startsWith('de')) return 'de_DE';
+            if (lang.startsWith('ru')) return 'ru_RU';
+            if (lang.startsWith('it')) return 'it_IT';
+            if (lang.startsWith('es')) return 'es_ES';
+            if (lang.startsWith('pt-br')) return 'pt_BR';
+            if (lang.startsWith('pt')) return 'pt_PT';
+            if (lang.startsWith('en')) return 'en_US';
             return this.systemInfo.default_locale || 'en_US';
         },
         async fetchSystemInfo() {

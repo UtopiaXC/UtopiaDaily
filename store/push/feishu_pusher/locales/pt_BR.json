@@ -1,0 +1,8 @@
+{
+  "module.feishu_pusher.name": "Bot Feishu",
+  "module.feishu_pusher.description": "Envia cartões interativos de resumo por webhook de bot de grupo Feishu",
+  "module.feishu_pusher.config.webhook_url.desc": "URL do Webhook",
+  "module.feishu_pusher.config.webhook_url.hint": "URL Webhook do bot de grupo personalizado Feishu",
+  "module.feishu_pusher.config.sign_secret.desc": "Segredo de assinatura",
+  "module.feishu_pusher.config.sign_secret.hint": "Segredo HMAC opcional configurado no bot personalizado Feishu"
+}

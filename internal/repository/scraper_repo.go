@@ -29,6 +29,7 @@ type MCPNewsQueryParams struct {
 	Source           string
 	Tag              string
 	Since            *time.Time
+	Until            *time.Time
 	Limit            int
 	EnforceWhitelist bool
 	AllowedModuleIDs []string
@@ -166,6 +167,9 @@ func (r *ScraperRepository) AttachTags(resultID uint, tags []classification.TagA
 			}).Create(&rt).Error; err != nil {
 				return err
 			}
+			if err := PersistResultTagKeywordsTx(tx, resultID, tagID, ta.Keywords, now); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -179,7 +183,8 @@ func (r *ScraperRepository) QueryRecent(lookbackDays, limit int, moduleIDs []str
 		Preload("Attachments", func(tx *gorm.DB) *gorm.DB {
 			return tx.Order("sort_order ASC, id ASC")
 		}).
-		Preload("ResultTags.Tag.Group")
+		Preload("ResultTags.Tag.Group").
+		Preload("ResultTags.Keywords.Keyword")
 
 	if lookbackDays > 0 {
 		cutoff := time.Now().UTC().AddDate(0, 0, -lookbackDays)
@@ -203,7 +208,8 @@ func (r *ScraperRepository) QueryByModule(moduleID string, lookbackDays, limit i
 		Preload("Attachments", func(tx *gorm.DB) *gorm.DB {
 			return tx.Order("sort_order ASC, id ASC")
 		}).
-		Preload("ResultTags.Tag.Group")
+		Preload("ResultTags.Tag.Group").
+		Preload("ResultTags.Keywords.Keyword")
 	if lookbackDays > 0 {
 		cutoff := time.Now().UTC().AddDate(0, 0, -lookbackDays)
 		q = q.Where("datetime_released >= ?", cutoff)
@@ -219,6 +225,7 @@ func (r *ScraperRepository) QuerySince(since time.Time, limit int, moduleIDs []s
 	}
 	q := r.db.Model(&model.ScraperResult{}).
 		Preload("ResultTags.Tag.Group").
+		Preload("ResultTags.Keywords.Keyword").
 		Where("datetime_released >= ?", since)
 	if len(moduleIDs) > 0 {
 		q = q.Where("module_id IN ?", moduleIDs)
@@ -237,6 +244,7 @@ func (r *ScraperRepository) QueryForPushSource(since time.Time, limit int, modul
 			return tx.Order("sort_order ASC, id ASC")
 		}).
 		Preload("ResultTags.Tag.Group").
+		Preload("ResultTags.Keywords.Keyword").
 		Where("module_id = ? AND datetime_released >= ?", moduleID, since)
 
 	if len(tagIDs) > 0 {
@@ -275,8 +283,11 @@ func (r *ScraperRepository) QueryPaginated(p DataQueryParams) ([]model.ScraperRe
 		}
 	}
 	if s := strings.TrimSpace(p.Search); s != "" {
-		like := "%" + s + "%"
-		q = q.Where("title LIKE ? OR summary LIKE ? OR source LIKE ? OR author LIKE ?", like, like, like, like)
+		like := "%" + strings.ToLower(s) + "%"
+		q = q.Where(
+			"(LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(source) LIKE ? OR LOWER(author) LIKE ? OR EXISTS (SELECT 1 FROM scraper_result_tags srt JOIN tags t ON t.id = srt.tag_id WHERE srt.result_id = scraper_results.id AND LOWER(t.name) LIKE ?) OR EXISTS (SELECT 1 FROM scraper_result_tag_keywords srtk JOIN tag_keywords tk ON tk.id = srtk.keyword_id WHERE srtk.result_id = scraper_results.id AND LOWER(tk.keyword) LIKE ?))",
+			like, like, like, like, like, like,
+		)
 	}
 	if m := strings.TrimSpace(p.ModuleID); m != "" && m != "all" {
 		q = q.Where("module_id = ?", m)
@@ -308,6 +319,7 @@ func (r *ScraperRepository) QueryPaginated(p DataQueryParams) ([]model.ScraperRe
 			return tx.Order("sort_order ASC, id ASC")
 		}).
 		Preload("ResultTags.Tag.Group").
+		Preload("ResultTags.Keywords.Keyword").
 		Order("datetime_released DESC, id DESC").
 		Offset((p.Page - 1) * p.PageSize).
 		Limit(p.PageSize).
@@ -319,8 +331,8 @@ func (r *ScraperRepository) MCPQueryNews(p MCPNewsQueryParams) ([]model.ScraperR
 	if p.Limit <= 0 {
 		p.Limit = 20
 	}
-	if p.Limit > 100 {
-		p.Limit = 100
+	if p.Limit > 2000 {
+		p.Limit = 2000
 	}
 	q := r.db.Model(&model.ScraperResult{})
 	if p.EnforceWhitelist {
@@ -333,8 +345,8 @@ func (r *ScraperRepository) MCPQueryNews(p MCPNewsQueryParams) ([]model.ScraperR
 	if s := strings.TrimSpace(p.Query); s != "" {
 		like := "%" + strings.ToLower(s) + "%"
 		q = q.Where(
-			"(LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(content) LIKE ? OR LOWER(source) LIKE ?)",
-			like, like, like, like,
+			"(LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(content) LIKE ? OR LOWER(source) LIKE ? OR EXISTS (SELECT 1 FROM scraper_result_tags srt JOIN tags t ON t.id = srt.tag_id WHERE srt.result_id = scraper_results.id AND LOWER(t.name) LIKE ?) OR EXISTS (SELECT 1 FROM scraper_result_tag_keywords srtk JOIN tag_keywords tk ON tk.id = srtk.keyword_id WHERE srtk.result_id = scraper_results.id AND LOWER(tk.keyword) LIKE ?))",
+			like, like, like, like, like, like,
 		)
 	}
 	if src := strings.TrimSpace(p.Source); src != "" {
@@ -344,12 +356,15 @@ func (r *ScraperRepository) MCPQueryNews(p MCPNewsQueryParams) ([]model.ScraperR
 	if tag := strings.TrimSpace(p.Tag); tag != "" {
 		like := "%" + strings.ToLower(tag) + "%"
 		q = q.Where(
-			"EXISTS (SELECT 1 FROM scraper_result_tags srt JOIN tags t ON t.id = srt.tag_id WHERE srt.result_id = scraper_results.id AND LOWER(t.name) LIKE ?)",
-			like,
+			"(EXISTS (SELECT 1 FROM scraper_result_tags srt JOIN tags t ON t.id = srt.tag_id WHERE srt.result_id = scraper_results.id AND LOWER(t.name) LIKE ?) OR EXISTS (SELECT 1 FROM scraper_result_tag_keywords srtk JOIN tag_keywords tk ON tk.id = srtk.keyword_id WHERE srtk.result_id = scraper_results.id AND LOWER(tk.keyword) LIKE ?))",
+			like, like,
 		)
 	}
 	if p.Since != nil && !p.Since.IsZero() {
 		q = q.Where("datetime_released >= ?", *p.Since)
+	}
+	if p.Until != nil && !p.Until.IsZero() {
+		q = q.Where("datetime_released < ?", *p.Until)
 	}
 
 	var total int64
@@ -360,10 +375,65 @@ func (r *ScraperRepository) MCPQueryNews(p MCPNewsQueryParams) ([]model.ScraperR
 	var list []model.ScraperResult
 	err := q.
 		Preload("ResultTags.Tag.Group").
+		Preload("ResultTags.Keywords.Keyword").
 		Order("datetime_released DESC, id DESC").
 		Limit(p.Limit).
 		Find(&list).Error
 	return list, total, err
+}
+
+type MCPStatsResult struct {
+	TotalArticles int64            `json:"total_articles"`
+	ByModule      []MCPModuleStat  `json:"by_module"`
+	TopTags       []MCPTagStat     `json:"top_tags"`
+}
+
+type MCPModuleStat struct {
+	ModuleID string `json:"module_id"`
+	Count    int64  `json:"count"`
+}
+
+type MCPTagStat struct {
+	TagName string `json:"tag_name"`
+	Count   int64  `json:"count"`
+}
+
+func (r *ScraperRepository) MCPGetStats(since time.Time, enforce bool, allowedModuleIDs []string) (*MCPStatsResult, error) {
+	res := &MCPStatsResult{}
+	base := r.db.Model(&model.ScraperResult{}).Where("datetime_released >= ?", since)
+	if enforce {
+		if len(allowedModuleIDs) == 0 {
+			return res, nil
+		}
+		base = base.Where("module_id IN ?", allowedModuleIDs)
+	}
+	if err := base.Count(&res.TotalArticles).Error; err != nil {
+		return nil, err
+	}
+
+	var modRows []MCPModuleStat
+	modQ := r.db.Model(&model.ScraperResult{}).
+		Select("module_id, COUNT(*) as count").
+		Where("datetime_released >= ?", since)
+	if enforce {
+		modQ = modQ.Where("module_id IN ?", allowedModuleIDs)
+	}
+	_ = modQ.Group("module_id").Order("count DESC").Scan(&modRows).Error
+	res.ByModule = modRows
+
+	var tagRows []MCPTagStat
+	tagQ := r.db.Table("scraper_result_tags srt").
+		Select("t.name as tag_name, COUNT(*) as count").
+		Joins("JOIN tags t ON t.id = srt.tag_id").
+		Joins("JOIN scraper_results sr ON sr.id = srt.result_id").
+		Where("sr.datetime_released >= ?", since)
+	if enforce {
+		tagQ = tagQ.Where("sr.module_id IN ?", allowedModuleIDs)
+	}
+	_ = tagQ.Group("t.name").Order("count DESC").Limit(30).Scan(&tagRows).Error
+	res.TopTags = tagRows
+
+	return res, nil
 }
 
 func (r *ScraperRepository) GetDetailByID(id uint) (*model.ScraperResult, error) {
@@ -373,6 +443,7 @@ func (r *ScraperRepository) GetDetailByID(id uint) (*model.ScraperResult, error)
 			return tx.Order("sort_order ASC, id ASC")
 		}).
 		Preload("ResultTags.Tag.Group").
+		Preload("ResultTags.Keywords.Keyword").
 		Where("id = ?", id).
 		First(&rec).Error
 	if err != nil {
@@ -415,6 +486,7 @@ func (r *ScraperRepository) DeleteByIDs(ids []uint) (int64, error) {
 	}
 	var deleted int64
 	err := r.db.Transaction(func(tx *gorm.DB) error {
+		_ = tx.Where("result_id IN ?", ids).Delete(&model.ScraperResultTagKeyword{}).Error
 		_ = tx.Where("result_id IN ?", ids).Delete(&model.ScraperResultTag{}).Error
 		_ = tx.Where("result_id IN ?", ids).Delete(&model.ScraperResultAttachment{}).Error
 		_ = tx.Where("result_id IN ?", ids).Delete(&model.ClassificationTask{}).Error

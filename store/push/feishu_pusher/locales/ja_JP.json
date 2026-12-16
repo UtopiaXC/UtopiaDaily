@@ -1,0 +1,8 @@
+{
+  "module.feishu_pusher.name": "Feishu グループボット",
+  "module.feishu_pusher.description": "Feishu グループボット Webhook からリッチなインタラクティブカードを配信します",
+  "module.feishu_pusher.config.webhook_url.desc": "Webhook URL",
+  "module.feishu_pusher.config.webhook_url.hint": "Feishu カスタムグループボットの Webhook URL",
+  "module.feishu_pusher.config.sign_secret.desc": "署名シークレット",
+  "module.feishu_pusher.config.sign_secret.hint": "Feishu カスタムボットに設定された任意の HMAC シークレット"
+}

@@ -1,0 +1,13 @@
+{
+  "module.telegram_pusher.name": "Notification Bot Telegram",
+  "module.telegram_pusher.description": "Envoie des synthèses d'actualités aux utilisateurs, groupes ou canaux via l'API Bot Telegram",
+  "module.telegram_pusher.config.bot_token.desc": "Jeton du bot",
+  "module.telegram_pusher.config.bot_token.hint": "Jeton d'accès du bot obtenu auprès de BotFather",
+  "module.telegram_pusher.config.default_chat_id.desc": "Chat ID par défaut",
+  "module.telegram_pusher.config.default_chat_id.hint": "chat_id ou identifiant de canal de repli lorsque la cible d'abonnement est vide",
+  "module.telegram_pusher.config.api_base_url.desc": "URL de base de l'API",
+  "module.telegram_pusher.config.api_base_url.hint": "Par défaut https://api.telegram.org ; les proxies inverses personnalisés sont pris en charge",
+  "module.telegram_pusher.config.parse_mode.desc": "Mode de formatage",
+  "module.telegram_pusher.config.parse_mode.hint": "Choisissez le formatage HTML, Markdown ou texte brut",
+  "module.telegram_pusher.config.disable_web_page_preview.desc": "Désactiver l'aperçu des liens"
+}

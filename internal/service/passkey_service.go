@@ -281,18 +281,10 @@ func (s *AuthService) BeginPasskeyLogin(account string, rememberMe bool, reqOrig
 		if uErr != nil {
 			return "", nil, common.NewAPIError(http.StatusUnauthorized, common.ErrPasskeyNotFound)
 		}
-		rows, lErr := s.passkeyRepo.ListByUserID(user.ID)
-		if lErr != nil || len(rows) == 0 {
-			return "", nil, common.NewAPIError(http.StatusBadRequest, common.ErrPasskeyNotFound)
-		}
-		creds, _ := decodeStoredCredentials(rows)
-		adapter := waUserAdapter{user: user, creds: creds}
-		options, sessData, err = wa.BeginLogin(adapter)
-		targetUserID = user.ID
-	} else {
-		options, sessData, err = wa.BeginDiscoverableLogin()
-		targetUserID = 0
+		return s.beginPasskeyAssertionForUser(user, rememberMe, wa)
 	}
+	options, sessData, err = wa.BeginDiscoverableLogin()
+	targetUserID = 0
 	if err != nil {
 		return "", nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
 	}
@@ -301,6 +293,85 @@ func (s *AuthService) BeginPasskeyLogin(account string, rememberMe bool, reqOrig
 		return "", nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
 	}
 	return sessionID, options, nil
+}
+
+func (s *AuthService) beginPasskeyAssertionForUser(user *model.User, rememberMe bool, wa *webauthn.WebAuthn) (string, *protocol.CredentialAssertion, error) {
+	rows, lErr := s.passkeyRepo.ListByUserID(user.ID)
+	if lErr != nil || len(rows) == 0 {
+		return "", nil, common.NewAPIError(http.StatusBadRequest, common.ErrPasskeyNotFound)
+	}
+	creds, _ := decodeStoredCredentials(rows)
+	adapter := waUserAdapter{user: user, creds: creds}
+	options, sessData, err := wa.BeginLogin(adapter)
+	if err != nil {
+		return "", nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
+	}
+	sessionID, err := s.webauthnStore.Save(user.ID, rememberMe, sessData, 5*time.Minute)
+	if err != nil {
+		return "", nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
+	}
+	return sessionID, options, nil
+}
+
+// BeginPasskey2FA starts a WebAuthn assertion challenge bound to a password-authenticated 2FA pending token.
+func (s *AuthService) BeginPasskey2FA(tempToken, reqOrigin, reqHost string) (string, *protocol.CredentialAssertion, error) {
+	if s.passkeyRepo == nil || s.webauthnStore == nil || s.jwtMgr == nil {
+		return "", nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
+	}
+	userID, tokenVer, rememberMe, err := s.jwtMgr.Verify2FAPendingToken(strings.TrimSpace(tempToken))
+	if err != nil {
+		return "", nil, common.NewAPIError(http.StatusUnauthorized, common.Err2FATempTokenInvalid)
+	}
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil || user.Status != model.UserStatusActive || user.TokenVersion != tokenVer {
+		return "", nil, common.NewAPIError(http.StatusUnauthorized, common.Err2FATempTokenInvalid)
+	}
+	wa, err := s.buildWebAuthn(reqOrigin, reqHost)
+	if err != nil {
+		return "", nil, err
+	}
+	return s.beginPasskeyAssertionForUser(user, rememberMe, wa)
+}
+
+// FinishPasskey2FA completes login by validating both the pending 2FA token and the Passkey assertion.
+func (s *AuthService) FinishPasskey2FA(tempToken, sessionID, reqOrigin, reqHost string, rawBody []byte, ip, ua string) (*AuthResponse, error) {
+	if s.passkeyRepo == nil || s.webauthnStore == nil || s.jwtMgr == nil {
+		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
+	}
+	userID, tokenVer, rememberMe, err := s.jwtMgr.Verify2FAPendingToken(strings.TrimSpace(tempToken))
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.Err2FATempTokenInvalid)
+	}
+	sess, ok := s.webauthnStore.Consume(sessionID)
+	if !ok || sess.UserID == 0 || sess.UserID != userID {
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.ErrPasskeySessionInvalid)
+	}
+	user, uErr := s.userRepo.FindByID(userID)
+	if uErr != nil || user.Status != model.UserStatusActive || user.TokenVersion != tokenVer {
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.Err2FATempTokenInvalid)
+	}
+	wa, err := s.buildWebAuthn(reqOrigin, reqHost)
+	if err != nil {
+		return nil, err
+	}
+	parsed, err := protocol.ParseCredentialRequestResponseBytes(rawBody)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.ErrPasskeyVerifyFailed, map[string]any{"detail": err.Error()})
+	}
+	rows, _ := s.passkeyRepo.ListByUserID(user.ID)
+	creds, _ := decodeStoredCredentials(rows)
+	adapter := waUserAdapter{user: user, creds: creds}
+	cred, vErr := wa.ValidateLogin(adapter, *sess.Data, parsed)
+	if vErr != nil {
+		if s.bus != nil {
+			s.bus.Emit(model.EventLevelWarning, model.EventCategorySecurity, "event.auth.2fa_failed", map[string]any{
+				"username": user.Username,
+				"method":   "passkey",
+			}, map[string]any{"ip": ip}, "user", user.Username)
+		}
+		return nil, common.NewAPIError(http.StatusUnauthorized, common.ErrPasskeyVerifyFailed, map[string]any{"detail": vErr.Error()})
+	}
+	return s.completePasskeySession(user, cred, rememberMe, ip, ua, true)
 }
 
 func (s *AuthService) FinishPasskeyLogin(sessionID, reqOrigin, reqHost string, rawBody []byte, ip, ua string) (*AuthResponse, error) {
@@ -363,6 +434,10 @@ func (s *AuthService) FinishPasskeyLogin(sessionID, reqOrigin, reqHost string, r
 		validatedCred = cred
 	}
 
+	return s.completePasskeySession(matchedUser, validatedCred, sess.RememberMe, ip, ua, false)
+}
+
+func (s *AuthService) completePasskeySession(matchedUser *model.User, validatedCred *webauthn.Credential, rememberMe bool, ip, ua string, as2FA bool) (*AuthResponse, error) {
 	if matchedUser.Status != model.UserStatusActive {
 		return nil, common.NewAPIError(http.StatusForbidden, common.ErrAuthUserBanned)
 	}
@@ -384,18 +459,22 @@ func (s *AuthService) FinishPasskeyLogin(sessionID, reqOrigin, reqHost string, r
 	}
 
 	accessTTL, refreshTTL := s.getTokenTTLs()
-	if !sess.RememberMe {
+	if !rememberMe {
 		refreshTTL = 24 * time.Hour
 	}
-	pair, err := s.jwtMgr.IssueTokens(matchedUser, ip, ua, sess.RememberMe, accessTTL, refreshTTL)
+	pair, err := s.jwtMgr.IssueTokens(matchedUser, ip, ua, rememberMe, accessTTL, refreshTTL)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrInternalServerError)
 	}
 
 	if s.bus != nil {
+		meta := map[string]any{"ip": ip, "passkey": true}
+		if as2FA {
+			meta["2fa"] = "passkey"
+		}
 		s.bus.Emit(model.EventLevelNormal, model.EventCategoryUser, "event.auth.login_success", map[string]any{
 			"username": matchedUser.Username,
-		}, map[string]any{"ip": ip, "passkey": true}, "user", matchedUser.Username)
+		}, meta, "user", matchedUser.Username)
 	}
 
 	return &AuthResponse{

@@ -1,0 +1,7 @@
+{
+  "theme.push_modern.name": "Современный карточный дайджест",
+  "theme.push_modern.description": "Сдержанный сланцевый заголовок с карточными блоками сводки",
+  "theme.push_modern.config.header_bg.desc": "Цвет фона заголовка",
+  "theme.push_modern.config.accent_color.desc": "Акцентный цвет ссылок",
+  "theme.push_modern.config.show_summary.desc": "Показывать краткое содержание"
+}

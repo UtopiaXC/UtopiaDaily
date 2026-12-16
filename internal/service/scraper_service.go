@@ -53,6 +53,8 @@ type ModuleSummaryView struct {
 	Enabled         bool      `json:"is_enable"`
 	EnvReady        bool      `json:"env_ready"`
 	HasRequirements bool      `json:"has_requirements"`
+	ProxyID         *uint     `json:"proxy_id,omitempty"`
+	ProxyName       string    `json:"proxy_name,omitempty"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 }
@@ -69,6 +71,8 @@ type ModuleDetailView struct {
 	Enabled         bool              `json:"is_enable"`
 	EnvReady        bool              `json:"env_ready"`
 	HasRequirements bool              `json:"has_requirements"`
+	ProxyID         *uint             `json:"proxy_id,omitempty"`
+	ProxyName       string            `json:"proxy_name,omitempty"`
 	Config          []ModuleFieldView `json:"config"`
 	Tasks           []ModuleTaskView  `json:"tasks"`
 }
@@ -81,6 +85,7 @@ type ScraperService struct {
 	classifier  classification.Classifier
 	clsSvc      *ClassificationService
 	roleRepo    *repository.RoleRepository
+	proxySvc    *ProxyService
 	bus         *event.Bus
 	onReload    func()
 }
@@ -111,6 +116,10 @@ func (s *ScraperService) AttachRoleRepository(roleRepo *repository.RoleRepositor
 	s.roleRepo = roleRepo
 }
 
+func (s *ScraperService) AttachProxyService(proxySvc *ProxyService) {
+	s.proxySvc = proxySvc
+}
+
 func (s *ScraperService) SetOnScheduleReload(fn func()) {
 	s.onReload = fn
 }
@@ -132,7 +141,32 @@ func (s *ScraperService) SyncAllModules() error {
 			return err
 		}
 	}
+	s.syncModuleTaxonomies()
 	return s.modRepo.ReconcileMissingModules(loadedIDs)
+}
+
+func (s *ScraperService) syncModuleTaxonomies() {
+	if s.clsSvc == nil {
+		return
+	}
+	locale := "en_US"
+	if s.cfgRepo != nil {
+		if loc, err := s.cfgRepo.Get("default_locale"); err == nil && strings.TrimSpace(loc) != "" {
+			locale = strings.TrimSpace(loc)
+		}
+	}
+	for _, m := range s.reg.AllModules() {
+		tp, ok := m.(module.TaxonomyProvider)
+		if !ok {
+			continue
+		}
+		spec := tp.DefaultTaxonomy()
+		if spec == nil {
+			continue
+		}
+		meta := m.Meta()
+		_ = s.clsSvc.SyncModuleTaxonomyProfile(meta.ID, meta.Version, locale, spec)
+	}
 }
 
 // ReconcileEnabledEnvironments checks enabled external modules on startup and
@@ -172,7 +206,11 @@ func (s *ScraperService) ReconcileEnabledEnvironments(ctx context.Context) {
 }
 
 func (s *ScraperService) ReloadAll() error {
-	return reloadAllModulesCommon(s.reg, s.modRepo, s.bus, s.onReload)
+	if err := reloadAllModulesCommon(s.reg, s.modRepo, s.bus, s.onReload); err != nil {
+		return err
+	}
+	s.syncModuleTaxonomies()
+	return nil
 }
 
 func (s *ScraperService) ListModules() ([]ModuleSummaryView, error) {
@@ -225,10 +263,32 @@ func (s *ScraperService) TestConfig(ctx context.Context, id string, overrides ma
 	if !ok {
 		return module.TestResult{}, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForModuleID(ctx, id)
+	}
 	rows, _ := s.modRepo.GetConfigRows(id)
 	sysMap, _ := s.cfgRepo.GetMap()
 	acc := repository.NewMemoryConfigAccessor(contract.ConfigSchema(), overrides, rows, sysMap)
 	return contract.TestConfig(ctx, acc), nil
+}
+
+type scheduleTriggerKey struct{}
+
+// WithScheduleTrigger tags ctx with the execution trigger source ("manual" or "schedule").
+func WithScheduleTrigger(ctx context.Context, trigger string) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, scheduleTriggerKey{}, trigger)
+}
+
+func scheduleTriggerFromContext(ctx context.Context) string {
+	if ctx != nil {
+		if v, ok := ctx.Value(scheduleTriggerKey{}).(string); ok && v != "" {
+			return v
+		}
+	}
+	return "manual"
 }
 
 type RunTaskResult struct {
@@ -245,6 +305,25 @@ func (s *ScraperService) RunTask(ctx context.Context, id, taskKey string) (int, 
 }
 
 func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string) (*RunTaskResult, error) {
+	startedAt := time.Now().UTC()
+	triggerType := scheduleTriggerFromContext(ctx)
+	recordHistory := func(status string, fetched, inserted int, errMsg string) {
+		finishedAt := time.Now().UTC()
+		_ = s.modRepo.CreateScheduleExecutionLog(&model.ScheduleExecutionLog{
+			ModuleID:      id,
+			ModuleKind:    module.KindScraper,
+			TaskKey:       taskKey,
+			TriggerType:   triggerType,
+			Status:        status,
+			FetchedCount:  fetched,
+			InsertedCount: inserted,
+			DurationMS:    finishedAt.Sub(startedAt).Milliseconds(),
+			ErrorMessage:  errMsg,
+			StartedAt:     startedAt,
+			FinishedAt:    &finishedAt,
+		})
+	}
+
 	contract, ok := s.reg.GetScraper(id)
 	if !ok {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
@@ -258,10 +337,12 @@ func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string
 		if !modRec.EnvReady || (meta.EntryDir != "" && !rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)) {
 			if !modRec.EnvReady {
 				_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", "module runtime environment is not initialized")
+				recordHistory("failed", 0, 0, "module runtime environment is not initialized")
 				return nil, common.NewAPIError(http.StatusPreconditionFailed, common.ErrModuleEnvNotReady)
 			}
 			_ = s.modRepo.SetEnvReady(id, false)
 			_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", "module runtime environment verification failed")
+			recordHistory("failed", 0, 0, "module runtime environment verification failed")
 			return nil, common.NewAPIError(http.StatusPreconditionFailed, common.ErrModuleEnvNotReady)
 		}
 	}
@@ -269,10 +350,14 @@ func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string
 	rows, _ := s.modRepo.GetConfigRows(id)
 	sysMap, _ := s.cfgRepo.GetMap()
 	acc := repository.NewDBConfigAccessor(contract.ConfigSchema(), rows, sysMap)
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForModule(ctx, modRec)
+	}
 
 	items, scrapeErr := contract.Scrape(ctx, taskKey, acc)
 	if scrapeErr != nil {
 		_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", scrapeErr.Error())
+		recordHistory("failed", 0, 0, scrapeErr.Error())
 		if s.bus != nil {
 			s.bus.Emit(model.EventLevelCritical, model.EventCategoryTask, "event.scraper.failed", map[string]any{
 				"module": id,
@@ -285,6 +370,7 @@ func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string
 	inserted, savedRecords, saveErr := s.scraperRepo.SaveScrapedItems(id, taskKey, items)
 	if saveErr != nil {
 		_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", saveErr.Error())
+		recordHistory("failed", len(items), 0, saveErr.Error())
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 
@@ -317,6 +403,7 @@ func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string
 	}
 
 	_ = s.modRepo.RecordScheduleRun(id, taskKey, "success", "")
+	recordHistory("success", len(items), inserted, "")
 	if s.bus != nil {
 		s.bus.Emit(model.EventLevelNormal, model.EventCategoryTask, "event.scraper.completed", map[string]any{
 			"module":   id,
@@ -331,6 +418,9 @@ func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string
 }
 
 func (s *ScraperService) GenerateBilibiliQR(ctx context.Context) (*BilibiliQRSession, error) {
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForModuleID(ctx, "bilibili_ranking_and_update")
+	}
 	sess, err := generateBilibiliQR(ctx)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrBilibiliQRFailed, map[string]any{"detail": err.Error()})
@@ -339,6 +429,9 @@ func (s *ScraperService) GenerateBilibiliQR(ctx context.Context) (*BilibiliQRSes
 }
 
 func (s *ScraperService) PollBilibiliQR(ctx context.Context, qrcodeKey string) (*BilibiliQRPollResult, error) {
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForModuleID(ctx, "bilibili_ranking_and_update")
+	}
 	res, err := pollBilibiliQR(ctx, qrcodeKey)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrBilibiliQRFailed, map[string]any{"detail": err.Error()})
@@ -436,6 +529,11 @@ func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []
 		hasReq = runtime.DefaultManager().HasDependencies(rt, meta.EntryDir)
 	}
 
+	proxyName := ""
+	if modRec.Proxy != nil {
+		proxyName = modRec.Proxy.Name
+	}
+
 	return &ModuleDetailView{
 		ID:              modRec.ID,
 		Kind:            modRec.Kind,
@@ -448,6 +546,8 @@ func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []
 		Enabled:         modRec.Enabled,
 		EnvReady:        modRec.EnvReady,
 		HasRequirements: hasReq,
+		ProxyID:         modRec.ProxyID,
+		ProxyName:       proxyName,
 		Config:          fields,
 		Tasks:           tasks,
 	}
@@ -473,6 +573,10 @@ func buildModuleSummaryList(reg *registry.Registry, list []model.Module) []Modul
 		if meta.Source == module.SourceExternal && meta.EntryDir != "" {
 			hasReq = rtMgr.HasDependencies(rt, meta.EntryDir)
 		}
+		proxyName := ""
+		if m.Proxy != nil {
+			proxyName = m.Proxy.Name
+		}
 		out = append(out, ModuleSummaryView{
 			ID:              m.ID,
 			Kind:            m.Kind,
@@ -485,6 +589,8 @@ func buildModuleSummaryList(reg *registry.Registry, list []model.Module) []Modul
 			Enabled:         m.Enabled,
 			EnvReady:        m.EnvReady,
 			HasRequirements: hasReq,
+			ProxyID:         m.ProxyID,
+			ProxyName:       proxyName,
 			CreatedAt:       m.CreatedAt,
 			UpdatedAt:       m.UpdatedAt,
 		})
@@ -705,6 +811,22 @@ func (s *ScraperService) SaveModuleRoleAccess(moduleID string, roleIDs []uint) e
 		filtered = roleIDs
 	}
 	if err := s.roleRepo.SetAllowedRoleIDsForModule(moduleID, filtered); err != nil {
+		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	return nil
+}
+
+func (s *ScraperService) SetModuleProxy(moduleID string, proxyID *uint) error {
+	modRec, err := s.modRepo.GetByID(moduleID)
+	if err != nil || modRec.Kind != module.KindScraper {
+		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	if proxyID != nil && *proxyID > 0 && s.proxySvc != nil {
+		if _, pErr := s.proxySvc.proxyRepo.GetByID(*proxyID); pErr != nil {
+			return common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
+		}
+	}
+	if err := s.modRepo.SetProxyID(moduleID, proxyID); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	return nil

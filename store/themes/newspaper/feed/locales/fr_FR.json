@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "Fil chronologique",
+  "theme.feed.description": "Mise en page compacte en fil chronologique",
+  "theme.feed.config.accent_color.desc": "Couleur d'accentuation active",
+  "theme.feed.config.controls_bg.desc": "Couleur d'arrière-plan des contrôles",
+  "theme.feed.config.controls_text.desc": "Couleur du texte des contrôles",
+  "theme.feed.config.show_dashboard_link.desc": "Afficher le lien du tableau de bord"
+}

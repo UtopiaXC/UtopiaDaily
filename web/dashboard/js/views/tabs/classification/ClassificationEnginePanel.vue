@@ -89,6 +89,7 @@
                                     @update:value="val => engineForm[conf.key] = val"
                                     :disabled="!canEditSystem"
                                     :options="formatOptions(conf.options)"
+                                    :consistent-menu-width="false"
                                 />
                                 <n-switch
                                     v-else-if="conf.type === 'boolean'"
@@ -102,6 +103,7 @@
                                     @update:value="val => engineForm.classification_onnx_model = val"
                                     :disabled="!canEditSystem"
                                     :options="onnxModelSelectOptions"
+                                    :consistent-menu-width="false"
                                 />
                                 <n-input
                                     v-else-if="conf.key === 'classification_llm_model'"
@@ -397,7 +399,13 @@
                             <span>{{ t('classification.llm_wizard.confidence') }}: {{ p.confidence }}%</span>
                             <span>{{ t('classification.llm_wizard.max_retries') }}: {{ p.max_retries }}</span>
                             <span v-if="p.translate_enabled" class="text-[#18a058] dark:text-[#63e2b7]">
-                                {{ t('classification.llm_wizard.translate_enabled') }}: {{ p.translate_target }}
+                                {{ t('classification.llm_wizard.translate_enabled') }}: {{ t(`config.classification.translate_target.${p.translate_target}`, p.translate_target) }}
+                            </span>
+                            <span
+                                v-if="p.batch_enabled"
+                                class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-900 font-medium"
+                            >
+                                {{ t('classification.llm_chain.batch_badge', { size: p.batch_size || 5 }) }}
                             </span>
                         </div>
                     </div>
@@ -516,16 +524,14 @@ export default {
         parameterConfigs() {
             const provider = this.selectedProvider;
             return (this.engineConfigs || []).filter(conf => {
-                if (conf.key === 'classification_provider' || provider === 'none') return false;
+                if (conf.key === 'classification_provider' || provider !== 'onnx') return false;
                 if (
                     conf.key === 'classification_confidence' ||
                     conf.key === 'classification_max_input_chars' ||
-                    conf.key === 'classification_truncate_strategy'
+                    conf.key === 'classification_truncate_strategy' ||
+                    conf.key === 'classification_onnx_model'
                 ) {
                     return true;
-                }
-                if (provider === 'onnx') {
-                    return conf.key === 'classification_onnx_model';
                 }
                 return false;
             });

@@ -186,16 +186,18 @@ func (ctl *UserController) ListPermissions(c *gin.Context) {
 
 func (ctl *UserController) CreateRole(c *gin.Context) {
 	var req struct {
-		Name           string   `json:"name"`
-		Description    string   `json:"description"`
-		Permissions    []string `json:"permissions"`
-		AllowedModules []string `json:"allowed_modules"`
+		Name            string   `json:"name"`
+		Description     string   `json:"description"`
+		MCPRateLimitRPM *int     `json:"mcp_rate_limit_rpm"`
+		MCPMaxResults   *int     `json:"mcp_max_results"`
+		Permissions     []string `json:"permissions"`
+		AllowedModules  []string `json:"allowed_modules"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	role, err := ctl.userSvc.CreateRole(req.Name, req.Description, req.Permissions, req.AllowedModules)
+	role, err := ctl.userSvc.CreateRole(req.Name, req.Description, req.MCPRateLimitRPM, req.MCPMaxResults, req.Permissions, req.AllowedModules)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
@@ -210,16 +212,18 @@ func (ctl *UserController) UpdateRole(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Name           string   `json:"name"`
-		Description    string   `json:"description"`
-		Permissions    []string `json:"permissions"`
-		AllowedModules []string `json:"allowed_modules"`
+		Name            string   `json:"name"`
+		Description     string   `json:"description"`
+		MCPRateLimitRPM *int     `json:"mcp_rate_limit_rpm"`
+		MCPMaxResults   *int     `json:"mcp_max_results"`
+		Permissions     []string `json:"permissions"`
+		AllowedModules  []string `json:"allowed_modules"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	if err := ctl.userSvc.UpdateRole(uint(id), req.Name, req.Description, req.Permissions, req.AllowedModules); err != nil {
+	if err := ctl.userSvc.UpdateRole(uint(id), req.Name, req.Description, req.MCPRateLimitRPM, req.MCPMaxResults, req.Permissions, req.AllowedModules); err != nil {
 		common.RespondFromError(c, err)
 		return
 	}

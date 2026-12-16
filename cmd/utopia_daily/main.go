@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/classification"
 	"github.com/UtopiaXC/UtopiaDaily/internal/config"
@@ -23,7 +23,6 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/registry"
 	pkgi18n "github.com/UtopiaXC/UtopiaDaily/internal/pkg/i18n"
-	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/runner"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"github.com/UtopiaXC/UtopiaDaily/internal/scheduler"
@@ -78,6 +77,7 @@ func main() {
 	themeRepo := repository.NewThemeRepository(db)
 	storeRepo := repository.NewStoreRepository(db)
 	mcpRepo := repository.NewMCPRepository(db)
+	proxyRepo := repository.NewProxyRepository(db)
 
 	if lvl, err := cfgRepo.Get("log_level"); err == nil && lvl != "" {
 		logger.SetLevel(lvl)
@@ -85,18 +85,13 @@ func main() {
 	if permLvl, err := cfgRepo.Get("log_permanent_level"); err == nil && permLvl != "" {
 		logger.SetPermanentLevel(permLvl)
 	}
-
-	netutil.SetProxyProvider(func() netutil.ProxyConfig {
-		cfgMap, err := cfgRepo.GetMap()
-		if err != nil {
-			return netutil.ProxyConfig{}
-		}
-		return netutil.ProxyConfig{
-			Enabled: strings.EqualFold(strings.TrimSpace(cfgMap["proxy_enabled"]), "true"),
-			URL:     strings.TrimSpace(cfgMap["proxy_url"]),
-			NoProxy: strings.TrimSpace(cfgMap["proxy_no_proxy"]),
-		}
-	})
+	if tz, err := cfgRepo.Get("timezone"); err == nil && tz != "" {
+		_, _ = config.ApplyTimezone(tz)
+	} else {
+		detectedTZ := config.DetectDefaultTimezone()
+		_, _ = config.ApplyTimezone(detectedTZ)
+		_ = cfgRepo.Set("timezone", detectedTZ)
+	}
 
 	bus := event.NewBus()
 	recorder := event.NewDatabaseRecorder(eventRepo, cfgRepo)
@@ -136,13 +131,16 @@ func main() {
 	clsSvc.AttachScraperRepository(scraperRepo)
 	authSvc.AttachClassificationService(clsSvc)
 	cfgSvc.AttachClassificationService(clsSvc)
+	proxySvc := service.NewProxyService(proxyRepo, modRepo, bus)
 	scraperSvc := service.NewScraperService(modRegistry, modRepo, scraperRepo, cfgRepo, classifier, bus)
 	scraperSvc.AttachClassificationService(clsSvc)
 	scraperSvc.AttachRoleRepository(roleRepo)
+	scraperSvc.AttachProxyService(proxySvc)
 	pushSvc := service.NewPushService(modRegistry, modRepo, pushRepo, scraperRepo, cfgRepo, userRepo, bus)
 	pushSvc.AttachThemeService(themeSvc)
 	pushSvc.AttachClassificationRepository(clsRepo)
 	pushSvc.AttachRoleRepository(roleRepo)
+	pushSvc.AttachProxyService(proxySvc)
 	dispatcher := service.NewTaskDispatcher(scraperSvc, pushSvc)
 	schedSvc := service.NewScheduleService(modRepo, dispatcher)
 	newsSvc := service.NewNewspaperService(scraperRepo, newsRepo, modRepo, cfgSvc)
@@ -150,6 +148,7 @@ func main() {
 	newsSvc.AttachRoleRepository(roleRepo)
 	dataSvc := service.NewDataService(scraperRepo, clsRepo, clsSvc)
 	dataSvc.AttachRoleRepository(roleRepo)
+	dataSvc.AttachModuleRepository(modRepo)
 	storeSvc := service.NewStoreService(storeRepo, modRepo, themeRepo, scraperSvc, themeSvc, cfg, bus)
 	storeSvc.AttachPushService(pushSvc)
 	mcpServer := mcp.NewServer(scraperRepo, clsRepo, modRepo, cfgRepo)
@@ -177,6 +176,7 @@ func main() {
 	scraperSvc.SetOnScheduleReload(reloadSched)
 	pushSvc.SetOnScheduleReload(reloadSched)
 	schedSvc.SetOnReload(reloadSched)
+	cfgSvc.SetOnTimezoneChange(reloadSched)
 
 	if err := sched.Start(); err != nil {
 		slog.Error("Scheduler start failed", "error", err)
@@ -198,6 +198,12 @@ func main() {
 	newsCtl.AttachRoleRepository(roleRepo)
 	mcpCtl := transport.NewMCPController(mcpSvc)
 	mcpCtl.AttachAccessRepos(userRepo, roleRepo)
+	cfgCtl := transport.NewConfigController(cfgSvc)
+	cfgCtl.AttachProxyService(proxySvc)
+	scraperCtl := transport.NewScraperController(scraperSvc)
+	scraperCtl.AttachProxyService(proxySvc)
+	pushCtl := transport.NewPushController(pushSvc, scraperSvc, themeSvc)
+	pushCtl.AttachProxyService(proxySvc)
 
 	engine := transport.NewRouter(transport.RouterDependencies{
 		Mode:           cfg.Server.Mode,
@@ -205,10 +211,10 @@ func main() {
 		Common:         transport.NewCommonController(cfgSvc, i18nAssembler),
 		Auth:           transport.NewAuthController(authSvc),
 		Dashboard:      transport.NewDashboardController(modRepo, scraperRepo, eventRepo, cfgSvc),
-		Config:         transport.NewConfigController(cfgSvc),
+		Config:         cfgCtl,
 		User:           transport.NewUserController(userSvc),
-		Scraper:        transport.NewScraperController(scraperSvc),
-		Push:           transport.NewPushController(pushSvc, scraperSvc, themeSvc),
+		Scraper:        scraperCtl,
+		Push:           pushCtl,
 		Schedule:       transport.NewScheduleController(schedSvc),
 		Newspaper:      newsCtl,
 		Theme:          transport.NewThemeController(themeSvc, cfgSvc),

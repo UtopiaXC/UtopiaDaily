@@ -1,0 +1,13 @@
+{
+  "module.telegram_pusher.name": "Envio por Bot do Telegram",
+  "module.telegram_pusher.description": "Envia resumos de notícias para utilizadores, grupos ou canais através da Telegram Bot API",
+  "module.telegram_pusher.config.bot_token.desc": "Token do bot",
+  "module.telegram_pusher.config.bot_token.hint": "Token do bot obtido através do BotFather",
+  "module.telegram_pusher.config.default_chat_id.desc": "Chat ID predefinido",
+  "module.telegram_pusher.config.default_chat_id.hint": "chat_id ou identificador de canal usado quando o destino está vazio",
+  "module.telegram_pusher.config.api_base_url.desc": "URL base da API",
+  "module.telegram_pusher.config.api_base_url.hint": "Predefinido para https://api.telegram.org; suporta proxies inversos personalizados",
+  "module.telegram_pusher.config.parse_mode.desc": "Modo de formatação",
+  "module.telegram_pusher.config.parse_mode.hint": "Escolha formatação HTML, Markdown ou texto simples",
+  "module.telegram_pusher.config.disable_web_page_preview.desc": "Desativar pré-visualização de hiperligações"
+}

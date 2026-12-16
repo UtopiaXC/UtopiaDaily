@@ -69,32 +69,6 @@
 
                         <label class="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#18181c] cursor-pointer">
                             <div>
-                                <div class="text-sm font-medium text-slate-900 dark:text-white">{{ t('config.mcp.require_auth.desc') }}</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ t('config.mcp.require_auth.hint') }}</div>
-                            </div>
-                            <input
-                                type="checkbox"
-                                v-model="settings.mcp_require_auth"
-                                :disabled="!canEdit"
-                                class="h-4 w-4 rounded border-slate-300 text-[#18a058] focus:ring-emerald-500"
-                            >
-                        </label>
-
-                        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#18181c]">
-                            <label class="block text-sm font-medium text-slate-900 dark:text-white mb-0.5">{{ t('config.mcp.max_results.desc') }}</label>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 mb-2">{{ t('config.mcp.max_results.hint') }}</div>
-                            <input
-                                type="number"
-                                min="1"
-                                max="100"
-                                v-model.number="settings.mcp_max_results"
-                                :disabled="!canEdit"
-                                class="ui-input text-xs font-mono w-32 py-1.5"
-                            >
-                        </div>
-
-                        <label class="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#18181c] cursor-pointer">
-                            <div>
                                 <div class="text-sm font-medium text-slate-900 dark:text-white">{{ t('config.mcp.allow_content.desc') }}</div>
                                 <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ t('config.mcp.allow_content.hint') }}</div>
                             </div>
@@ -163,8 +137,41 @@
                                     </td>
                                 </tr>
                                 <tr v-for="tok in tokens" :key="tok.id" class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40">
-                                    <td class="px-4 py-2.5 text-xs font-medium text-slate-900 dark:text-white">{{ tok.name }}</td>
-                                    <td class="px-4 py-2.5 text-xs font-mono text-slate-600 dark:text-slate-300">{{ tok.token_prefix }}...</td>
+                                    <td class="px-4 py-2.5 text-xs font-medium text-slate-900 dark:text-white">
+                                        <div v-if="renamingId === tok.id" class="flex items-center gap-1.5">
+                                            <input
+                                                v-model.trim="renameDraft"
+                                                type="text"
+                                                :placeholder="t('mcp.rename_placeholder')"
+                                                @keyup.enter="submitRename(tok)"
+                                                class="ui-input text-xs py-1 px-2 w-40"
+                                            >
+                                            <button @click="submitRename(tok)" class="ui-btn-primary text-[11px] py-1 px-2">{{ t('common.save') }}</button>
+                                            <button @click="renamingId = 0" class="ui-btn-secondary text-[11px] py-1 px-2">{{ t('common.cancel') }}</button>
+                                        </div>
+                                        <span v-else>{{ tok.name }}</span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-xs font-mono text-slate-600 dark:text-slate-300">
+                                        <div class="flex items-center gap-2">
+                                            <span class="break-all">{{ revealedIds[tok.id] && tok.raw_token ? tok.raw_token : (tok.token_prefix + '...') }}</span>
+                                            <button
+                                                v-if="tok.raw_token"
+                                                @click="toggleReveal(tok.id)"
+                                                class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 rounded inline-flex items-center"
+                                                :title="revealedIds[tok.id] ? t('mcp.hide_token') : t('mcp.show_token')"
+                                            >
+                                                <span class="material-icons text-[15px]">{{ revealedIds[tok.id] ? 'visibility_off' : 'visibility' }}</span>
+                                            </button>
+                                            <button
+                                                v-if="tok.raw_token"
+                                                @click="copyText(tok.raw_token)"
+                                                class="text-slate-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] p-0.5 rounded inline-flex items-center"
+                                                :title="t('mcp.copy')"
+                                            >
+                                                <span class="material-icons text-[15px]">content_copy</span>
+                                            </button>
+                                        </div>
+                                    </td>
                                     <td class="px-4 py-2.5">
                                         <span
                                             class="px-2 py-0.5 text-[11px] font-medium rounded border"
@@ -179,6 +186,13 @@
                                         {{ tok.last_used_at ? formatDate(tok.last_used_at) : t('mcp.never_used') }}
                                     </td>
                                     <td v-if="canEdit" class="px-4 py-2.5 text-right whitespace-nowrap space-x-2">
+                                        <button
+                                            @click="startRename(tok)"
+                                            class="ui-btn-secondary text-xs py-1 px-2.5"
+                                            :title="t('mcp.rename_token')"
+                                        >
+                                            {{ t('common.edit') }}
+                                        </button>
                                         <button
                                             @click="toggleToken(tok)"
                                             class="ui-btn-secondary text-xs py-1 px-2.5"
@@ -287,12 +301,13 @@ export default {
             creatingToken: false,
             newTokenName: '',
             createdSecret: '',
+            renamingId: 0,
+            renameDraft: '',
+            revealedIds: {},
             baseUrl: '',
             endpoint: '/mcp',
             settings: {
                 mcp_enabled: true,
-                mcp_require_auth: true,
-                mcp_max_results: 50,
                 mcp_allow_content: true
             },
             tools: [],
@@ -392,6 +407,25 @@ export default {
             try {
                 await http.post(`/api/dashboard/mcp/tokens/${tok.id}/toggle`, { is_enabled: !tok.is_enabled });
                 tok.is_enabled = !tok.is_enabled;
+                this.showToast(this.t('common.saved_success'), 'success');
+            } catch (e) {
+                this.showToast(formatAPIError(e, this.t), 'error');
+            }
+        },
+        toggleReveal(id) {
+            this.revealedIds = { ...this.revealedIds, [id]: !this.revealedIds[id] };
+        },
+        startRename(tok) {
+            this.renamingId = tok.id;
+            this.renameDraft = tok.name || '';
+        },
+        async submitRename(tok) {
+            const clean = (this.renameDraft || '').trim();
+            if (!clean) return;
+            try {
+                await http.put(`/api/dashboard/mcp/tokens/${tok.id}`, { name: clean });
+                tok.name = clean;
+                this.renamingId = 0;
                 this.showToast(this.t('common.saved_success'), 'success');
             } catch (e) {
                 this.showToast(formatAPIError(e, this.t), 'error');

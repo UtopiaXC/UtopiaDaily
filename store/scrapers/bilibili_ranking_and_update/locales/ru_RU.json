@@ -1,0 +1,14 @@
+{
+  "module.bilibili_ranking_and_update.name": "Рейтинги и обновления Bilibili",
+  "module.bilibili_ranking_and_update.description": "Собирает тренды видео Bilibili и новые публикации отслеживаемых авторов",
+  "module.bilibili_ranking_and_update.config.uploader_id.desc": "UID авторов",
+  "module.bilibili_ranking_and_update.config.uploader_id.hint": "Список числовых UID авторов Bilibili для отслеживания",
+  "module.bilibili_ranking_and_update.config.ranking_limit.desc": "Лимит рейтинга",
+  "module.bilibili_ranking_and_update.config.ranking_limit.hint": "Максимальное число позиций рейтинга за один запуск",
+  "module.bilibili_ranking_and_update.config.cookie.desc": "Cookie сеанса",
+  "module.bilibili_ranking_and_update.config.cookie.hint": "Используйте QR-вход ниже для заполнения cookie и повышения стабильности",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Получить рейтинг трендов",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Собирает общий рейтинг популярных видео Bilibili",
+  "module.bilibili_ranking_and_update.task.fetch_update.name": "Получить видео авторов",
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Загружает последние видео от настроенных авторов"
+}

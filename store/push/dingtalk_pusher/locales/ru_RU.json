@@ -1,0 +1,8 @@
+{
+  "module.dingtalk_pusher.name": "Бот DingTalk",
+  "module.dingtalk_pusher.description": "Отправляет дайджесты в Markdown через вебхук пользовательского бота группы DingTalk",
+  "module.dingtalk_pusher.config.webhook_url.desc": "URL вебхука",
+  "module.dingtalk_pusher.config.webhook_url.hint": "URL вебхука пользовательского робота DingTalk",
+  "module.dingtalk_pusher.config.sign_secret.desc": "Секрет подписи",
+  "module.dingtalk_pusher.config.sign_secret.hint": "Необязательный HMAC-секрет подписи, начинающийся с SEC"
+}

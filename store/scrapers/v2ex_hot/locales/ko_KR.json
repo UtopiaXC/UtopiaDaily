@@ -1,0 +1,10 @@
+{
+  "module.v2ex_hot.name": "V2EX 커뮤니티 인기 토픽",
+  "module.v2ex_hot.description": "V2EX 공개 JSON API에서 인기 및 최신 기술 토론 주제를 수집합니다",
+  "module.v2ex_hot.config.mode.desc": "피드 모드",
+  "module.v2ex_hot.config.mode.hint": "일간 인기 주제, 최신 게시물 또는 둘 다 결합 수집 중 선택합니다",
+  "module.v2ex_hot.config.max_items.desc": "최대 수집 항목 수",
+  "module.v2ex_hot.config.max_items.hint": "실행당 유지할 최대 토픽 수",
+  "module.v2ex_hot.task.fetch_topics.name": "V2EX 토픽 가져오기",
+  "module.v2ex_hot.task.fetch_topics.desc": "V2EX에서 인기 및 최신 토론 글을 수집합니다"
+}

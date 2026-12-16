@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "Feed cronológico",
+  "theme.feed.description": "Layout compacto em linha do tempo cronológica",
+  "theme.feed.config.accent_color.desc": "Cor de destaque ativa",
+  "theme.feed.config.controls_bg.desc": "Fundo dos controles superiores",
+  "theme.feed.config.controls_text.desc": "Cor do texto dos controles superiores",
+  "theme.feed.config.show_dashboard_link.desc": "Mostrar link do painel"
+}

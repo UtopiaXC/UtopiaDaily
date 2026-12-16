@@ -1,0 +1,162 @@
+{
+  "name": "Taxonomie d'actualités par défaut",
+  "description": "Taxonomie à 3 niveaux compacte et orthogonale pour l'agrégation d'actualités",
+  "groups": [
+    {
+      "name": "Genre",
+      "description": "Format éditorial de l'article, sélection unique",
+      "selection_mode": "single",
+      "max_results": 1,
+      "tags": [
+        {
+          "name": "Brève & Flash",
+          "description": "Actualités immédiates, communiqués officiels et faits concis",
+          "priority": 10,
+          "keywords": ["Flash Info", "Communiqué officiel", "Nomination", "Publication de données", "Résultat sportif"]
+        },
+        {
+          "name": "Dossier & Enquête",
+          "description": "Enquêtes approfondies, entretiens et analyses sectorielles",
+          "priority": 9,
+          "keywords": ["Enquête", "Entretien", "Analyse sectorielle", "Dossier spécial", "Rétrospective"]
+        },
+        {
+          "name": "Opinion",
+          "description": "Éditoriaux, chroniques et prospectives",
+          "priority": 6,
+          "keywords": ["Éditorial", "Chronique", "Tendances", "Table ronde"]
+        },
+        {
+          "name": "Politique & Lois",
+          "description": "Lois, règlements, livres blancs et décrets",
+          "priority": 8,
+          "keywords": ["Législation", "Réglementation", "Livre blanc", "Lignes directrices", "Décret"]
+        },
+        {
+          "name": "Test & Tutoriel",
+          "description": "Essais produits, guides pratiques et benchmarks",
+          "priority": 8,
+          "keywords": ["Test produit", "Guide pratique", "Tutoriel technique", "Benchmark", "Retour d'expérience"]
+        }
+      ]
+    },
+    {
+      "name": "Domaine",
+      "description": "Secteurs thématiques principaux, jusqu'à deux choix",
+      "selection_mode": "limit",
+      "max_results": 2,
+      "tags": [
+        {
+          "name": "IA",
+          "description": "Modèles de fondation, multimodalité, agents et calcul",
+          "priority": 11,
+          "keywords": ["LLM", "Multimodal", "Agent IA", "Apprentissage automatique", "Calcul IA", "Application IA", "Voix & Vision"]
+        },
+        {
+          "name": "Logiciel & Open Source",
+          "description": "Outils de développement, open source, cloud et sécurité",
+          "priority": 10,
+          "keywords": ["Open Source", "Programmation", "Système d'exploitation", "Cloud", "Base de données", "Cybersécurité", "Outils Dev", "Frontend Web"]
+        },
+        {
+          "name": "Matériel & Puces",
+          "description": "Semi-conducteurs, gravure, GPU, appareils et robotique",
+          "priority": 10,
+          "keywords": ["Semi-conducteurs", "Fonderie", "GPU", "Électronique grand public", "Smartphone", "Robotique", "IoT"]
+        },
+        {
+          "name": "Économie & Finance",
+          "description": "Macroéconomie, marchés financiers, résultats et fusions",
+          "priority": 9,
+          "keywords": ["Macroéconomie", "Taux directeurs", "Bourse & Obligations", "Résultats", "Fusions & Acquisitions", "Véhicules électriques", "Crypto", "Commerce mondial"]
+        },
+        {
+          "name": "Politique & Diplomatie",
+          "description": "Gouvernance, élections, relations bilatérales et traités",
+          "priority": 10,
+          "keywords": ["Politique intérieure", "Élections", "Relations bilatérales", "Sommet", "Géopolitique", "Sanctions", "Traité"]
+        },
+        {
+          "name": "Défense & Armée",
+          "description": "Conflits armés, exercices, budgets et technologies de défense",
+          "priority": 11,
+          "keywords": ["Conflit armé", "Exercice militaire", "Budget défense", "Marine & Air", "Défense antimissile", "Drone", "Industrie de défense"]
+        },
+        {
+          "name": "Sciences & Santé",
+          "description": "Aérospatiale, physique, énergie propre, biotech et climat",
+          "priority": 9,
+          "keywords": ["Aérospatiale", "Quantique", "Physique", "Énergie propre", "Biotechnologie", "Santé publique", "Climat"]
+        },
+        {
+          "name": "Société & Vie",
+          "description": "Emploi, éducation, santé sociale, justice et conformité",
+          "priority": 8,
+          "keywords": ["Emploi & Protection", "Éducation", "Santé sociale", "Logement", "Infrastructures", "Justice", "Antitrust", "Vie privée"]
+        },
+        {
+          "name": "Catastrophes & Crises",
+          "description": "Catastrophes naturelles, accidents graves, sécurité et secours",
+          "priority": 11,
+          "keywords": ["Catastrophe naturelle", "Séisme & Météo", "Incendie & Accident", "Accident de transport", "Urgence sanitaire", "Secours"]
+        },
+        {
+          "name": "Culture & Sport",
+          "description": "Jeux vidéo, cinéma, animation, livres, musique et sport",
+          "priority": 8,
+          "keywords": ["Jeux vidéo", "Cinéma & TV", "Animation", "Édition", "Musique", "Sport", "Blog indépendant"]
+        },
+        {
+          "name": "Art de vivre",
+          "description": "Productivité, périphériques, voyages et quotidien",
+          "priority": 6,
+          "keywords": ["Productivité", "Périphériques", "Voyages", "Gastronomie", "Maison", "Photographie"]
+        }
+      ]
+    },
+    {
+      "name": "Région",
+      "description": "Grandes zones géographiques sans chevauchement",
+      "selection_mode": "limit",
+      "max_results": 2,
+      "tags": [
+        {
+          "name": "Asie-Pacifique",
+          "description": "Asie de l'Est, du Sud-Est, du Sud et Océanie",
+          "priority": 10,
+          "keywords": ["Chine continentale", "Hong Kong", "Macao", "Taïwan", "Japon", "Corée du Sud", "Corée du Nord", "Singapour", "Inde", "Vietnam", "Thaïlande", "Indonésie", "Malaisie", "Philippines", "Australie", "Nouvelle-Zélande"]
+        },
+        {
+          "name": "Amérique du Nord",
+          "description": "États-Unis, Canada et Mexique",
+          "priority": 10,
+          "keywords": ["États-Unis", "Canada", "Mexique"]
+        },
+        {
+          "name": "Europe",
+          "description": "Union européenne et pays européens",
+          "priority": 9,
+          "keywords": ["UE", "Royaume-Uni", "Allemagne", "France", "Russie", "Ukraine", "Italie", "Espagne", "Pays-Bas", "Suisse", "Pays nordiques"]
+        },
+        {
+          "name": "Moyen-Orient",
+          "description": "Golfe et Méditerranée orientale",
+          "priority": 8,
+          "keywords": ["Israël", "Palestine", "Iran", "Arabie saoudite", "Émirats arabes unis", "Turquie", "Syrie", "Égypte"]
+        },
+        {
+          "name": "Amérique latine & Afrique",
+          "description": "Amérique latine et continent africain",
+          "priority": 7,
+          "keywords": ["Brésil", "Argentine", "Chili", "Afrique du Sud", "Nigeria", "Union africaine"]
+        },
+        {
+          "name": "Monde",
+          "description": "Institutions multilatérales et sujets transnationaux",
+          "priority": 3,
+          "keywords": ["ONU", "Organisation internationale", "Multilatéral", "Technologie universelle", "Événement transnational"]
+        }
+      ]
+    }
+  ]
+}

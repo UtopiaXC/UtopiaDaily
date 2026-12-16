@@ -51,6 +51,45 @@ Notes:
 - Push plugins (`"kind": "push"`) should omit `tasks`, because push schedules are configured per user task in My Push Settings.
 - Supported config field types: `string`, `int`, `bool`, `select`, `password`, `array`.
 
+### 1.2.1 Optional Built-in Classification Taxonomy (`taxonomy`)
+
+Specialized content scrapers (for example anime calendars, video rankings, or curated indie blogs — NOT general news feeds) may embed an optional `"taxonomy"` object inside `manifest.json`. When UtopiaDaily installs or syncs the plugin, it automatically registers a 3-tier `TagProfile` localized by `default_locale` and links it as the module's initial classification strategy while still respecting the active classification engine.
+
+```json
+"taxonomy": {
+  "name": "Custom Module Taxonomy",
+  "name_i18n": {
+    "zh_CN": "模块内置分类",
+    "en_US": "Custom Module Taxonomy"
+  },
+  "description": "Tailored 3-tier classification rules for this source",
+  "description_i18n": {
+    "zh_CN": "针对该信息源定制的三级分类方案",
+    "en_US": "Tailored 3-tier classification rules for this source"
+  },
+  "groups": [
+    {
+      "name": "Format",
+      "name_i18n": { "zh_CN": "内容形态", "en_US": "Format" },
+      "selection_mode": "single",
+      "max_results": 1,
+      "tags": [
+        {
+          "name": "Review",
+          "name_i18n": { "zh_CN": "评测", "en_US": "Review" },
+          "priority": 10,
+          "keywords": ["review", "benchmark"],
+          "keywords_i18n": {
+            "zh_CN": ["评测", "体验", "对比"],
+            "en_US": ["review", "benchmark", "hands-on"]
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
 ### 1.3 Stdio Execution Contract
 
 - **stdin**: One JSON object `{ "task_id": "<task_key>", "config": { ... } }`.

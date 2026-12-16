@@ -1,0 +1,8 @@
+{
+  "module.sspai.name": "少數派精選",
+  "module.sspai.description": "訂閱少數派官方公開 RSS 取得數位工具、效率方法與科技評測文章",
+  "module.sspai.config.max_items.desc": "每次擷取條數",
+  "module.sspai.config.max_items.hint": "單次保留的最新少數派精選文章上限",
+  "module.sspai.task.fetch_articles.name": "擷取少數派文章",
+  "module.sspai.task.fetch_articles.desc": "從少數派官方 RSS 拉取精選內容"
+}

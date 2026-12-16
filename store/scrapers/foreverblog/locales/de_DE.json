@@ -1,0 +1,10 @@
+{
+  "module.foreverblog.name": "ForeverBlog Chinesische Indie-Blogs",
+  "module.foreverblog.description": "Sammelt neueste Beiträge chinesischer Indie-Blogs aus dem ForeverBlog-Verbund",
+  "module.foreverblog.config.feed_url.desc": "Feed-URL",
+  "module.foreverblog.config.feed_url.hint": "Standard ist https://www.foreverblog.cn/feeds.html; XML-Feeds werden ebenfalls unterstützt",
+  "module.foreverblog.config.max_items.desc": "Maximale Einträge",
+  "module.foreverblog.config.max_items.hint": "Maximale Anzahl beibehaltener Blogbeiträge pro Lauf",
+  "module.foreverblog.task.fetch_blogs.name": "Indie-Blogs abrufen",
+  "module.foreverblog.task.fetch_blogs.desc": "Sammelt aktuelle Blogbeiträge von der dynamischen ForeverBlog-Feedseite"
+}

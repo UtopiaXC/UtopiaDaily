@@ -35,6 +35,7 @@ type StoreItem struct {
 	MinCoreVersion string            `json:"min_core_version,omitempty"`
 	Author         string            `json:"author"`
 	Runtime        string            `json:"runtime,omitempty"`
+	HasTaxonomy    bool              `json:"has_taxonomy,omitempty"`
 	Tags           []string          `json:"tags,omitempty"`
 	DownloadURL    string            `json:"download_url"`
 	SHA256         string            `json:"sha256,omitempty"`

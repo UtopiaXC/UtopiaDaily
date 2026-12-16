@@ -1,0 +1,12 @@
+{
+  "module.rss_feed.name": "通用 RSS 與 Atom 訂閱",
+  "module.rss_feed.description": "訂閱任意公開的 RSS 2.0、Atom 1.0 或 RDF XML 網站源並轉換為簡報條目",
+  "module.rss_feed.config.feed_urls.desc": "訂閱源清單",
+  "module.rss_feed.config.feed_urls.hint": "填寫一個或多個完整有效的 HTTP 或 HTTPS RSS / Atom 訂閱連結",
+  "module.rss_feed.config.max_items_per_feed.desc": "單源最大保留條數",
+  "module.rss_feed.config.max_items_per_feed.hint": "每次擷取時每個訂閱網址最多保留的文章數量",
+  "module.rss_feed.config.user_agent.desc": "請求 User-Agent",
+  "module.rss_feed.config.user_agent.hint": "發送 HTTP 請求時向遠端伺服器傳送的用戶端識別標頭",
+  "module.rss_feed.task.fetch_feeds.name": "拉取 RSS 訂閱源",
+  "module.rss_feed.task.fetch_feeds.desc": "擷取所有已設定的 RSS 或 Atom 訂閱源最新文章"
+}

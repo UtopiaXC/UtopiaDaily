@@ -1,0 +1,10 @@
+{
+  "module.v2ex_hot.name": "Популярное в сообществе V2EX",
+  "module.v2ex_hot.description": "Собирает популярные и свежие технические обсуждения через публичный JSON API V2EX",
+  "module.v2ex_hot.config.mode.desc": "Режим ленты",
+  "module.v2ex_hot.config.mode.hint": "Получать популярные темы дня, свежие публикации или оба списка вместе",
+  "module.v2ex_hot.config.max_items.desc": "Максимум тем",
+  "module.v2ex_hot.config.max_items.hint": "Максимальное количество тем за один запуск",
+  "module.v2ex_hot.task.fetch_topics.name": "Получить темы V2EX",
+  "module.v2ex_hot.task.fetch_topics.desc": "Собирает популярные и новые обсуждения на V2EX"
+}

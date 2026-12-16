@@ -1,0 +1,13 @@
+{
+  "module.telegram_pusher.name": "Telegram Bot 推送",
+  "module.telegram_pusher.description": "透過 Telegram Bot API 向指定對話、群組或頻道發送新聞簡報",
+  "module.telegram_pusher.config.bot_token.desc": "Bot Token",
+  "module.telegram_pusher.config.bot_token.hint": "從 BotFather 取得的機器人存取權杖",
+  "module.telegram_pusher.config.default_chat_id.desc": "預設 Chat ID",
+  "module.telegram_pusher.config.default_chat_id.hint": "個人推送目標留空時使用此預設對話 ID 或頻道使用者名稱",
+  "module.telegram_pusher.config.api_base_url.desc": "Bot API 介面基址",
+  "module.telegram_pusher.config.api_base_url.hint": "預設官方網址為 https://api.telegram.org，支援自建反向代理網址",
+  "module.telegram_pusher.config.parse_mode.desc": "訊息格式模式",
+  "module.telegram_pusher.config.parse_mode.hint": "選擇 HTML、Markdown 或純文字格式發送",
+  "module.telegram_pusher.config.disable_web_page_preview.desc": "停用連結預覽卡片"
+}

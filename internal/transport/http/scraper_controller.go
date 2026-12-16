@@ -10,10 +10,15 @@ import (
 
 type ScraperController struct {
 	scraperSvc *service.ScraperService
+	proxySvc   *service.ProxyService
 }
 
 func NewScraperController(scraperSvc *service.ScraperService) *ScraperController {
 	return &ScraperController{scraperSvc: scraperSvc}
+}
+
+func (ctl *ScraperController) AttachProxyService(proxySvc *service.ProxyService) {
+	ctl.proxySvc = proxySvc
 }
 
 func (ctl *ScraperController) List(c *gin.Context) {
@@ -136,6 +141,34 @@ func (ctl *ScraperController) SaveModuleAccess(c *gin.Context) {
 		return
 	}
 	if err := ctl.scraperSvc.SaveModuleRoleAccess(c.Param("id"), req.RoleIDs); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *ScraperController) ListProxyOptions(c *gin.Context) {
+	if ctl.proxySvc == nil {
+		common.RespondSuccess(c, []any{})
+		return
+	}
+	list, err := ctl.proxySvc.ListOptions()
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, list)
+}
+
+func (ctl *ScraperController) SetModuleProxy(c *gin.Context) {
+	var req struct {
+		ProxyID *uint `json:"proxy_id"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.scraperSvc.SetModuleProxy(c.Param("id"), req.ProxyID); err != nil {
 		common.RespondFromError(c, err)
 		return
 	}

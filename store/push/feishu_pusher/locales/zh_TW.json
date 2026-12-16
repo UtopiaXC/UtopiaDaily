@@ -1,0 +1,8 @@
+{
+  "module.feishu_pusher.name": "飛書群組機器人",
+  "module.feishu_pusher.description": "透過飛書自訂機器人 Webhook 推送互動式新聞卡片",
+  "module.feishu_pusher.config.webhook_url.desc": "機器人 Webhook 位址",
+  "module.feishu_pusher.config.webhook_url.hint": "飛書群組自訂機器人的 Webhook URL",
+  "module.feishu_pusher.config.sign_secret.desc": "簽章驗證密鑰",
+  "module.feishu_pusher.config.sign_secret.hint": "開啟簽章驗證時填寫飛書機器人提供的 HMAC 密鑰"
+}

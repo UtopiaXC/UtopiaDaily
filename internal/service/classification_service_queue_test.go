@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/UtopiaXC/UtopiaDaily/internal/classification"
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
+	"github.com/UtopiaXC/UtopiaDaily/internal/module"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -33,8 +35,10 @@ func setupClassificationQueueTestDB(t *testing.T) *gorm.DB {
 		&model.Tag{},
 		&model.TagKeyword{},
 		&model.ScraperResultTag{},
+		&model.ScraperResultTagKeyword{},
 		&model.ModuleClassificationConfig{},
 		&model.ClassificationTask{},
+		&model.ClassificationTaskAttempt{},
 		&model.LLMModelProfile{},
 	)
 	if err != nil {
@@ -248,68 +252,241 @@ func TestClassificationTextLimitConfigAndModuleOverride(t *testing.T) {
 		t.Fatalf("expected system unlimited limit=0 strategy=tail, got limit=%d strategy=%q", optsUnlimited.MaxInputChars, optsUnlimited.TruncateStrategy)
 	}
 
-	// Module override with nil limit & empty strategy inherits system (0, tail)
-	if err := clsSvc.SaveModuleConfig("telegram_channel", ModuleClassificationConfigView{
-		OverrideSystem:   true,
-		Provider:         "llm",
+	// Module override keeps engine/profile/model selection clean while model limits live on the engine/model profile.
+	llm1 := &model.LLMModelProfile{
+		DisplayName:      "Primary Qwen",
+		Protocol:         "ollama",
+		BaseURL:          "http://127.0.0.1:11434",
+		ModelName:        "qwen3.5:0.8b",
+		Enabled:          true,
 		Confidence:       65,
-		MaxInputChars:    nil,
-		TruncateStrategy: "",
-	}); err != nil {
-		t.Fatalf("SaveModuleConfig inherit failed: %v", err)
+		MaxInputChars:    2000,
+		TruncateStrategy: "head",
 	}
-	optsInherit, err := clsSvc.resolveEffectiveOptions("telegram_channel")
-	if err != nil {
-		t.Fatalf("resolveEffectiveOptions module inherit failed: %v", err)
+	llm2 := &model.LLMModelProfile{
+		DisplayName:      "Secondary Model",
+		Protocol:         "ollama",
+		BaseURL:          "http://127.0.0.1:11434",
+		ModelName:        "qwen3.5:4b",
+		Enabled:          true,
+		Confidence:       80,
+		MaxInputChars:    800,
+		TruncateStrategy: "title_head_tail",
 	}
-	if optsInherit.MaxInputChars != 0 || optsInherit.TruncateStrategy != "tail" {
-		t.Fatalf("expected module inherit limit=0 strategy=tail, got limit=%d strategy=%q", optsInherit.MaxInputChars, optsInherit.TruncateStrategy)
+	if err := clsRepo.CreateLLMProfile(llm1); err != nil {
+		t.Fatalf("CreateLLMProfile llm1 failed: %v", err)
+	}
+	if err := clsRepo.CreateLLMProfile(llm2); err != nil {
+		t.Fatalf("CreateLLMProfile llm2 failed: %v", err)
 	}
 
-	// Module explicit override to 800 & head, and test 0 explicit override over system 3500
+	// Sync a module built-in taxonomy and verify it auto-binds module override cleanly.
+	_ = db.Create(&model.Module{
+		ID:      "bangumi_anime",
+		Kind:    model.ModuleKindScraper,
+		Source:  model.ModuleSourceExternal,
+		NameKey: "Bangumi",
+		Enabled: true,
+	}).Error
+	if err := clsSvc.SyncModuleTaxonomyProfile("bangumi_anime", "0.0.1", "zh_CN", &module.TaxonomySpec{
+		Name: "Bangumi Taxonomy",
+		NameI18n: map[string]string{
+			"zh_CN": "番剧内置分类",
+			"en_US": "Bangumi Taxonomy",
+		},
+		Groups: []module.TaxonomyGroupSpec{
+			{
+				Name:          "Format",
+				NameI18n:      map[string]string{"zh_CN": "放送形式"},
+				SelectionMode: "single",
+				MaxResults:    1,
+				Tags: []module.TaxonomyTagSpec{
+					{Name: "TV", NameI18n: map[string]string{"zh_CN": "TV新番"}, Priority: 10, Keywords: []string{"TV", "新番"}},
+				},
+			},
+		},
+	}); err != nil {
+		t.Fatalf("SyncModuleTaxonomyProfile failed: %v", err)
+	}
+	bangumiCfg, err := clsSvc.GetModuleConfig("bangumi_anime")
+	if err != nil || !bangumiCfg.OverrideSystem || bangumiCfg.Provider != "system" || bangumiCfg.ProfileID == nil {
+		t.Fatalf("expected auto-linked module taxonomy override, got %+v err=%v", bangumiCfg, err)
+	}
+
 	if err := cfgSvc.UpdateConfig("classification_max_input_chars", "3500", false); err != nil {
 		t.Fatalf("set system limit=3500 failed: %v", err)
 	}
-	limit800 := 800
 	if err := clsSvc.SaveModuleConfig("telegram_channel", ModuleClassificationConfigView{
-		OverrideSystem:   true,
-		Provider:         "onnx",
-		Confidence:       70,
-		MaxInputChars:    &limit800,
-		TruncateStrategy: "head",
+		OverrideSystem: true,
+		Provider:       "llm",
+		ProfileID:      bangumiCfg.ProfileID,
+		LLMProfileID:   &llm2.ID,
 	}); err != nil {
-		t.Fatalf("SaveModuleConfig 800/head failed: %v", err)
-	}
-	opts800, err := clsSvc.resolveEffectiveOptions("telegram_channel")
-	if err != nil {
-		t.Fatalf("resolveEffectiveOptions module 800 failed: %v", err)
-	}
-	if opts800.MaxInputChars != 800 || opts800.TruncateStrategy != "head" {
-		t.Fatalf("expected module override limit=800 strategy=head, got limit=%d strategy=%q", opts800.MaxInputChars, opts800.TruncateStrategy)
-	}
-
-	limitZero := 0
-	if err := clsSvc.SaveModuleConfig("telegram_channel", ModuleClassificationConfigView{
-		OverrideSystem:   true,
-		Provider:         "llm",
-		Confidence:       60,
-		MaxInputChars:    &limitZero,
-		TruncateStrategy: "title_head_tail",
-	}); err != nil {
-		t.Fatalf("SaveModuleConfig 0/title_head_tail failed: %v", err)
+		t.Fatalf("SaveModuleConfig failed: %v", err)
 	}
 	view, err := clsSvc.GetModuleConfig("telegram_channel")
 	if err != nil {
 		t.Fatalf("GetModuleConfig failed: %v", err)
 	}
-	if view.MaxInputChars == nil || *view.MaxInputChars != 0 || view.TruncateStrategy != "title_head_tail" {
-		t.Fatalf("expected persisted zero override, got limit=%v strategy=%q", view.MaxInputChars, view.TruncateStrategy)
+	if view.Provider != "llm" || view.LLMProfileID == nil || *view.LLMProfileID != llm2.ID || view.ProfileID == nil || *view.ProfileID != *bangumiCfg.ProfileID {
+		t.Fatalf("unexpected saved module override view: %+v", view)
 	}
-	optsZero, err := clsSvc.resolveEffectiveOptions("telegram_channel")
+	cands := clsSvc.resolveLLMModelCandidates("telegram_channel")
+	if len(cands) != 1 || cands[0].ID != llm2.ID {
+		t.Fatalf("expected pinned LLM model llm2 (%d), got %+v", llm2.ID, cands)
+	}
+	optsPin, err := clsSvc.resolveEffectiveOptions("telegram_channel")
 	if err != nil {
-		t.Fatalf("resolveEffectiveOptions module 0 failed: %v", err)
+		t.Fatalf("resolveEffectiveOptions failed: %v", err)
 	}
-	if optsZero.MaxInputChars != 0 || optsZero.TruncateStrategy != "title_head_tail" {
-		t.Fatalf("expected module zero override over 3500, got limit=%d strategy=%q", optsZero.MaxInputChars, optsZero.TruncateStrategy)
+	if optsPin.Provider != "llm" || optsPin.Profile.Name != "番剧内置分类" {
+		t.Fatalf("expected pinned profile name 番剧内置分类 and provider llm, got provider=%q profile=%q", optsPin.Provider, optsPin.Profile.Name)
+	}
+}
+
+func TestLoadDefaultProfileTemplateUpdatesNameAndAvoidsUniqueConstraint(t *testing.T) {
+	db := setupClassificationQueueTestDB(t)
+	cfgRepo := repository.NewConfigRepository(db)
+	clsRepo := repository.NewClassificationRepository(db)
+	modRepo := repository.NewModuleRepository(db)
+	clsSvc := NewClassificationService(clsRepo, cfgRepo, modRepo, nil, nil)
+
+	prof, err := clsRepo.CreateProfile(repository.ProfileSaveInput{
+		Name:        "Default News Taxonomy",
+		Description: "Old description",
+		IsDefault:   true,
+		Groups: []repository.ProfileGroupInput{
+			{
+				Name:          "体裁",
+				Description:   "Legacy duplicate group name",
+				SelectionMode: "single",
+				MaxResults:    1,
+				Tags: []repository.ProfileTagInput{
+					{Name: "News", Priority: 10, Keywords: []string{"news"}},
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("seed profile failed: %v", err)
+	}
+
+	// Reload zh_CN when a "体裁" group already exists (regression for UNIQUE constraint error).
+	updatedZh, err := clsSvc.LoadDefaultProfileTemplate(prof.ID, "zh_CN")
+	if err != nil {
+		t.Fatalf("LoadDefaultProfileTemplate(zh_CN) failed: %v", err)
+	}
+	if updatedZh.Name == "Default News Taxonomy" || strings.TrimSpace(updatedZh.Description) == "Old description" {
+		t.Fatalf("expected zh_CN profile name and description to update, got name=%q desc=%q", updatedZh.Name, updatedZh.Description)
+	}
+	if len(updatedZh.Groups) != 3 || updatedZh.Groups[0].Name != "体裁" {
+		t.Fatalf("expected 3 groups starting with 体裁, got %+v", updatedZh.Groups)
+	}
+
+	// Switch to en_US and verify name updates back cleanly.
+	updatedEn, err := clsSvc.LoadDefaultProfileTemplate(prof.ID, "en_US")
+	if err != nil {
+		t.Fatalf("LoadDefaultProfileTemplate(en_US) failed: %v", err)
+	}
+	if updatedEn.Name != "Default News Taxonomy" || len(updatedEn.Groups) != 3 || updatedEn.Groups[0].Name != "Genre" {
+		t.Fatalf("expected en_US Default News Taxonomy with Genre first, got name=%q groups=%+v", updatedEn.Name, updatedEn.Groups)
+	}
+
+	// Switch back to zh_CN a second time to ensure repeated reloads succeed cleanly.
+	updatedZhAgain, err := clsSvc.LoadDefaultProfileTemplate(prof.ID, "zh_CN")
+	if err != nil {
+		t.Fatalf("second LoadDefaultProfileTemplate(zh_CN) failed: %v", err)
+	}
+	if updatedZhAgain.Name == "Default News Taxonomy" || len(updatedZhAgain.Groups) != 3 {
+		t.Fatalf("unexpected second zh_CN reload result: name=%q groups=%d", updatedZhAgain.Name, len(updatedZhAgain.Groups))
+	}
+
+	// Empty locale parameter falls back to SystemConfig default_locale.
+	if err := cfgRepo.Set("default_locale", "zh_CN"); err != nil {
+		t.Fatalf("set default_locale failed: %v", err)
+	}
+	if _, err := clsSvc.LoadDefaultProfileTemplate(prof.ID, "en_US"); err != nil {
+		t.Fatalf("switch to en_US before fallback test failed: %v", err)
+	}
+	fallbackRes, err := clsSvc.LoadDefaultProfileTemplate(prof.ID, "")
+	if err != nil {
+		t.Fatalf("LoadDefaultProfileTemplate empty locale fallback failed: %v", err)
+	}
+	if fallbackRes.Name == "Default News Taxonomy" || len(fallbackRes.Groups) != 3 || fallbackRes.Groups[0].Name != "体裁" {
+		t.Fatalf("expected fallback to default_locale=zh_CN, got name=%q", fallbackRes.Name)
+	}
+}
+
+func TestReplaceResultTagsStrictClosedSetLevel3Keywords(t *testing.T) {
+	db := setupClassificationQueueTestDB(t)
+	cfgRepo := repository.NewConfigRepository(db)
+	clsRepo := repository.NewClassificationRepository(db)
+	modRepo := repository.NewModuleRepository(db)
+	clsSvc := NewClassificationService(clsRepo, cfgRepo, modRepo, nil, nil)
+
+	prof, err := clsRepo.CreateProfile(repository.ProfileSaveInput{
+		Name:      "Init",
+		IsDefault: true,
+	})
+	if err != nil {
+		t.Fatalf("seed profile failed: %v", err)
+	}
+	loaded, err := clsSvc.LoadDefaultProfileTemplate(prof.ID, "zh_CN")
+	if err != nil {
+		t.Fatalf("LoadDefaultProfileTemplate failed: %v", err)
+	}
+
+	var apacTagID uint
+	for _, g := range loaded.Groups {
+		if g.Name == "区域" {
+			for _, tag := range g.Tags {
+				if tag.Name == "亚太" {
+					apacTagID = tag.ID
+					break
+				}
+			}
+		}
+	}
+	if apacTagID == 0 {
+		t.Fatal("failed to locate 亚太 tag in zh_CN taxonomy template")
+	}
+
+	res := &model.ScraperResult{
+		ModuleID:         "test_mod",
+		Fingerprint:      "ext-closed-set-1",
+		Title:            "日本科技新闻",
+		Content:          "日本半导体产业发布新公告",
+		DatetimeReleased: time.Now().UTC(),
+	}
+	if err := db.Create(res).Error; err != nil {
+		t.Fatalf("create ScraperResult failed: %v", err)
+	}
+
+	err = clsRepo.ReplaceResultTags(res.ID, []classification.TagAssignment{
+		{
+			TagID:      apacTagID,
+			Provider:   "llm",
+			Confidence: 0.92,
+			Keywords:   []string{"日本", "Faraday Future"},
+		},
+	}, false)
+	if err != nil {
+		t.Fatalf("ReplaceResultTags failed: %v", err)
+	}
+
+	var assignedKWs []model.ScraperResultTagKeyword
+	if err := db.Preload("Keyword").Where("result_id = ?", res.ID).Find(&assignedKWs).Error; err != nil {
+		t.Fatalf("query assigned keywords failed: %v", err)
+	}
+	if len(assignedKWs) != 1 || assignedKWs[0].Keyword.Keyword != "日本" {
+		t.Fatalf("expected only preset keyword 日本 to be assigned, got %+v", assignedKWs)
+	}
+
+	var leakedCount int64
+	if err := db.Model(&model.TagKeyword{}).Where("keyword = ?", "Faraday Future").Count(&leakedCount).Error; err != nil {
+		t.Fatalf("query leaked keyword failed: %v", err)
+	}
+	if leakedCount != 0 {
+		t.Fatalf("expected unlisted keyword Faraday Future never to enter tag_keywords, got count=%d", leakedCount)
 	}
 }

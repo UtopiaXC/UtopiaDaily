@@ -1,0 +1,12 @@
+{
+  "module.hackernews.name": "Hacker News",
+  "module.hackernews.description": "Raccoglie le migliori notizie di tecnologia, programmazione e startup tramite l'API ufficiale Hacker News",
+  "module.hackernews.config.feed_type.desc": "Categoria del feed",
+  "module.hackernews.config.feed_type.hint": "Scegli tra topstories, beststories o newstories",
+  "module.hackernews.config.min_score.desc": "Punteggio minimo",
+  "module.hackernews.config.min_score.hint": "Includi solo articoli con almeno questo punteggio",
+  "module.hackernews.config.max_items.desc": "Massimo elementi",
+  "module.hackernews.config.max_items.hint": "Numero massimo di notizie conservate per esecuzione",
+  "module.hackernews.task.fetch_stories.name": "Recupera Hacker News",
+  "module.hackernews.task.fetch_stories.desc": "Recupera le notizie tech di tendenza dall'API ufficiale Hacker News"
+}

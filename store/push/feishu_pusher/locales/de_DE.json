@@ -1,0 +1,8 @@
+{
+  "module.feishu_pusher.name": "Feishu-Bot",
+  "module.feishu_pusher.description": "Sendet interaktive Nachrichten-Karten über einen Feishu-Gruppenbot-Webhook",
+  "module.feishu_pusher.config.webhook_url.desc": "Webhook-URL",
+  "module.feishu_pusher.config.webhook_url.hint": "Webhook-URL des benutzerdefinierten Feishu-Gruppenbots",
+  "module.feishu_pusher.config.sign_secret.desc": "Signatur-Schlüssel",
+  "module.feishu_pusher.config.sign_secret.hint": "Optionales im Feishu-Bot hinterlegtes HMAC-Geheimnis"
+}

@@ -95,9 +95,27 @@
     }
     var tagsHtml = '';
     if (cfg.show_tags !== false && Array.isArray(item.tags) && item.tags.length > 0) {
-      tagsHtml = '<div class="modern-tags">' + item.tags.map(function (tg) {
-        return '<span class="modern-tag">#' + esc(tg.tag || tg) + '</span>';
-      }).join('') + '</div>';
+      var seenTag = {};
+      var chips = [];
+      item.tags.forEach(function (tg) {
+        var main = (tg && tg.tag) ? String(tg.tag).trim() : String(tg || '').trim();
+        if (main && !seenTag[main]) {
+          seenTag[main] = true;
+          chips.push('<span class="modern-tag">#' + esc(main) + '</span>');
+        }
+        if (tg && Array.isArray(tg.keywords)) {
+          tg.keywords.forEach(function (kw) {
+            var k = String(kw || '').trim();
+            if (k && !seenTag[k]) {
+              seenTag[k] = true;
+              chips.push('<span class="modern-tag" style="opacity:0.85;font-weight:400;">#' + esc(k) + '</span>');
+            }
+          });
+        }
+      });
+      if (chips.length > 0) {
+        tagsHtml = '<div class="modern-tags">' + chips.join('') + '</div>';
+      }
     }
     var summaryHtml = '';
     if (item && item.show_summary_before_content && item.summary) {

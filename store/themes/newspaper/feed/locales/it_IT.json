@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "Feed cronologico",
+  "theme.feed.description": "Layout compatto a flusso cronologico",
+  "theme.feed.config.accent_color.desc": "Colore d'accento attivo",
+  "theme.feed.config.controls_bg.desc": "Sfondo controlli superiori",
+  "theme.feed.config.controls_text.desc": "Colore testo controlli superiori",
+  "theme.feed.config.show_dashboard_link.desc": "Mostra link alla dashboard"
+}

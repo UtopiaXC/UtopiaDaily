@@ -1,0 +1,8 @@
+{
+  "module.oschina_news.name": "Actualités OSChina",
+  "module.oschina_news.description": "Récupère les sorties open source et actualités tech chinoises depuis le RSS officiel OSCHINA",
+  "module.oschina_news.config.max_items.desc": "Nombre maximal d'articles",
+  "module.oschina_news.config.max_items.hint": "Nombre maximal d'actualités conservées par exécution",
+  "module.oschina_news.task.fetch_news.name": "Récupérer les actus OSChina",
+  "module.oschina_news.task.fetch_news.desc": "Récupère les dernières actualités open source depuis le flux RSS OSCHINA"
+}

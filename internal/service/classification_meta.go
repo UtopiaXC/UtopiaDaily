@@ -49,9 +49,9 @@ func ResolveSourceClassificationMeta(
 		effectiveProvider := sysProvider
 		var effectiveProfile *model.TagProfile
 		if modCfg, err := clsRepo.GetModuleConfig(m.ID); err == nil && modCfg != nil && modCfg.OverrideSystem {
-			effectiveProvider = strings.ToLower(strings.TrimSpace(modCfg.Provider))
-			if effectiveProvider == "" {
-				effectiveProvider = "none"
+			modProv := strings.ToLower(strings.TrimSpace(modCfg.Provider))
+			if modProv != "" && modProv != "system" {
+				effectiveProvider = modProv
 			}
 			if modCfg.ProfileID != nil && *modCfg.ProfileID > 0 {
 				if p, ok := profileByID[*modCfg.ProfileID]; ok {
@@ -75,7 +75,13 @@ func ResolveSourceClassificationMeta(
 			for _, g := range effectiveProfile.Groups {
 				tags := make([]SourceTagOptionDTO, 0, len(g.Tags))
 				for _, t := range g.Tags {
-					tags = append(tags, SourceTagOptionDTO{ID: t.ID, Name: t.Name})
+					kws := make([]string, 0, len(t.Keywords))
+					for _, k := range t.Keywords {
+						if kw := strings.TrimSpace(k.Keyword); kw != "" {
+							kws = append(kws, kw)
+						}
+					}
+					tags = append(tags, SourceTagOptionDTO{ID: t.ID, Name: t.Name, Keywords: kws})
 				}
 				groups = append(groups, SourceTagGroupDTO{
 					ID:   g.ID,

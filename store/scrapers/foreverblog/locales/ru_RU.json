@@ -1,0 +1,10 @@
+{
+  "module.foreverblog.name": "Независимые блоги ForeverBlog",
+  "module.foreverblog.description": "Собирает свежие посты китайских независимых блогов из сообщества ForeverBlog",
+  "module.foreverblog.config.feed_url.desc": "URL ленты",
+  "module.foreverblog.config.feed_url.hint": "По умолчанию https://www.foreverblog.cn/feeds.html; поддерживаются и XML-ленты",
+  "module.foreverblog.config.max_items.desc": "Максимум записей",
+  "module.foreverblog.config.max_items.hint": "Максимальное количество записей блогов за один запуск",
+  "module.foreverblog.task.fetch_blogs.name": "Получить блоги",
+  "module.foreverblog.task.fetch_blogs.desc": "Собирает свежие записи со страницы динамической ленты ForeverBlog"
+}

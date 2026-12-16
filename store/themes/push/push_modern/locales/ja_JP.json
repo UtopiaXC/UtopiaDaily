@@ -1,0 +1,7 @@
+{
+  "theme.push_modern.name": "モダンカードブリーフ",
+  "theme.push_modern.description": "スレートヘッダーとカード形式ダイジェストを組み合わせたモダン配信スタイル",
+  "theme.push_modern.config.header_bg.desc": "ヘッダー背景色",
+  "theme.push_modern.config.accent_color.desc": "リンクアクセントカラー",
+  "theme.push_modern.config.show_summary.desc": "記事要約を表示"
+}

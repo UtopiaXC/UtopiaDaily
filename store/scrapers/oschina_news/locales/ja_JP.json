@@ -1,0 +1,8 @@
+{
+  "module.oschina_news.name": "OSChina オープンソース情報",
+  "module.oschina_news.description": "OSCHINA 公式 RSS から中国のオープンソースリリースと技術ニュースを取得します",
+  "module.oschina_news.config.max_items.desc": "最大取得件数",
+  "module.oschina_news.config.max_items.hint": "1回の実行で保持する最大ニュース件数",
+  "module.oschina_news.task.fetch_news.name": "OSChina ニュースを取得",
+  "module.oschina_news.task.fetch_news.desc": "OSCHINA RSS から最新のオープンソースニュースを取得します"
+}

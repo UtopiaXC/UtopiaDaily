@@ -1,0 +1,10 @@
+{
+  "module.ruanyifeng_weekly.name": "Еженедельник и блог Ruanyifeng",
+  "module.ruanyifeng_weekly.description": "Собирает выпуски Technology Enthusiast Weekly и заметки из официального Atom-потока Ruanyifeng",
+  "module.ruanyifeng_weekly.config.only_weekly.desc": "Только выпуски еженедельника",
+  "module.ruanyifeng_weekly.config.only_weekly.hint": "При включении исключает обычные заметки вне еженедельных выпусков",
+  "module.ruanyifeng_weekly.config.max_items.desc": "Максимум записей",
+  "module.ruanyifeng_weekly.config.max_items.hint": "Максимальное количество публикаций за один запуск",
+  "module.ruanyifeng_weekly.task.fetch_blog.name": "Получить еженедельник и блог",
+  "module.ruanyifeng_weekly.task.fetch_blog.desc": "Собирает свежие записи из официальной ленты Atom Ruanyifeng"
+}

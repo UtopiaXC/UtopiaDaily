@@ -413,7 +413,17 @@ export default {
       }
       this.languages = [
         { code: 'en_US', name: 'English' },
-        { code: 'zh_CN', name: '中文' }
+        { code: 'zh_CN', name: '简体中文' },
+        { code: 'zh_TW', name: '繁體中文' },
+        { code: 'ja_JP', name: '日本語' },
+        { code: 'ko_KR', name: '한국어' },
+        { code: 'fr_FR', name: 'Français' },
+        { code: 'de_DE', name: 'Deutsch' },
+        { code: 'ru_RU', name: 'Русский' },
+        { code: 'it_IT', name: 'Italiano' },
+        { code: 'es_ES', name: 'Español' },
+        { code: 'pt_PT', name: 'Português Europeu' },
+        { code: 'pt_BR', name: 'Português do Brasil' }
       ]
     },
     resolveInitialLocale() {
@@ -423,8 +433,20 @@ export default {
         this.currentLocale = stored
         return
       }
-      const nav = (navigator.language || '').toLowerCase()
-      const guessed = nav.includes('zh') ? 'zh_CN' : (this.siteInfo.default_locale || 'en_US')
+      const nav = (navigator.language || '').toLowerCase().replace('_', '-')
+      let guessed = this.siteInfo.default_locale || 'en_US'
+      if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-mo') || nav.includes('hant')) guessed = 'zh_TW'
+      else if (nav.startsWith('zh')) guessed = 'zh_CN'
+      else if (nav.startsWith('ja')) guessed = 'ja_JP'
+      else if (nav.startsWith('ko')) guessed = 'ko_KR'
+      else if (nav.startsWith('fr')) guessed = 'fr_FR'
+      else if (nav.startsWith('de')) guessed = 'de_DE'
+      else if (nav.startsWith('ru')) guessed = 'ru_RU'
+      else if (nav.startsWith('it')) guessed = 'it_IT'
+      else if (nav.startsWith('es')) guessed = 'es_ES'
+      else if (nav.startsWith('pt-br')) guessed = 'pt_BR'
+      else if (nav.startsWith('pt')) guessed = 'pt_PT'
+      else if (nav.startsWith('en')) guessed = 'en_US'
       if (available.size === 0 || available.has(guessed)) {
         this.currentLocale = guessed
         return

@@ -1,0 +1,6 @@
+{
+  "module.wecom_pusher.name": "Групповой бот WeCom",
+  "module.wecom_pusher.description": "Отправляет дайджесты в Markdown в группу WeCom через официального webhook-бота",
+  "module.wecom_pusher.config.webhook_url.desc": "URL вебхука",
+  "module.wecom_pusher.config.webhook_url.hint": "Вебхук группового бота WeCom по умолчанию, если получатель задачи пуст"
+}

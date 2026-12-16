@@ -6,12 +6,948 @@
   "version": "0.0.1",
   "author": "UtopiaXC",
   "configs": [
-    { "key": "uploader_id", "type": "array", "default_items": [], "sort_order": 1 },
-    { "key": "ranking_limit", "type": "int", "default_value": "20", "sort_order": 2 },
-    { "key": "cookie", "type": "password", "secret": true, "default_value": "", "sort_order": 3 }
+    {
+      "key": "uploader_id",
+      "type": "array",
+      "default_items": [],
+      "sort_order": 1
+    },
+    {
+      "key": "ranking_limit",
+      "type": "int",
+      "default_value": "20",
+      "sort_order": 2
+    },
+    {
+      "key": "cookie",
+      "type": "password",
+      "secret": true,
+      "default_value": "",
+      "sort_order": 3
+    }
   ],
   "tasks": [
-    { "key": "fetch_ranking", "default_cron": "0 */2 * * *", "default_enabled": false },
-    { "key": "fetch_update", "default_cron": "*/30 * * * *", "default_enabled": false }
-  ]
+    {
+      "key": "fetch_ranking",
+      "default_cron": "0 */2 * * *",
+      "default_enabled": false
+    },
+    {
+      "key": "fetch_update",
+      "default_cron": "*/30 * * * *",
+      "default_enabled": false
+    }
+  ],
+  "taxonomy": {
+    "name": "Bilibili Video Taxonomy",
+    "name_i18n": {
+      "zh_CN": "B站视频分类",
+      "en_US": "Bilibili Video Taxonomy",
+      "zh_TW": "B 站影片分類",
+      "ja_JP": "Bilibili 動画分類",
+      "ko_KR": "Bilibili 동영상 분류",
+      "fr_FR": "Taxonomie vidéo Bilibili",
+      "de_DE": "Bilibili Video-Taxonomie",
+      "ru_RU": "Классификация видео Bilibili",
+      "it_IT": "Tassonomia Video Bilibili",
+      "es_ES": "Taxonomía de vídeo Bilibili",
+      "pt_PT": "Taxonomia de Vídeo Bilibili",
+      "pt_BR": "Taxonomia de Vídeos Bilibili"
+    },
+    "description": "Tailored 3-tier video classification for Bilibili rankings and creator feeds",
+    "description_i18n": {
+      "zh_CN": "专为 B 站排行榜与关注 UP 主动态定制的三级分类方案",
+      "en_US": "Tailored 3-tier video classification for Bilibili rankings and creator feeds",
+      "zh_TW": "專為 B 站排行榜與關注 UP 主動態定製的三級分類方案",
+      "ja_JP": "Bilibili ランキングと投稿者フィード向けの3階層動画分類テンプレート",
+      "ko_KR": "Bilibili 인기 순위와 크리에이터 피드를 위한 3단계 동영상 분류 체계",
+      "fr_FR": "Classification vidéo à 3 niveaux adaptée aux classements et suivis Bilibili",
+      "de_DE": "Dreistufige Videoklassifikation für Bilibili-Charts und Creator-Feeds",
+      "ru_RU": "Трёхуровневая классификация видео для рейтингов и лент авторов Bilibili",
+      "it_IT": "Classificazione video a 3 livelli per classifiche e feed dei creatori Bilibili",
+      "es_ES": "Clasificación en 3 niveles para rankings y novedades de creadores en Bilibili",
+      "pt_PT": "Classificação de vídeo em 3 níveis para tabelas e feeds de criadores Bilibili",
+      "pt_BR": "Classificação de vídeos em 3 níveis para rankings e feeds de criadores Bilibili"
+    },
+    "groups": [
+      {
+        "name": "Feed Source",
+        "name_i18n": {
+          "zh_CN": "内容来源",
+          "en_US": "Feed Source",
+          "zh_TW": "內容來源",
+          "ja_JP": "フィード種別",
+          "ko_KR": "피드 출처",
+          "fr_FR": "Source du flux",
+          "de_DE": "Feed-Quelle",
+          "ru_RU": "Источник ленты",
+          "it_IT": "Fonte del feed",
+          "es_ES": "Origen del feed",
+          "pt_PT": "Origem do feed",
+          "pt_BR": "Origem do feed"
+        },
+        "selection_mode": "single",
+        "max_results": 1,
+        "tags": [
+          {
+            "name": "Trending Ranking",
+            "name_i18n": {
+              "zh_CN": "全站热门榜",
+              "en_US": "Trending Ranking",
+              "zh_TW": "全站熱門榜",
+              "ja_JP": "人気ランキング",
+              "ko_KR": "인기 순위",
+              "fr_FR": "Classement tendance",
+              "de_DE": "Trend-Ranking",
+              "ru_RU": "Рейтинг трендов",
+              "it_IT": "Classifica tendenze",
+              "es_ES": "Ranking de tendencias",
+              "pt_PT": "Tabela de tendências",
+              "pt_BR": "Ranking de tendências"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "排行榜",
+                "热门",
+                "播放量",
+                "全站榜",
+                "飙升"
+              ],
+              "en_US": [
+                "ranking",
+                "trending",
+                "hot",
+                "popular"
+              ],
+              "zh_TW": [
+                "排行榜",
+                "熱門",
+                "播放量",
+                "全站榜",
+                "飆升"
+              ],
+              "ja_JP": [
+                "ランキング",
+                "トレンド",
+                "人気",
+                "注目"
+              ],
+              "ko_KR": [
+                "인기 순위",
+                "트렌드",
+                "인기",
+                "급상승"
+              ],
+              "fr_FR": [
+                "classement",
+                "tendance",
+                "chaud",
+                "populaire"
+              ],
+              "de_DE": [
+                "Ranking",
+                "Trend",
+                "beliebt",
+                "populär"
+              ],
+              "ru_RU": [
+                "рейтинг",
+                "тренды",
+                "популярное",
+                "топ"
+              ],
+              "it_IT": [
+                "classifica",
+                "tendenze",
+                "popolare",
+                "virale"
+              ],
+              "es_ES": [
+                "ranking",
+                "tendencias",
+                "popular",
+                "destacado"
+              ],
+              "pt_PT": [
+                "classificação",
+                "tendências",
+                "popular",
+                "em destaque"
+              ],
+              "pt_BR": [
+                "ranking",
+                "tendências",
+                "popular",
+                "em alta"
+              ]
+            }
+          },
+          {
+            "name": "Creator Update",
+            "name_i18n": {
+              "zh_CN": "UP主更新",
+              "en_US": "Creator Update",
+              "zh_TW": "UP 主更新",
+              "ja_JP": "投稿者アップデート",
+              "ko_KR": "크리에이터 업데이트",
+              "fr_FR": "Mise à jour créateur",
+              "de_DE": "Creator-Update",
+              "ru_RU": "Обновление автора",
+              "it_IT": "Aggiornamento creatore",
+              "es_ES": "Novedad de creador",
+              "pt_PT": "Atualização de criador",
+              "pt_BR": "Atualização de criador"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "UP主",
+                "投稿",
+                "动态",
+                "更新",
+                "专栏"
+              ],
+              "en_US": [
+                "creator",
+                "uploader",
+                "update",
+                "feed"
+              ],
+              "zh_TW": [
+                "UP主",
+                "投稿",
+                "動態",
+                "更新",
+                "專欄"
+              ],
+              "ja_JP": [
+                "投稿者",
+                "アップロード",
+                "更新",
+                "フィード"
+              ],
+              "ko_KR": [
+                "크리에이터",
+                "업로더",
+                "업데이트",
+                "피드"
+              ],
+              "fr_FR": [
+                "créateur",
+                "chaîne",
+                "mise à jour",
+                "flux"
+              ],
+              "de_DE": [
+                "Creator",
+                "Uploader",
+                "Update",
+                "Feed"
+              ],
+              "ru_RU": [
+                "автор",
+                "загрузка",
+                "обновление",
+                "лента"
+              ],
+              "it_IT": [
+                "creatore",
+                "autore",
+                "aggiornamento",
+                "feed"
+              ],
+              "es_ES": [
+                "creador",
+                "autor",
+                "actualización",
+                "feed"
+              ],
+              "pt_PT": [
+                "criador",
+                "autor",
+                "atualização",
+                "feed"
+              ],
+              "pt_BR": [
+                "criador",
+                "autor",
+                "atualização",
+                "feed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Channel Topic",
+        "name_i18n": {
+          "zh_CN": "视频分区",
+          "en_US": "Channel Topic",
+          "zh_TW": "影片分區",
+          "ja_JP": "チャンネルトピック",
+          "ko_KR": "채널 주제",
+          "fr_FR": "Thématique",
+          "de_DE": "Kanal-Thema",
+          "ru_RU": "Тематика раздела",
+          "it_IT": "Tema del canale",
+          "es_ES": "Temática del canal",
+          "pt_PT": "Tema do canal",
+          "pt_BR": "Tema do canal"
+        },
+        "selection_mode": "limit",
+        "max_results": 3,
+        "tags": [
+          {
+            "name": "Tech & Digital",
+            "name_i18n": {
+              "zh_CN": "科技数码",
+              "en_US": "Tech & Digital",
+              "zh_TW": "科技數位",
+              "ja_JP": "テック・デジタル",
+              "ko_KR": "테크 및 디지털",
+              "fr_FR": "Tech et numérique",
+              "de_DE": "Technik & Digitales",
+              "ru_RU": "Техника и гаджеты",
+              "it_IT": "Tecnologia e digitale",
+              "es_ES": "Tecnología y digital",
+              "pt_PT": "Tecnologia e digital",
+              "pt_BR": "Tecnologia e digital"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "评测",
+                "装机",
+                "显卡",
+                "手机",
+                "AI",
+                "教程",
+                "硬件"
+              ],
+              "en_US": [
+                "review",
+                "hardware",
+                "phone",
+                "AI",
+                "tutorial",
+                "PC"
+              ],
+              "zh_TW": [
+                "評測",
+                "裝機",
+                "顯示卡",
+                "手機",
+                "AI",
+                "教學",
+                "硬體"
+              ],
+              "ja_JP": [
+                "レビュー",
+                "ハードウェア",
+                "スマホ",
+                "AI",
+                "解説",
+                "PC"
+              ],
+              "ko_KR": [
+                "리뷰",
+                "하드웨어",
+                "스마트폰",
+                "AI",
+                "튜토리얼",
+                "PC"
+              ],
+              "fr_FR": [
+                "test",
+                "matériel",
+                "smartphone",
+                "IA",
+                "tutoriel",
+                "PC"
+              ],
+              "de_DE": [
+                "Test",
+                "Hardware",
+                "Smartphone",
+                "KI",
+                "Tutorial",
+                "PC"
+              ],
+              "ru_RU": [
+                "обзор",
+                "железо",
+                "смартфон",
+                "ИИ",
+                "гайд",
+                "ПК"
+              ],
+              "it_IT": [
+                "recensione",
+                "hardware",
+                "smartphone",
+                "IA",
+                "tutorial",
+                "PC"
+              ],
+              "es_ES": [
+                "análisis",
+                "hardware",
+                "teléfono",
+                "IA",
+                "tutorial",
+                "PC"
+              ],
+              "pt_PT": [
+                "análise",
+                "hardware",
+                "telemóvel",
+                "IA",
+                "tutorial",
+                "PC"
+              ],
+              "pt_BR": [
+                "review",
+                "hardware",
+                "celular",
+                "IA",
+                "tutorial",
+                "PC"
+              ]
+            }
+          },
+          {
+            "name": "Knowledge & Science",
+            "name_i18n": {
+              "zh_CN": "知识科普",
+              "en_US": "Knowledge & Science",
+              "zh_TW": "知識科普",
+              "ja_JP": "知識・科学",
+              "ko_KR": "지식 및 과학",
+              "fr_FR": "Savoir et sciences",
+              "de_DE": "Wissen & Wissenschaft",
+              "ru_RU": "Знания и наука",
+              "it_IT": "Conoscenza e scienza",
+              "es_ES": "Conocimiento y ciencia",
+              "pt_PT": "Conhecimento e ciência",
+              "pt_BR": "Conhecimento e ciência"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "科普",
+                "历史",
+                "人文",
+                "商业",
+                "实验",
+                "公开课"
+              ],
+              "en_US": [
+                "science",
+                "history",
+                "economics",
+                "education",
+                "documentary"
+              ],
+              "zh_TW": [
+                "科普",
+                "歷史",
+                "人文",
+                "商業",
+                "實驗",
+                "公開課"
+              ],
+              "ja_JP": [
+                "科学",
+                "歴史",
+                "経済",
+                "教養",
+                "ドキュメンタリー"
+              ],
+              "ko_KR": [
+                "과학",
+                "역사",
+                "경제",
+                "교육",
+                "다큐멘터리"
+              ],
+              "fr_FR": [
+                "sciences",
+                "histoire",
+                "économie",
+                "éducation",
+                "documentaire"
+              ],
+              "de_DE": [
+                "Wissenschaft",
+                "Geschichte",
+                "Wirtschaft",
+                "Bildung",
+                "Doku"
+              ],
+              "ru_RU": [
+                "наука",
+                "история",
+                "экономика",
+                "образование",
+                "документалистика"
+              ],
+              "it_IT": [
+                "scienza",
+                "storia",
+                "economia",
+                "istruzione",
+                "documentario"
+              ],
+              "es_ES": [
+                "ciencia",
+                "historia",
+                "economía",
+                "educación",
+                "documental"
+              ],
+              "pt_PT": [
+                "ciência",
+                "história",
+                "economia",
+                "educação",
+                "documentário"
+              ],
+              "pt_BR": [
+                "ciência",
+                "história",
+                "economia",
+                "educação",
+                "documentário"
+              ]
+            }
+          },
+          {
+            "name": "Gaming",
+            "name_i18n": {
+              "zh_CN": "游戏实况",
+              "en_US": "Gaming",
+              "zh_TW": "遊戲實況",
+              "ja_JP": "ゲーム実況",
+              "ko_KR": "게임",
+              "fr_FR": "Jeux vidéo",
+              "de_DE": "Gaming",
+              "ru_RU": "Игры",
+              "it_IT": "Gaming",
+              "es_ES": "Videojuegos",
+              "pt_PT": "Videojogos",
+              "pt_BR": "Jogos"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "游戏",
+                "实况",
+                "攻略",
+                "单机",
+                "二次元手游",
+                "电竞"
+              ],
+              "en_US": [
+                "gaming",
+                "walkthrough",
+                "esports",
+                "gameplay",
+                "RPG"
+              ],
+              "zh_TW": [
+                "遊戲",
+                "實況",
+                "攻略",
+                "單機",
+                "手遊",
+                "電競"
+              ],
+              "ja_JP": [
+                "ゲーム",
+                "実況",
+                "攻略",
+                "eスポーツ",
+                "RPG"
+              ],
+              "ko_KR": [
+                "게임",
+                "공략",
+                "이스포츠",
+                "플레이",
+                "RPG"
+              ],
+              "fr_FR": [
+                "jeu vidéo",
+                "guide",
+                "esport",
+                "gameplay",
+                "RPG"
+              ],
+              "de_DE": [
+                "Gaming",
+                "Walkthrough",
+                "Esport",
+                "Gameplay",
+                "RPG"
+              ],
+              "ru_RU": [
+                "игры",
+                "прохождение",
+                "киберспорт",
+                "геймплей",
+                "RPG"
+              ],
+              "it_IT": [
+                "videogiochi",
+                "guida",
+                "esport",
+                "gameplay",
+                "RPG"
+              ],
+              "es_ES": [
+                "videojuegos",
+                "guía",
+                "esports",
+                "gameplay",
+                "RPG"
+              ],
+              "pt_PT": [
+                "jogos",
+                "guia",
+                "esports",
+                "jogabilidade",
+                "RPG"
+              ],
+              "pt_BR": [
+                "jogos",
+                "detonado",
+                "esports",
+                "gameplay",
+                "RPG"
+              ]
+            }
+          },
+          {
+            "name": "ACG & Anime",
+            "name_i18n": {
+              "zh_CN": "动画二次元",
+              "en_US": "ACG & Anime",
+              "zh_TW": "動畫二次元",
+              "ja_JP": "アニメ・ACG",
+              "ko_KR": "애니 및 ACG",
+              "fr_FR": "ACG et Animé",
+              "de_DE": "ACG & Anime",
+              "ru_RU": "ACG и аниме",
+              "it_IT": "ACG e Anime",
+              "es_ES": "ACG y Anime",
+              "pt_PT": "ACG e Anime",
+              "pt_BR": "ACG e Anime"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "番剧",
+                "MAD",
+                "AMV",
+                "手书",
+                "漫评",
+                "二创"
+              ],
+              "en_US": [
+                "anime",
+                "MAD",
+                "AMV",
+                "doujin",
+                "cosplay"
+              ],
+              "zh_TW": [
+                "番劇",
+                "MAD",
+                "AMV",
+                "手書",
+                "漫評",
+                "二創"
+              ],
+              "ja_JP": [
+                "アニメ",
+                "MAD",
+                "AMV",
+                "同人",
+                "コスプレ"
+              ],
+              "ko_KR": [
+                "애니",
+                "MAD",
+                "AMV",
+                "동인",
+                "코스프레"
+              ],
+              "fr_FR": [
+                "animé",
+                "MAD",
+                "AMV",
+                "doujin",
+                "cosplay"
+              ],
+              "de_DE": [
+                "Anime",
+                "MAD",
+                "AMV",
+                "Doujin",
+                "Cosplay"
+              ],
+              "ru_RU": [
+                "аниме",
+                "MAD",
+                "AMV",
+                "додзинси",
+                "косплей"
+              ],
+              "it_IT": [
+                "anime",
+                "MAD",
+                "AMV",
+                "doujin",
+                "cosplay"
+              ],
+              "es_ES": [
+                "anime",
+                "MAD",
+                "AMV",
+                "doujin",
+                "cosplay"
+              ],
+              "pt_PT": [
+                "anime",
+                "MAD",
+                "AMV",
+                "doujin",
+                "cosplay"
+              ],
+              "pt_BR": [
+                "anime",
+                "MAD",
+                "AMV",
+                "doujin",
+                "cosplay"
+              ]
+            }
+          },
+          {
+            "name": "Film & Music",
+            "name_i18n": {
+              "zh_CN": "影视与音乐",
+              "en_US": "Film & Music",
+              "zh_TW": "影視與音樂",
+              "ja_JP": "映画・音楽",
+              "ko_KR": "영화 및 음악",
+              "fr_FR": "Cinéma et musique",
+              "de_DE": "Film & Musik",
+              "ru_RU": "Кино и музыка",
+              "it_IT": "Cinema e musica",
+              "es_ES": "Cine y música",
+              "pt_PT": "Cinema e música",
+              "pt_BR": "Filmes e música"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "电影解说",
+                "翻唱",
+                "演奏",
+                "混剪",
+                "鬼畜",
+                "MV"
+              ],
+              "en_US": [
+                "movie",
+                "cover",
+                "music",
+                "remix",
+                "MV"
+              ],
+              "zh_TW": [
+                "電影解說",
+                "翻唱",
+                "演奏",
+                "混剪",
+                "鬼畜",
+                "MV"
+              ],
+              "ja_JP": [
+                "映画",
+                "カバー",
+                "音楽",
+                "リミックス",
+                "MV"
+              ],
+              "ko_KR": [
+                "영화",
+                "커버",
+                "음악",
+                "리믹스",
+                "MV"
+              ],
+              "fr_FR": [
+                "cinéma",
+                "reprise",
+                "musique",
+                "remix",
+                "clip"
+              ],
+              "de_DE": [
+                "Film",
+                "Cover",
+                "Musik",
+                "Remix",
+                "MV"
+              ],
+              "ru_RU": [
+                "кино",
+                "кавер",
+                "музыка",
+                "ремикс",
+                "клип"
+              ],
+              "it_IT": [
+                "cinema",
+                "cover",
+                "musica",
+                "remix",
+                "MV"
+              ],
+              "es_ES": [
+                "película",
+                "versión",
+                "música",
+                "remix",
+                "videoclip"
+              ],
+              "pt_PT": [
+                "filme",
+                "versão",
+                "música",
+                "remistura",
+                "videoclipe"
+              ],
+              "pt_BR": [
+                "filme",
+                "cover",
+                "música",
+                "remix",
+                "videoclipe"
+              ]
+            }
+          },
+          {
+            "name": "Lifestyle & Vlog",
+            "name_i18n": {
+              "zh_CN": "生活与美食",
+              "en_US": "Lifestyle & Vlog",
+              "zh_TW": "生活與美食",
+              "ja_JP": "ライフスタイル・Vlog",
+              "ko_KR": "라이프스타일 및 브이로그",
+              "fr_FR": "Art de vivre et Vlog",
+              "de_DE": "Lifestyle & Vlog",
+              "ru_RU": "Лайфстайл и влоги",
+              "it_IT": "Lifestyle e Vlog",
+              "es_ES": "Estilo de vida y Vlog",
+              "pt_PT": "Estilo de vida e Vlog",
+              "pt_BR": "Estilo de vida e Vlog"
+            },
+            "priority": 7,
+            "keywords_i18n": {
+              "zh_CN": [
+                "Vlog",
+                "美食",
+                "探店",
+                "手工",
+                "旅行",
+                "日常"
+              ],
+              "en_US": [
+                "vlog",
+                "food",
+                "travel",
+                "DIY",
+                "daily"
+              ],
+              "zh_TW": [
+                "Vlog",
+                "美食",
+                "探店",
+                "手作",
+                "旅行",
+                "日常"
+              ],
+              "ja_JP": [
+                "Vlog",
+                "グルメ",
+                "旅行",
+                "DIY",
+                "日常"
+              ],
+              "ko_KR": [
+                "브이로그",
+                "음식",
+                "여행",
+                "DIY",
+                "일상"
+              ],
+              "fr_FR": [
+                "vlog",
+                "cuisine",
+                "voyage",
+                "bricolage",
+                "quotidien"
+              ],
+              "de_DE": [
+                "Vlog",
+                "Essen",
+                "Reisen",
+                "DIY",
+                "Alltag"
+              ],
+              "ru_RU": [
+                "влог",
+                "еда",
+                "путешествия",
+                "своими руками",
+                "быт"
+              ],
+              "it_IT": [
+                "vlog",
+                "cucina",
+                "viaggi",
+                "fai da te",
+                "quotidiano"
+              ],
+              "es_ES": [
+                "vlog",
+                "gastronomía",
+                "viajes",
+                "manualidades",
+                "diario"
+              ],
+              "pt_PT": [
+                "vlog",
+                "gastronomia",
+                "viagens",
+                "bricolage",
+                "dia a dia"
+              ],
+              "pt_BR": [
+                "vlog",
+                "comida",
+                "viagens",
+                "faça você mesmo",
+                "dia a dia"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
 }

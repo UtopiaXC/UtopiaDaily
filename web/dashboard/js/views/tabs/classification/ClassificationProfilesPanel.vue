@@ -65,37 +65,17 @@
                     </div>
 
                     <div v-if="canEdit" class="flex flex-wrap items-center gap-2">
-                        <div class="relative">
-                            <button
-                                type="button"
-                                @click="templateMenuOpen = !templateMenuOpen"
-                                :disabled="loadingTemplate"
-                                class="ui-btn-secondary text-xs py-1 px-2.5"
-                            >
-                                <span class="material-icons text-[15px]">auto_fix_high</span>
-                                <span>{{ t('classification.import_template') }}</span>
-                                <span class="material-icons text-[15px]">expand_more</span>
-                            </button>
-                            <div
-                                v-if="templateMenuOpen"
-                                class="absolute right-0 mt-1 w-44 rounded-md bg-white dark:bg-[#18181c] border border-slate-200 dark:border-white/[0.12] shadow-lg py-1 z-20"
-                            >
-                                <button
-                                    type="button"
-                                    @click="triggerTemplate('zh_CN')"
-                                    class="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#28282e]"
-                                >
-                                    {{ t('classification.profile_load_zh') }}
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="triggerTemplate('en_US')"
-                                    class="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#28282e]"
-                                >
-                                    {{ t('classification.profile_load_en') }}
-                                </button>
-                            </div>
-                        </div>
+                        <button
+                            type="button"
+                            @click="$emit('load-template', currentLocale)"
+                            :disabled="loadingTemplate"
+                            class="ui-btn-secondary text-xs py-1 px-2.5"
+                        >
+                            <span class="material-icons text-[15px]" :class="{ 'animate-spin': loadingTemplate }">
+                                {{ loadingTemplate ? 'sync' : 'auto_fix_high' }}
+                            </span>
+                            <span>{{ t('classification.import_template') }}</span>
+                        </button>
 
                         <button
                             v-if="profiles.length > 1"
@@ -153,6 +133,12 @@
                             <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                                 {{ t('classification.groups_title') }}
                             </span>
+                            <div class="relative group flex items-center">
+                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
+                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
+                                    {{ t('classification.subtag_rule_hint') }}
+                                </div>
+                            </div>
                             <button
                                 v-if="profileDraft.groups.length > 0"
                                 type="button"
@@ -354,6 +340,7 @@ export default {
         canEdit: Boolean,
         savingProfile: Boolean,
         loadingTemplate: Boolean,
+        currentLocale: { type: String, default: 'en_US' },
         t: { type: Function, required: true }
     },
     emits: [
@@ -366,7 +353,6 @@ export default {
     data() {
         return {
             expandedGroups: { 0: true },
-            templateMenuOpen: false,
             keywordDrafts: {}
         };
     },
@@ -384,7 +370,6 @@ export default {
         'profileDraft.id'() {
             this.expandedGroups = { 0: true };
             this.keywordDrafts = {};
-            this.templateMenuOpen = false;
         }
     },
     methods: {
@@ -407,10 +392,6 @@ export default {
                 next[idx] = target;
             });
             this.expandedGroups = next;
-        },
-        triggerTemplate(locale) {
-            this.templateMenuOpen = false;
-            this.$emit('load-template', locale);
         },
         addGroupAndExpand() {
             if (!this.profileDraft) return;

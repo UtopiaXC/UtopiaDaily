@@ -70,6 +70,7 @@ The URL configured by administrators must return UTF-8 JSON matching the followi
   - `min_core_version` (`string`, optional): Minimum UtopiaDaily core version required. Packages requiring a newer core version are marked incompatible and blocked from installation.
   - `author` (`string`, required): Author name or handle.
   - `runtime` (`string`, optional): Recommended for `scraper` and `push` items, e.g. `python`, `node`, `typescript`.
+  - `has_taxonomy` (`boolean`, optional): True when a `scraper` plugin bundles an optional built-in `taxonomy` object in `manifest.json` for domain-specific classification.
   - `tags` (`string[]`, optional): Search keywords.
   - `download_url` (`string`, required): Direct HTTP or HTTPS URL to a `.zip` or `.tar.gz` archive, up to 50 MB.
   - `sha256` (`string`, recommended): Lowercase hex SHA-256 checksum of the archive file. When provided, UtopiaDaily aborts installation on mismatch.

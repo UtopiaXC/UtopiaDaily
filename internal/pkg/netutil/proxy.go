@@ -8,40 +8,35 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	xproxy "golang.org/x/net/proxy"
 )
 
-// ProxyConfig defines global outbound proxy settings for HTTP clients and plugin subprocesses.
+// ProxyConfig defines outbound proxy settings scoped explicitly to a module context.
 type ProxyConfig struct {
 	Enabled bool
 	URL     string
 	NoProxy string
 }
 
-var (
-	providerMu sync.RWMutex
-	providerFn func() ProxyConfig
-)
+type proxyCtxKey struct{}
 
-// SetProxyProvider registers the global callback used to read live proxy settings.
-func SetProxyProvider(fn func() ProxyConfig) {
-	providerMu.Lock()
-	defer providerMu.Unlock()
-	providerFn = fn
+// WithProxyConfig attaches a module-specific outbound proxy configuration to ctx.
+func WithProxyConfig(ctx context.Context, cfg ProxyConfig) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, proxyCtxKey{}, cfg)
 }
 
-// CurrentProxyConfig returns the active proxy configuration from the registered provider.
-func CurrentProxyConfig() ProxyConfig {
-	providerMu.RLock()
-	fn := providerFn
-	providerMu.RUnlock()
-	if fn == nil {
-		return ProxyConfig{}
+// ProxyConfigFromContext extracts an explicit module-scoped proxy configuration from ctx.
+func ProxyConfigFromContext(ctx context.Context) (ProxyConfig, bool) {
+	if ctx == nil {
+		return ProxyConfig{}, false
 	}
-	return fn()
+	cfg, ok := ctx.Value(proxyCtxKey{}).(ProxyConfig)
+	return cfg, ok
 }
 
 // ValidateProxyURL validates that a proxy URL uses a supported scheme (http, https, socks5, socks5h) and includes a host.
@@ -168,13 +163,29 @@ func buildSOCKS5Dialer(parsed *url.URL) (xproxy.Dialer, error) {
 	return xproxy.FromURL(&norm, direct)
 }
 
-// NewHTTPClient builds an *http.Client using the current global proxy settings.
-// If proxy settings are invalid, it falls back cleanly to an unproxied client so callers never crash.
-func NewHTTPClient(timeout time.Duration) *http.Client {
-	tr, err := BuildHTTPTransport(CurrentProxyConfig())
+// NewHTTPClientWithProxy builds an *http.Client using the explicit proxy configuration.
+func NewHTTPClientWithProxy(cfg ProxyConfig, timeout time.Duration) *http.Client {
+	tr, err := BuildHTTPTransport(cfg)
 	if err != nil {
 		tr = http.DefaultTransport.(*http.Transport).Clone()
 	}
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: tr,
+	}
+}
+
+// NewHTTPClientWithContext builds an *http.Client respecting any proxy attached to ctx.
+func NewHTTPClientWithContext(ctx context.Context, timeout time.Duration) *http.Client {
+	if cfg, ok := ProxyConfigFromContext(ctx); ok && cfg.Enabled {
+		return NewHTTPClientWithProxy(cfg, timeout)
+	}
+	return NewHTTPClient(timeout)
+}
+
+// NewHTTPClient builds a direct *http.Client with no implicit global proxy.
+func NewHTTPClient(timeout time.Duration) *http.Client {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
 	return &http.Client{
 		Timeout:   timeout,
 		Transport: tr,

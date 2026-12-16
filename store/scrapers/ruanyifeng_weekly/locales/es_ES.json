@@ -1,0 +1,10 @@
+{
+  "module.ruanyifeng_weekly.name": "Semanario y blog de Ruanyifeng",
+  "module.ruanyifeng_weekly.description": "Recopila Technology Enthusiast Weekly y ensayos desde el feed Atom oficial de Ruanyifeng",
+  "module.ruanyifeng_weekly.config.only_weekly.desc": "Solo números semanales",
+  "module.ruanyifeng_weekly.config.only_weekly.hint": "Si se activa, excluye los artículos que no pertenecen al semanario",
+  "module.ruanyifeng_weekly.config.max_items.desc": "Máximo de elementos",
+  "module.ruanyifeng_weekly.config.max_items.hint": "Número máximo de artículos retenidos por ejecución",
+  "module.ruanyifeng_weekly.task.fetch_blog.name": "Obtener semanario y blog",
+  "module.ruanyifeng_weekly.task.fetch_blog.desc": "Recopila las últimas entradas del feed Atom oficial de Ruanyifeng"
+}

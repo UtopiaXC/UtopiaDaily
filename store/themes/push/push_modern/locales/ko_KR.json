@@ -1,0 +1,7 @@
+{
+  "theme.push_modern.name": "모던 카드 브리프",
+  "theme.push_modern.description": "깔끔한 슬레이트 헤더와 카드형 요약 블록의 모던 푸시 테마",
+  "theme.push_modern.config.header_bg.desc": "헤더 배경색",
+  "theme.push_modern.config.accent_color.desc": "링크 강조 색상",
+  "theme.push_modern.config.show_summary.desc": "기사 요약 표시"
+}

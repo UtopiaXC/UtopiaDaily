@@ -245,6 +245,41 @@ func (ctl *AuthController) Verify2FA(c *gin.Context) {
 	common.RespondSuccess(c, resp)
 }
 
+func (ctl *AuthController) BeginPasskey2FA(c *gin.Context) {
+	var req struct {
+		TempToken string `json:"temp_token"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	sessionID, options, err := ctl.authSvc.BeginPasskey2FA(req.TempToken, c.GetHeader("Origin"), c.Request.Host)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{
+		"session_id": sessionID,
+		"options":    options,
+	})
+}
+
+func (ctl *AuthController) FinishPasskey2FA(c *gin.Context) {
+	tempToken := firstNonEmpty(c.Query("temp_token"), c.GetHeader("X-2FA-Token"))
+	sessionID := firstNonEmpty(c.Query("session_id"), c.GetHeader("X-Passkey-Session"))
+	rawBody, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
+	if err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	resp, err := ctl.authSvc.FinishPasskey2FA(tempToken, sessionID, c.GetHeader("Origin"), c.Request.Host, rawBody, c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, resp)
+}
+
 func (ctl *AuthController) Setup2FA(c *gin.Context) {
 	user, ok := security.CurrentUser(c)
 	if !ok {

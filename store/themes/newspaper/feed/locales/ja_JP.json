@@ -1,0 +1,8 @@
+{
+  "theme.feed.name": "タイムラインフィード",
+  "theme.feed.description": "見やすく高密度な時系列タイムラインレイアウト",
+  "theme.feed.config.accent_color.desc": "アクティブアクセントカラー",
+  "theme.feed.config.controls_bg.desc": "上部コントロール背景色",
+  "theme.feed.config.controls_text.desc": "上部コントロール文字色",
+  "theme.feed.config.show_dashboard_link.desc": "管理画面リンクを表示"
+}

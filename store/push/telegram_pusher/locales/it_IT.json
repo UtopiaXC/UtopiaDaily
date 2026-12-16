@@ -1,0 +1,13 @@
+{
+  "module.telegram_pusher.name": "Push Bot Telegram",
+  "module.telegram_pusher.description": "Invia rassegne di notizie a utenti, gruppi o canali tramite API Bot Telegram",
+  "module.telegram_pusher.config.bot_token.desc": "Token del bot",
+  "module.telegram_pusher.config.bot_token.hint": "Token del bot ottenuto da BotFather",
+  "module.telegram_pusher.config.default_chat_id.desc": "Chat ID predefinito",
+  "module.telegram_pusher.config.default_chat_id.hint": "chat_id o handle del canale usato quando il destinatario è vuoto",
+  "module.telegram_pusher.config.api_base_url.desc": "URL base API",
+  "module.telegram_pusher.config.api_base_url.hint": "Predefinito https://api.telegram.org; supporta reverse proxy personalizzati",
+  "module.telegram_pusher.config.parse_mode.desc": "Modalità di formattazione",
+  "module.telegram_pusher.config.parse_mode.hint": "Scegli formattazione HTML, Markdown o testo semplice",
+  "module.telegram_pusher.config.disable_web_page_preview.desc": "Disattiva anteprima link"
+}

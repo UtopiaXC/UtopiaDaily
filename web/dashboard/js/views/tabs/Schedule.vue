@@ -1,27 +1,54 @@
 <template>
     <div class="ui-surface flex flex-col h-full">
-        <div class="ui-surface-header flex flex-wrap justify-between items-center gap-3">
-            <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('schedule.title') }}</h1>
-            <div class="flex items-center gap-2">
+        <div class="ui-surface-header pb-0 flex flex-col gap-3">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+                <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('schedule.title') }}</h1>
+                <div class="flex items-center gap-2">
+                    <button
+                        v-if="activeTab === 'jobs' && canEdit && jobs.length > 0"
+                        @click="saveAll"
+                        :disabled="savingAll"
+                        class="ui-btn-primary text-xs py-1.5 px-3"
+                    >
+                        <span class="material-icons text-[15px]" :class="{ 'animate-spin': savingAll }">
+                            {{ savingAll ? 'sync' : 'save' }}
+                        </span>
+                        <span>{{ savingAll ? t('common.saving') : t('schedule.save_all') }}</span>
+                    </button>
+                    <button @click="refreshActive" class="ui-btn-secondary">
+                        <span class="material-icons text-[16px]" :class="{ 'animate-spin': activeTab === 'jobs' ? loading : loadingHistory }">refresh</span>
+                        <span>{{ t('common.refresh') }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex gap-6 overflow-x-auto">
                 <button
-                    v-if="canEdit && jobs.length > 0"
-                    @click="saveAll"
-                    :disabled="savingAll"
-                    class="ui-btn-primary text-xs py-1.5 px-3"
+                    @click="switchTab('jobs')"
+                    :class="[
+                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
+                        activeTab === 'jobs'
+                            ? 'border-[#18a058] dark:border-[#63e2b7] text-[#18a058] dark:text-[#63e2b7]'
+                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    ]"
                 >
-                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': savingAll }">
-                        {{ savingAll ? 'sync' : 'save' }}
-                    </span>
-                    <span>{{ savingAll ? t('common.saving') : t('schedule.save_all') }}</span>
+                    {{ t('schedule.tab.jobs') }}
                 </button>
-                <button @click="fetchJobs" class="ui-btn-secondary">
-                    <span class="material-icons text-[16px]" :class="{ 'animate-spin': loading }">refresh</span>
-                    <span>{{ t('common.refresh') }}</span>
+                <button
+                    @click="switchTab('history')"
+                    :class="[
+                        'pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
+                        activeTab === 'history'
+                            ? 'border-[#18a058] dark:border-[#63e2b7] text-[#18a058] dark:text-[#63e2b7]'
+                            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    ]"
+                >
+                    {{ t('schedule.tab.history') }}
                 </button>
             </div>
         </div>
 
-        <div class="p-5 flex-1 overflow-y-auto">
+        <div v-if="activeTab === 'jobs'" class="p-5 flex-1 overflow-y-auto">
             <div class="overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
                     <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -126,6 +153,86 @@
             </div>
         </div>
 
+        <div v-else class="p-5 flex-1 overflow-y-auto space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3 items-center">
+                <CustomSelect v-model="historyFilters.module_id" :options="historyModuleOptions" />
+                <CustomSelect v-model="historyFilters.task_key" :options="historyTaskOptions" />
+                <CustomSelect v-model="historyFilters.status" :options="historyStatusOptions" />
+                <div class="flex justify-end">
+                    <button @click="resetHistoryFilters" class="ui-btn-secondary text-xs py-1.5 px-3">
+                        {{ t('common.reset') }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+                    <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.module') }}</th>
+                            <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.task') }}</th>
+                            <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.history.trigger') }}</th>
+                            <th class="px-4 py-3 text-left font-semibold">{{ t('common.status') }}</th>
+                            <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.history.fetched') }}</th>
+                            <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.history.inserted') }}</th>
+                            <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.history.duration') }}</th>
+                            <th class="px-4 py-3 text-left font-semibold">{{ t('schedule.history.started_at') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
+                        <tr v-if="loadingHistory && historyItems.length === 0">
+                            <td colspan="8" class="px-4 py-10 text-center text-slate-400 text-xs">{{ t('common.loading') }}</td>
+                        </tr>
+                        <tr v-else-if="historyItems.length === 0">
+                            <td colspan="8" class="px-4 py-10 text-center text-slate-400 text-xs">{{ t('schedule.history.empty') }}</td>
+                        </tr>
+                        <tr v-for="log in historyItems" :key="log.id" class="hover:bg-slate-50/70 dark:hover:bg-[#28282e]/40">
+                            <td class="px-4 py-3 text-xs font-medium text-slate-900 dark:text-white">
+                                {{ t(log.module_name_key, log.module_id) }}
+                            </td>
+                            <td class="px-4 py-3 text-xs font-mono text-slate-700 dark:text-slate-300">
+                                {{ log.task_key }}
+                            </td>
+                            <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                                {{ log.trigger_type === 'schedule' ? t('schedule.history.trigger_schedule') : t('schedule.history.trigger_manual') }}
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <div class="flex items-center gap-1.5">
+                                    <span :class="statusBadgeClass(log.status)" class="px-2 py-0.5 text-[11px] font-medium rounded border">
+                                        {{ t('schedule.status.' + log.status, log.status) }}
+                                    </span>
+                                    <button
+                                        v-if="log.error_message"
+                                        @click="errorModal = { show: true, message: log.error_message }"
+                                        class="text-rose-500 hover:text-rose-700 flex items-center"
+                                        :title="t('events.details')"
+                                    >
+                                        <span class="material-icons text-[16px]">error_outline</span>
+                                    </button>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-xs font-mono text-slate-600 dark:text-slate-300">{{ log.fetched_count }}</td>
+                            <td class="px-4 py-3 text-xs font-mono text-slate-600 dark:text-slate-300">{{ log.inserted_count }}</td>
+                            <td class="px-4 py-3 text-xs font-mono text-slate-500 dark:text-slate-400">{{ log.duration_ms }}</td>
+                            <td class="px-4 py-3 text-xs font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ formatDate(log.started_at) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div v-if="historyTotalPages > 1" class="flex items-center justify-between text-xs text-slate-500 pt-1">
+                <span>{{ t('common.page_info').replace('{page}', String(historyPage)).replace('{total}', String(historyTotalPages)) }}</span>
+                <div class="flex gap-2">
+                    <button @click="fetchHistory(historyPage - 1)" :disabled="historyPage <= 1" class="ui-btn-secondary py-1 px-2.5 text-xs">
+                        {{ t('common.prev') }}
+                    </button>
+                    <button @click="fetchHistory(historyPage + 1)" :disabled="historyPage >= historyTotalPages" class="ui-btn-secondary py-1 px-2.5 text-xs">
+                        {{ t('common.next') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <InfoModal
             :show="errorModal.show"
             :title="t('events.details')"
@@ -139,30 +246,92 @@
 <script>
 import http, { formatAPIError } from '../../utils/http.js';
 import InfoModal from '../../components/InfoModal.vue';
+import CustomSelect from '../../components/CustomSelect.vue';
 
 export default {
-    components: { InfoModal },
+    components: { InfoModal, CustomSelect },
     props: ['t', 'currentUser'],
     inject: ['showToast'],
     data() {
         return {
+            activeTab: 'jobs',
             jobs: [],
             loading: false,
             savingAll: false,
             runningId: 0,
-            errorModal: { show: false, message: '' }
+            errorModal: { show: false, message: '' },
+
+            loadingHistory: false,
+            historyItems: [],
+            historyTotal: 0,
+            historyPage: 1,
+            historyPageSize: 20,
+            historyModules: [],
+            historyTasks: [],
+            historyFilters: {
+                module_id: '',
+                task_key: '',
+                status: ''
+            }
         };
     },
     computed: {
         canEdit() {
             const perms = this.currentUser?.permissions || [];
             return this.currentUser?.role_name === 'admin' || perms.includes('schedule.edit');
+        },
+        historyTotalPages() {
+            return Math.max(1, Math.ceil((this.historyTotal || 0) / this.historyPageSize));
+        },
+        historyModuleOptions() {
+            const opts = [{ value: '', label: this.t('schedule.history.filter_module') }];
+            (this.historyModules || []).forEach(m => {
+                opts.push({ value: m.id, label: this.t(m.name_key, m.id) });
+            });
+            return opts;
+        },
+        historyTaskOptions() {
+            const opts = [{ value: '', label: this.t('schedule.history.filter_task') }];
+            (this.historyTasks || []).forEach(tk => {
+                opts.push({ value: tk, label: tk });
+            });
+            return opts;
+        },
+        historyStatusOptions() {
+            return [
+                { value: '', label: this.t('schedule.history.filter_status') },
+                { value: 'success', label: this.t('schedule.status.success') },
+                { value: 'failed', label: this.t('schedule.status.failed') }
+            ];
+        }
+    },
+    watch: {
+        historyFilters: {
+            deep: true,
+            handler() {
+                if (this.activeTab === 'history') {
+                    this.fetchHistory(1);
+                }
+            }
         }
     },
     mounted() {
         this.fetchJobs();
     },
     methods: {
+        switchTab(tab) {
+            this.activeTab = tab;
+            if (tab === 'history' && this.historyItems.length === 0) {
+                this.fetchHistory(1);
+            }
+        },
+        refreshActive() {
+            if (this.activeTab === 'history') {
+                this.fetchHistory(this.historyPage);
+            } else {
+                this.fetchJobs();
+            }
+        },
         hasTranslation(key) {
             if (!key) return false;
             const v = this.t(key, '');
@@ -178,6 +347,34 @@ export default {
             } finally {
                 this.loading = false;
             }
+        },
+        async fetchHistory(targetPage = 1) {
+            if (targetPage < 1) targetPage = 1;
+            this.loadingHistory = true;
+            try {
+                const res = await http.get('/api/dashboard/schedule/history', {
+                    params: {
+                        page: targetPage,
+                        page_size: this.historyPageSize,
+                        module_id: this.historyFilters.module_id,
+                        task_key: this.historyFilters.task_key,
+                        status: this.historyFilters.status
+                    }
+                });
+                const data = res.data || {};
+                this.historyItems = Array.isArray(data.items) ? data.items : [];
+                this.historyTotal = Number(data.total) || 0;
+                this.historyPage = Number(data.page) || targetPage;
+                if (Array.isArray(data.modules)) this.historyModules = data.modules;
+                if (Array.isArray(data.tasks)) this.historyTasks = data.tasks;
+            } catch (err) {
+                this.showToast(formatAPIError(err, this.t), 'error');
+            } finally {
+                this.loadingHistory = false;
+            }
+        },
+        resetHistoryFilters() {
+            this.historyFilters = { module_id: '', task_key: '', status: '' };
         },
         async saveAll() {
             this.savingAll = true;

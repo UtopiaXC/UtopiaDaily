@@ -33,6 +33,7 @@ func TestClassificationControllerGetQueueTaskDetail(t *testing.T) {
 		&model.Tag{},
 		&model.TagKeyword{},
 		&model.ScraperResultTag{},
+		&model.ScraperResultTagKeyword{},
 		&model.ModuleClassificationConfig{},
 		&model.ClassificationTask{},
 	); err != nil {

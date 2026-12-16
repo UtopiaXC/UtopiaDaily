@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"github.com/robfig/cron/v3"
@@ -61,7 +62,7 @@ type Scheduler struct {
 
 func NewScheduler(moduleRepo *repository.ModuleRepository, pushRepo *repository.PushRepository, executor JobExecutor) *Scheduler {
 	return &Scheduler{
-		c:          cron.New(cron.WithParser(cronParser)),
+		c:          cron.New(cron.WithParser(cronParser), cron.WithLocation(time.Local)),
 		moduleRepo: moduleRepo,
 		pushRepo:   pushRepo,
 		executor:   executor,
@@ -75,12 +76,13 @@ func (s *Scheduler) Start() error {
 	if s.started {
 		return nil
 	}
+	s.c = cron.New(cron.WithParser(cronParser), cron.WithLocation(time.Local))
 	if err := s.rebuildLocked(); err != nil {
 		return err
 	}
 	s.c.Start()
 	s.started = true
-	slog.Info("Task scheduler started")
+	slog.Info("Task scheduler started", "timezone", time.Local.String())
 	return nil
 }
 
@@ -99,6 +101,19 @@ func (s *Scheduler) Stop() {
 func (s *Scheduler) Reload() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.started {
+		old := s.c
+		s.c = cron.New(cron.WithParser(cronParser), cron.WithLocation(time.Local))
+		if err := s.rebuildLocked(); err != nil {
+			s.c = old
+			return err
+		}
+		ctx := old.Stop()
+		<-ctx.Done()
+		s.c.Start()
+		return nil
+	}
+	s.c = cron.New(cron.WithParser(cronParser), cron.WithLocation(time.Local))
 	return s.rebuildLocked()
 }
 

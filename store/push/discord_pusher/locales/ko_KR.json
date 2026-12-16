@@ -1,0 +1,8 @@
+{
+  "module.discord_pusher.name": "Discord Webhook",
+  "module.discord_pusher.description": "공식 Webhook API를 통해 Discord 채널로 뉴스 요약을 전송합니다",
+  "module.discord_pusher.config.webhook_url.desc": "Webhook URL",
+  "module.discord_pusher.config.webhook_url.hint": "Discord 채널 연동 설정에서 생성한 Webhook URL",
+  "module.discord_pusher.config.username.desc": "봇 표시 이름",
+  "module.discord_pusher.config.username.hint": "게시된 요약 메시지에 표시되는 이름"
+}

@@ -1,0 +1,13 @@
+{
+  "module.telegram_pusher.name": "Отправка через Telegram Bot",
+  "module.telegram_pusher.description": "Отправляет новостные дайджесты пользователям, в группы или каналы через Telegram Bot API",
+  "module.telegram_pusher.config.bot_token.desc": "Токен бота",
+  "module.telegram_pusher.config.bot_token.hint": "Токен бота, полученный от BotFather",
+  "module.telegram_pusher.config.default_chat_id.desc": "Chat ID по умолчанию",
+  "module.telegram_pusher.config.default_chat_id.hint": "Резервный chat_id или имя канала, если цель подписки не заполнена",
+  "module.telegram_pusher.config.api_base_url.desc": "Базовый URL API",
+  "module.telegram_pusher.config.api_base_url.hint": "По умолчанию https://api.telegram.org; поддерживаются обратные прокси",
+  "module.telegram_pusher.config.parse_mode.desc": "Режим разметки",
+  "module.telegram_pusher.config.parse_mode.hint": "Выберите форматирование HTML, Markdown или обычный текст",
+  "module.telegram_pusher.config.disable_web_page_preview.desc": "Отключить предпросмотр ссылок"
+}

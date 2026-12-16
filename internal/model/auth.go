@@ -14,13 +14,15 @@ func (Permission) TableName() string {
 }
 
 type Role struct {
-	ID          uint         `gorm:"primaryKey" json:"id"`
-	Name        string       `gorm:"size:64;uniqueIndex;not null" json:"name"`
-	Description string       `gorm:"size:255" json:"description"`
-	IsSystem    bool         `gorm:"default:false;not null" json:"is_system"`
-	Permissions []Permission `gorm:"many2many:role_permissions;constraint:OnDelete:CASCADE;" json:"permissions,omitempty"`
-	CreatedAt   time.Time    `json:"created_at"`
-	UpdatedAt   time.Time    `json:"updated_at"`
+	ID              uint         `gorm:"primaryKey" json:"id"`
+	Name            string       `gorm:"size:64;uniqueIndex;not null" json:"name"`
+	Description     string       `gorm:"size:255" json:"description"`
+	IsSystem        bool         `gorm:"default:false;not null" json:"is_system"`
+	MCPRateLimitRPM int          `gorm:"default:5;not null" json:"mcp_rate_limit_rpm"`
+	MCPMaxResults   int          `gorm:"default:50;not null" json:"mcp_max_results"`
+	Permissions     []Permission `gorm:"many2many:role_permissions;constraint:OnDelete:CASCADE;" json:"permissions,omitempty"`
+	CreatedAt       time.Time    `json:"created_at"`
+	UpdatedAt       time.Time    `json:"updated_at"`
 }
 
 func (Role) TableName() string {

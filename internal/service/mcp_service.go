@@ -20,6 +20,7 @@ type MCPTokenView struct {
 	UserID      uint       `json:"user_id"`
 	Name        string     `json:"name"`
 	TokenPrefix string     `json:"token_prefix"`
+	RawToken    string     `json:"raw_token,omitempty"`
 	IsEnabled   bool       `json:"is_enabled"`
 	LastUsedAt  *time.Time `json:"last_used_at,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`
@@ -27,8 +28,6 @@ type MCPTokenView struct {
 
 type MCPSettingsView struct {
 	Enabled      bool `json:"mcp_enabled"`
-	RequireAuth  bool `json:"mcp_require_auth"`
-	MaxResults   int  `json:"mcp_max_results"`
 	AllowContent bool `json:"mcp_allow_content"`
 }
 
@@ -76,9 +75,6 @@ func (s *MCPService) AuthenticateRequest(rawToken string) (*model.MCPToken, erro
 	if !st.Enabled {
 		return nil, common.NewAPIError(http.StatusServiceUnavailable, common.ErrValidationFailed)
 	}
-	if !st.RequireAuth {
-		return nil, nil
-	}
 	tok := strings.TrimSpace(rawToken)
 	if tok == "" {
 		return nil, common.NewAPIError(http.StatusUnauthorized, common.ErrAuthUnauthorized)
@@ -90,17 +86,13 @@ func (s *MCPService) AuthenticateRequest(rawToken string) (*model.MCPToken, erro
 	return rec, nil
 }
 
-// CheckRateLimit enforces the configured per-user requests-per-minute limit (mcp_rate_limit_rpm).
+// CheckRateLimit enforces the caller's role-based requests-per-minute limit.
 // Returning <= 0 disables rate limiting.
 func (s *MCPService) CheckRateLimit(actorKey string) (allowed bool, limit int, retryAfterSec int) {
-	limit = 60
-	if s.cfgRepo != nil {
-		if raw, err := s.cfgRepo.Get("mcp_rate_limit_rpm"); err == nil && strings.TrimSpace(raw) != "" {
-			if n, convErr := strconv.Atoi(strings.TrimSpace(raw)); convErr == nil {
-				limit = n
-			}
-		}
-	}
+	return s.CheckRateLimitWithLimit(actorKey, 5)
+}
+
+func (s *MCPService) CheckRateLimitWithLimit(actorKey string, limit int) (allowed bool, effectiveLimit int, retryAfterSec int) {
 	if limit <= 0 {
 		return true, 0, 0
 	}
@@ -136,6 +128,10 @@ func (s *MCPService) CheckRateLimit(actorKey string) (allowed bool, limit int, r
 }
 
 func (s *MCPService) GetOverview() (*MCPOverview, error) {
+	return s.GetOverviewForUser(0, true)
+}
+
+func (s *MCPService) GetOverviewForUser(userID uint, isAdmin bool) (*MCPOverview, error) {
 	st := s.server.GetSettings()
 	baseURL := ""
 	if s.cfgRepo != nil {
@@ -143,7 +139,15 @@ func (s *MCPService) GetOverview() (*MCPOverview, error) {
 			baseURL = strings.TrimRight(strings.TrimSpace(m["base_url"]), "/")
 		}
 	}
-	tokens, err := s.mcpRepo.ListTokens()
+	var (
+		tokens []model.MCPToken
+		err    error
+	)
+	if isAdmin || userID == 0 {
+		tokens, err = s.mcpRepo.ListTokens()
+	} else {
+		tokens, err = s.mcpRepo.ListTokensByUser(userID)
+	}
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
@@ -154,6 +158,7 @@ func (s *MCPService) GetOverview() (*MCPOverview, error) {
 			UserID:      t.UserID,
 			Name:        t.Name,
 			TokenPrefix: t.TokenPrefix,
+			RawToken:    t.RawToken,
 			IsEnabled:   t.IsEnabled,
 			LastUsedAt:  t.LastUsedAt,
 			CreatedAt:   t.CreatedAt,
@@ -165,8 +170,6 @@ func (s *MCPService) GetOverview() (*MCPOverview, error) {
 		Protocol: mcp.ProtocolVersion,
 		Settings: MCPSettingsView{
 			Enabled:      st.Enabled,
-			RequireAuth:  st.RequireAuth,
-			MaxResults:   st.MaxResults,
 			AllowContent: st.AllowContent,
 		},
 		Tools:  s.server.ToolDefinitions(),
@@ -176,8 +179,6 @@ func (s *MCPService) GetOverview() (*MCPOverview, error) {
 
 type SaveMCPSettingsInput struct {
 	Enabled      *bool `json:"mcp_enabled"`
-	RequireAuth  *bool `json:"mcp_require_auth"`
-	MaxResults   *int  `json:"mcp_max_results"`
 	AllowContent *bool `json:"mcp_allow_content"`
 }
 
@@ -185,19 +186,6 @@ func (s *MCPService) SaveSettings(in SaveMCPSettingsInput) (*MCPSettingsView, er
 	updates := make(map[string]string)
 	if in.Enabled != nil {
 		updates["mcp_enabled"] = strconv.FormatBool(*in.Enabled)
-	}
-	if in.RequireAuth != nil {
-		updates["mcp_require_auth"] = strconv.FormatBool(*in.RequireAuth)
-	}
-	if in.MaxResults != nil {
-		v := *in.MaxResults
-		if v < 1 {
-			v = 1
-		}
-		if v > 100 {
-			v = 100
-		}
-		updates["mcp_max_results"] = strconv.Itoa(v)
 	}
 	if in.AllowContent != nil {
 		updates["mcp_allow_content"] = strconv.FormatBool(*in.AllowContent)
@@ -210,8 +198,6 @@ func (s *MCPService) SaveSettings(in SaveMCPSettingsInput) (*MCPSettingsView, er
 	st := s.server.GetSettings()
 	return &MCPSettingsView{
 		Enabled:      st.Enabled,
-		RequireAuth:  st.RequireAuth,
-		MaxResults:   st.MaxResults,
 		AllowContent: st.AllowContent,
 	}, nil
 }
@@ -236,6 +222,7 @@ func (s *MCPService) CreateToken(userID uint, name string) (*CreateMCPTokenResul
 			UserID:      rec.UserID,
 			Name:        rec.Name,
 			TokenPrefix: rec.TokenPrefix,
+			RawToken:    raw,
 			IsEnabled:   rec.IsEnabled,
 			LastUsedAt:  rec.LastUsedAt,
 			CreatedAt:   rec.CreatedAt,
@@ -244,14 +231,48 @@ func (s *MCPService) CreateToken(userID uint, name string) (*CreateMCPTokenResul
 	}, nil
 }
 
-func (s *MCPService) ToggleToken(id uint, enabled bool) error {
+func (s *MCPService) ensureTokenOwnership(actorUserID uint, isAdmin bool, id uint) error {
+	if isAdmin {
+		return nil
+	}
+	tok, err := s.mcpRepo.GetByID(id)
+	if err != nil {
+		return common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
+	}
+	if tok.UserID != actorUserID {
+		return common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+	}
+	return nil
+}
+
+func (s *MCPService) RenameToken(actorUserID uint, isAdmin bool, id uint, name string) error {
+	clean := strings.TrimSpace(name)
+	if clean == "" {
+		return common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
+	}
+	if err := s.ensureTokenOwnership(actorUserID, isAdmin, id); err != nil {
+		return err
+	}
+	if err := s.mcpRepo.RenameToken(id, clean); err != nil {
+		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	return nil
+}
+
+func (s *MCPService) ToggleToken(actorUserID uint, isAdmin bool, id uint, enabled bool) error {
+	if err := s.ensureTokenOwnership(actorUserID, isAdmin, id); err != nil {
+		return err
+	}
 	if err := s.mcpRepo.SetTokenEnabled(id, enabled); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	return nil
 }
 
-func (s *MCPService) DeleteToken(id uint) error {
+func (s *MCPService) DeleteToken(actorUserID uint, isAdmin bool, id uint) error {
+	if err := s.ensureTokenOwnership(actorUserID, isAdmin, id); err != nil {
+		return err
+	}
 	if err := s.mcpRepo.DeleteToken(id); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}

@@ -112,6 +112,51 @@
 
                     <div class="space-y-2">
                         <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                            {{ t('classification.task_detail_attempts_history') }}
+                        </div>
+                        <div
+                            v-if="!task.attempt_history || task.attempt_history.length === 0"
+                            class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80 text-xs text-slate-500 dark:text-slate-400"
+                        >
+                            {{ t('classification.task_detail_attempts_empty') }}
+                        </div>
+                        <div v-else class="space-y-2">
+                            <div
+                                v-for="att in task.attempt_history"
+                                :key="att.id"
+                                class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80 space-y-1.5"
+                            >
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">#{{ att.attempt_no }}</span>
+                                        <span class="text-xs font-semibold text-slate-900 dark:text-white">{{ att.profile_name || att.model_name || att.provider }}</span>
+                                        <span v-if="att.model_name" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ att.model_name }}</span>
+                                        <span v-if="att.protocol" class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-white dark:bg-[#222227] border border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-slate-300">{{ att.protocol }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ t('classification.attempt_duration').replace('{ms}', String(att.duration_ms || 0)) }}</span>
+                                        <span
+                                            class="text-[11px] px-2 py-0.5 rounded border font-medium"
+                                            :class="att.status === 'success'
+                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
+                                                : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'"
+                                        >
+                                            {{ att.status === 'success' ? t('schedule.status.success') : t('schedule.status.failed') }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div v-if="att.error_message" class="text-xs font-mono text-rose-600 dark:text-rose-400 break-all">
+                                    {{ att.error_message }}
+                                </div>
+                                <div class="text-[11px] font-mono text-slate-400">
+                                    {{ formatDateTime(att.started_at) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                             {{ t('classification.task_detail_tags') }}
                         </div>
                         <div
@@ -141,6 +186,16 @@
                                 </div>
                                 <div v-if="tag.reason" class="text-xs text-slate-600 dark:text-slate-300">
                                     <span class="text-slate-400 mr-1">{{ t('classification.task_detail_reason') }}:</span>{{ tag.reason }}
+                                </div>
+                                <div v-if="tag.keywords && tag.keywords.length > 0" class="flex flex-wrap items-center gap-1 pt-1">
+                                    <span class="text-[11px] text-slate-400 mr-1">{{ t('classification.keywords_label') }}:</span>
+                                    <span
+                                        v-for="kw in tag.keywords"
+                                        :key="kw"
+                                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.12] dark:text-emerald-300 dark:border-[#63e2b7]/25"
+                                    >
+                                        {{ kw }}
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -219,10 +274,13 @@ export default {
                     return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
                 case 'running':
                     return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30';
-                case 'failed':
-                    return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
+                case 'batching':
+                    return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900';
+                case 'batch_waiting':
                 case 'pending':
                     return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900';
+                case 'failed':
+                    return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
                 default:
                     return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]';
             }

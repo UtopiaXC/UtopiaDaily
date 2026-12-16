@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "現代簡約",
+  "theme.modern.description": "現代極簡瀑布流卡片排版風格",
+  "theme.modern.config.accent_color.desc": "主題強調色",
+  "theme.modern.config.controls_bg.desc": "頂部控制項背景色",
+  "theme.modern.config.controls_text.desc": "頂部控制項文字色",
+  "theme.modern.config.show_dashboard_link.desc": "顯示控制台跳轉按鈕"
+}

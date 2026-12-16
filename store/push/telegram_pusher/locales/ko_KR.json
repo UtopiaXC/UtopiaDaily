@@ -1,0 +1,13 @@
+{
+  "module.telegram_pusher.name": "Telegram 봇 푸시",
+  "module.telegram_pusher.description": "Telegram Bot API를 통해 사용자, 그룹 또는 채널로 뉴스 요약을 전송합니다",
+  "module.telegram_pusher.config.bot_token.desc": "봇 토큰",
+  "module.telegram_pusher.config.bot_token.hint": "BotFather에서 발급받은 봇 토큰",
+  "module.telegram_pusher.config.default_chat_id.desc": "기본 채팅 ID",
+  "module.telegram_pusher.config.default_chat_id.hint": "구독 대상이 비어 있을 때 사용하는 기본 chat_id 또는 채널 핸들",
+  "module.telegram_pusher.config.api_base_url.desc": "API 기본 URL",
+  "module.telegram_pusher.config.api_base_url.hint": "기본값은 https://api.telegram.org 이며 사용자 지정 역방향 프록시를 지원합니다",
+  "module.telegram_pusher.config.parse_mode.desc": "구문 분석 모드",
+  "module.telegram_pusher.config.parse_mode.hint": "HTML, Markdown 또는 일반 텍스트 형식을 선택합니다",
+  "module.telegram_pusher.config.disable_web_page_preview.desc": "링크 미리보기 비활성화"
+}

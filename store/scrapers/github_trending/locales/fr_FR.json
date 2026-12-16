@@ -1,0 +1,16 @@
+{
+  "module.github_trending.name": "Tendances Open Source GitHub",
+  "module.github_trending.description": "Découvre les dépôts open source tendance via l'API officielle de recherche GitHub",
+  "module.github_trending.config.languages.desc": "Langages cibles",
+  "module.github_trending.config.languages.hint": "Filtrer par langages comme Go, Python ou TypeScript ; vide pour tous",
+  "module.github_trending.config.lookback_days.desc": "Jours d'historique",
+  "module.github_trending.config.lookback_days.hint": "Recherche les dépôts créés ou mis à jour au cours des N derniers jours",
+  "module.github_trending.config.min_stars.desc": "Étoiles minimales",
+  "module.github_trending.config.min_stars.hint": "Conserve uniquement les dépôts ayant au moins ce nombre d'étoiles",
+  "module.github_trending.config.max_items.desc": "Nombre maximal de dépôts",
+  "module.github_trending.config.max_items.hint": "Nombre maximal de dépôts conservés par exécution",
+  "module.github_trending.config.github_token.desc": "Jeton GitHub",
+  "module.github_trending.config.github_token.hint": "Jeton personnel facultatif pour augmenter la limite de requêtes de l'API GitHub",
+  "module.github_trending.task.fetch_trending.name": "Récupérer les dépôts tendance",
+  "module.github_trending.task.fetch_trending.desc": "Interroge les dépôts en forte croissance via l'API REST GitHub"
+}

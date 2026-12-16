@@ -23,10 +23,11 @@ type NewspaperAttachmentDTO struct {
 }
 
 type NewspaperTagDTO struct {
-	Tag        string  `json:"tag"`
-	GroupName  string  `json:"group_name,omitempty"`
-	Confidence float64 `json:"confidence"`
-	Provider   string  `json:"provider,omitempty"`
+	Tag        string   `json:"tag"`
+	GroupName  string   `json:"group_name,omitempty"`
+	Confidence float64  `json:"confidence"`
+	Provider   string   `json:"provider,omitempty"`
+	Keywords   []string `json:"keywords,omitempty"`
 }
 
 type NewspaperArticleDTO struct {
@@ -271,6 +272,7 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 						GroupName:  gName,
 						Confidence: rt.Confidence,
 						Provider:   rt.Provider,
+						Keywords:   repository.ExtractResultTagKeywords(rt),
 					})
 				}
 			}

@@ -1,0 +1,14 @@
+{
+  "module.telegram_channel.name": "Canal public Telegram",
+  "module.telegram_channel.description": "Collecte les messages depuis la vue web publique des canaux Telegram",
+  "module.telegram_channel.config.channels.desc": "Canaux",
+  "module.telegram_channel.config.channels.hint": "Un ou plusieurs identifiants de canaux publics ou URL t.me",
+  "module.telegram_channel.config.lookback_days.desc": "Jours d'historique",
+  "module.telegram_channel.config.lookback_days.hint": "Collecte les messages publiés au cours des N derniers jours",
+  "module.telegram_channel.config.timezone.desc": "Décalage horaire",
+  "module.telegram_channel.config.timezone.hint": "Décalage horaire UTC utilisé pour les titres de repli",
+  "module.telegram_channel.config.max_pages.desc": "Nombre maximal de pages",
+  "module.telegram_channel.config.max_pages.hint": "Nombre maximal de pages d'historique demandées par canal",
+  "module.telegram_channel.task.fetch_news.name": "Récupérer les messages",
+  "module.telegram_channel.task.fetch_news.desc": "Collecte les derniers messages publics des canaux configurés"
+}

@@ -1,0 +1,8 @@
+{
+  "theme.modern.name": "Minimalista moderno",
+  "theme.modern.description": "Diseño moderno limpio en tarjetas tipo cascada",
+  "theme.modern.config.accent_color.desc": "Color de acento",
+  "theme.modern.config.controls_bg.desc": "Fondo de controles superiores",
+  "theme.modern.config.controls_text.desc": "Color de texto de controles superiores",
+  "theme.modern.config.show_dashboard_link.desc": "Mostrar enlace al panel"
+}

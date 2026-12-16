@@ -1,0 +1,8 @@
+{
+  "module.discord_pusher.name": "Discord Webhook",
+  "module.discord_pusher.description": "透過 Discord 頻道官方 Webhook API 推送新聞摘要與內嵌訊息",
+  "module.discord_pusher.config.webhook_url.desc": "頻道 Webhook 位址",
+  "module.discord_pusher.config.webhook_url.hint": "於 Discord 頻道整合設定中產生的 Webhook URL",
+  "module.discord_pusher.config.username.desc": "機器人顯示名稱",
+  "module.discord_pusher.config.username.hint": "訊息在頻道中顯示的傳送者暱稱"
+}

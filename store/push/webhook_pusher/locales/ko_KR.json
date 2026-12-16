@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "범용 Webhook",
+  "module.webhook_pusher.description": "임의의 사용자 정의 Webhook 엔드포인트로 HTTP POST를 통해 뉴스 요약을 전송합니다",
+  "module.webhook_pusher.config.default_webhook_url.desc": "기본 Webhook URL",
+  "module.webhook_pusher.config.default_webhook_url.hint": "구독 대상이 비어 있을 때 사용하는 기본 엔드포인트",
+  "module.webhook_pusher.config.payload_format.desc": "페이로드 형식",
+  "module.webhook_pusher.config.payload_format.hint": "구조화된 JSON, Slack 호환 페이로드 또는 일반 텍스트를 전송합니다",
+  "module.webhook_pusher.config.auth_header_name.desc": "인증 헤더 이름",
+  "module.webhook_pusher.config.auth_header_name.hint": "Authorization 또는 X-API-Key 같은 인증용 HTTP 헤더 키",
+  "module.webhook_pusher.config.auth_header_value.desc": "인증 헤더 값",
+  "module.webhook_pusher.config.auth_header_value.hint": "비워 두면 인증 헤더를 포함하지 않습니다"
+}

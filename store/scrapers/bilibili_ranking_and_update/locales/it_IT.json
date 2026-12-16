@@ -1,0 +1,14 @@
+{
+  "module.bilibili_ranking_and_update.name": "Classifiche e aggiornamenti Bilibili",
+  "module.bilibili_ranking_and_update.description": "Recupera le classifiche dei video popolari e i nuovi caricamenti su Bilibili",
+  "module.bilibili_ranking_and_update.config.uploader_id.desc": "UID dei creatori",
+  "module.bilibili_ranking_and_update.config.uploader_id.hint": "Elenco di UID numerici dei creatori Bilibili da seguire",
+  "module.bilibili_ranking_and_update.config.ranking_limit.desc": "Limite classifica",
+  "module.bilibili_ranking_and_update.config.ranking_limit.hint": "Numero massimo di voci in classifica salvate per esecuzione",
+  "module.bilibili_ranking_and_update.config.cookie.desc": "Cookie di sessione",
+  "module.bilibili_ranking_and_update.config.cookie.hint": "Usa il login QR qui sotto per compilare i cookie e migliorare l'affidabilità",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Recupera classifica tendenze",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Recupera i video più popolari di tutto Bilibili",
+  "module.bilibili_ranking_and_update.task.fetch_update.name": "Recupera aggiornamenti creatori",
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Recupera gli ultimi video caricati dai creatori configurati"
+}

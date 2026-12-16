@@ -1,0 +1,16 @@
+{
+  "module.github_trending.name": "GitHub オープンソーストレンド",
+  "module.github_trending.description": "GitHub 公式検索 API を利用して注目のオープンソースリポジトリを発見します",
+  "module.github_trending.config.languages.desc": "対象プログラミング言語",
+  "module.github_trending.config.languages.hint": "Go、Python、TypeScript などの言語で絞り込みます。空欄で全言語対象",
+  "module.github_trending.config.lookback_days.desc": "遡及日数",
+  "module.github_trending.config.lookback_days.hint": "過去 N 日以内に作成または更新されたリポジトリを検索します",
+  "module.github_trending.config.min_stars.desc": "最小スター数",
+  "module.github_trending.config.min_stars.hint": "指定数以上のスターを持つリポジトリのみを保持します",
+  "module.github_trending.config.max_items.desc": "最大取得件数",
+  "module.github_trending.config.max_items.hint": "1回の実行で保持するリポジトリの最大件数",
+  "module.github_trending.config.github_token.desc": "GitHub トークン",
+  "module.github_trending.config.github_token.hint": "GitHub API のレート制限を引き上げるための任意の個人アクセストークン",
+  "module.github_trending.task.fetch_trending.name": "トレンドリポジトリを取得",
+  "module.github_trending.task.fetch_trending.desc": "GitHub REST API からスター急上昇中のリポジトリを検索します"
+}

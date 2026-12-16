@@ -1,0 +1,14 @@
+{
+  "module.bilibili_ranking_and_update.name": "Tendências e atualizações do Bilibili",
+  "module.bilibili_ranking_and_update.description": "Busca os rankings de vídeos populares e novos envios de criadores no Bilibili",
+  "module.bilibili_ranking_and_update.config.uploader_id.desc": "UIDs de criadores",
+  "module.bilibili_ranking_and_update.config.uploader_id.hint": "Lista de UIDs numéricos de criadores Bilibili para acompanhar",
+  "module.bilibili_ranking_and_update.config.ranking_limit.desc": "Limite do ranking",
+  "module.bilibili_ranking_and_update.config.ranking_limit.hint": "Número máximo de itens do ranking salvos por execução",
+  "module.bilibili_ranking_and_update.config.cookie.desc": "Cookie de sessão",
+  "module.bilibili_ranking_and_update.config.cookie.hint": "Use o login por QR code abaixo para preencher cookies e aumentar a estabilidade",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Buscar ranking de tendências",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Busca os vídeos em tendência em todo o Bilibili",
+  "module.bilibili_ranking_and_update.task.fetch_update.name": "Buscar novidades de criadores",
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Busca os vídeos mais recentes dos criadores configurados"
+}

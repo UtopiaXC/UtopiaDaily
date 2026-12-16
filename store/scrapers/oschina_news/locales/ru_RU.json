@@ -1,0 +1,8 @@
+{
+  "module.oschina_news.name": "Новости OSChina",
+  "module.oschina_news.description": "Собирает релизы open-source ПО и новости разработчиков Китая из официального RSS OSCHINA",
+  "module.oschina_news.config.max_items.desc": "Максимум записей",
+  "module.oschina_news.config.max_items.hint": "Максимальное количество новостей за один запуск",
+  "module.oschina_news.task.fetch_news.name": "Получить новости OSChina",
+  "module.oschina_news.task.fetch_news.desc": "Загружает последние новости open source из ленты RSS OSCHINA"
+}

@@ -50,7 +50,7 @@ func (ctl *MCPController) HandleProtocolGet(c *gin.Context) {
 		"transport":       "streamable-http",
 		"endpoint":        "/mcp",
 		"enabled":         st.Enabled,
-		"require_auth":    st.RequireAuth,
+		"require_auth":    true,
 	})
 }
 
@@ -63,28 +63,60 @@ func (ctl *MCPController) HandleProtocolPost(c *gin.Context) {
 		})
 		return
 	}
-	var tokRec *model.MCPToken
-	if st.RequireAuth {
-		var err error
-		tokRec, err = ctl.svc.AuthenticateRequest(extractMCPBearerToken(c))
-		if err != nil {
-			c.JSON(http.StatusUnauthorized, mcp.Response{
-				JSONRPC: "2.0",
-				Error:   &mcp.RPCError{Code: -32001, Message: "unauthorized MCP token"},
-			})
-			return
-		}
+	tokRec, err := ctl.svc.AuthenticateRequest(extractMCPBearerToken(c))
+	if err != nil || tokRec == nil {
+		c.JSON(http.StatusUnauthorized, mcp.Response{
+			JSONRPC: "2.0",
+			Error:   &mcp.RPCError{Code: -32001, Message: "unauthorized MCP token"},
+		})
+		return
 	}
 
-	actorKey := "ip:" + c.ClientIP()
-	if tokRec != nil && tokRec.UserID > 0 {
-		actorKey = fmt.Sprintf("user:%d", tokRec.UserID)
+	rpmLimit := 5
+	maxResults := 50
+	isAdmin := false
+	var allowedIDs []string
+
+	if ctl.userRepo == nil {
+		c.JSON(http.StatusUnauthorized, mcp.Response{
+			JSONRPC: "2.0",
+			Error:   &mcp.RPCError{Code: -32001, Message: "unauthorized MCP token"},
+		})
+		return
 	}
-	if allowed, _, retryAfter := ctl.svc.CheckRateLimit(actorKey); !allowed {
+	user, uErr := ctl.userRepo.FindByID(tokRec.UserID)
+	if uErr != nil || user == nil || user.Status != model.UserStatusActive {
+		c.JSON(http.StatusUnauthorized, mcp.Response{
+			JSONRPC: "2.0",
+			Error:   &mcp.RPCError{Code: -32001, Message: "user inactive or not found"},
+		})
+		return
+	}
+
+	roleName := ""
+	if user.Role != nil {
+		roleName = user.Role.Name
+		rpmLimit = user.Role.MCPRateLimitRPM
+		if user.Role.MCPMaxResults > 0 {
+			maxResults = user.Role.MCPMaxResults
+		}
+	}
+	if strings.EqualFold(roleName, "admin") {
+		isAdmin = true
+		if user.Role != nil && user.Role.MCPMaxResults <= 0 {
+			maxResults = 1000
+		}
+	}
+	if ctl.roleRepo != nil {
+		isAdmin, allowedIDs, _ = service.ResolveAllowedModuleSet(ctl.roleRepo, user.RoleID, roleName)
+	}
+
+	actorKey := fmt.Sprintf("user:%d", user.ID)
+	if allowed, _, retryAfter := ctl.svc.CheckRateLimitWithLimit(actorKey, rpmLimit); !allowed {
 		c.Header("Retry-After", strconv.Itoa(retryAfter))
 		c.JSON(http.StatusTooManyRequests, mcp.Response{
 			JSONRPC: "2.0",
-			Error:   &mcp.RPCError{Code: -32029, Message: "rate limit exceeded"},
+			Error:   &mcp.RPCError{Code: mcp.ErrCodeQuotaExceeded, Message: "rate limit exceeded"},
 		})
 		return
 	}
@@ -99,33 +131,33 @@ func (ctl *MCPController) HandleProtocolPost(c *gin.Context) {
 	}
 
 	reqCtx := c.Request.Context()
-	if ctl.roleRepo != nil {
-		var isAdmin bool
-		var allowedIDs []string
-		if tokRec != nil && tokRec.UserID > 0 && ctl.userRepo != nil {
-			if user, uErr := ctl.userRepo.FindByID(tokRec.UserID); uErr == nil && user != nil {
-				roleName := ""
-				if user.Role != nil {
-					roleName = user.Role.Name
-				}
-				isAdmin, allowedIDs, _ = service.ResolveAllowedModuleSet(ctl.roleRepo, user.RoleID, roleName)
-			}
-		} else if guestRole, gErr := ctl.roleRepo.FindByName("guest"); gErr == nil && guestRole != nil {
-			isAdmin, allowedIDs, _ = service.ResolveAllowedModuleSet(ctl.roleRepo, guestRole.ID, "guest")
-		}
-		reqCtx = mcp.WithModuleWhitelist(reqCtx, isAdmin, allowedIDs)
-	}
+	reqCtx = mcp.WithModuleWhitelist(reqCtx, isAdmin, allowedIDs)
+	reqCtx = mcp.WithRoleQuota(reqCtx, maxResults)
 
 	resp, isNotif := ctl.svc.HandleRequest(reqCtx, body)
 	if isNotif {
 		c.Status(http.StatusAccepted)
 		return
 	}
+	if resp != nil && resp.Error != nil && resp.Error.Code == mcp.ErrCodeQuotaExceeded {
+		c.JSON(http.StatusTooManyRequests, resp)
+		return
+	}
 	c.JSON(http.StatusOK, resp)
 }
 
+func mcpActorMeta(c *gin.Context) (uint, bool) {
+	u, ok := security.CurrentUser(c)
+	if !ok || u == nil {
+		return 0, false
+	}
+	isAdmin := u.Role != nil && strings.EqualFold(u.Role.Name, "admin")
+	return u.ID, isAdmin
+}
+
 func (ctl *MCPController) GetOverview(c *gin.Context) {
-	overview, err := ctl.svc.GetOverview()
+	uid, isAdmin := mcpActorMeta(c)
+	overview, err := ctl.svc.GetOverviewForUser(uid, isAdmin)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
@@ -168,6 +200,27 @@ func (ctl *MCPController) CreateToken(c *gin.Context) {
 	common.RespondSuccess(c, res)
 }
 
+func (ctl *MCPController) RenameToken(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	uid, isAdmin := mcpActorMeta(c)
+	if err := ctl.svc.RenameToken(uid, isAdmin, uint(id), req.Name); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
 func (ctl *MCPController) ToggleToken(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
@@ -181,7 +234,8 @@ func (ctl *MCPController) ToggleToken(c *gin.Context) {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	if err := ctl.svc.ToggleToken(uint(id), req.IsEnabled); err != nil {
+	uid, isAdmin := mcpActorMeta(c)
+	if err := ctl.svc.ToggleToken(uid, isAdmin, uint(id), req.IsEnabled); err != nil {
 		common.RespondFromError(c, err)
 		return
 	}
@@ -194,7 +248,8 @@ func (ctl *MCPController) DeleteToken(c *gin.Context) {
 		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
 		return
 	}
-	if err := ctl.svc.DeleteToken(uint(id)); err != nil {
+	uid, isAdmin := mcpActorMeta(c)
+	if err := ctl.svc.DeleteToken(uid, isAdmin, uint(id)); err != nil {
 		common.RespondFromError(c, err)
 		return
 	}

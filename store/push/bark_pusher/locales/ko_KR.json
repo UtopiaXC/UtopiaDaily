@@ -1,0 +1,14 @@
+{
+  "module.bark_pusher.name": "Bark iOS 푸시",
+  "module.bark_pusher.description": "Bark를 통해 iOS 및 iPadOS 기기로 기본 APNs 알림을 전송합니다",
+  "module.bark_pusher.config.server_url.desc": "Bark 서버 URL",
+  "module.bark_pusher.config.server_url.hint": "기본값은 https://api.day.app 이며 자체 호스팅 Bark 서버 주소도 지원합니다",
+  "module.bark_pusher.config.device_key.desc": "기본 기기 키",
+  "module.bark_pusher.config.device_key.hint": "작업 대상이 비어 있을 때 사용하는 Bark iOS 앱의 기기 키",
+  "module.bark_pusher.config.group.desc": "알림 그룹",
+  "module.bark_pusher.config.group.hint": "iOS 알림 센터에 표시되는 그룹 라벨",
+  "module.bark_pusher.config.sound.desc": "알림 소리",
+  "module.bark_pusher.config.sound.hint": "비워 두면 시스템 기본음을 사용하며 Bark 지원 사운드 이름을 입력할 수 있습니다",
+  "module.bark_pusher.config.level.desc": "알림 중요도 수준",
+  "module.bark_pusher.config.level.hint": "active, timeSensitive 또는 passive 전달 수준을 선택합니다"
+}

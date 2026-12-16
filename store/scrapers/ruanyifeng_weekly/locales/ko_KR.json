@@ -1,0 +1,10 @@
+{
+  "module.ruanyifeng_weekly.name": "루안이펑 주간지 및 기술 블로그",
+  "module.ruanyifeng_weekly.description": "루안이펑 공식 Atom 피드에서 기술 주간지와 에세이를 수집합니다",
+  "module.ruanyifeng_weekly.config.only_weekly.desc": "주간지 이슈만 포함",
+  "module.ruanyifeng_weekly.config.only_weekly.hint": "활성화하면 주간지가 아닌 일반 에세이를 결과에서 제외합니다",
+  "module.ruanyifeng_weekly.config.max_items.desc": "최대 수집 항목 수",
+  "module.ruanyifeng_weekly.config.max_items.hint": "실행당 유지할 최대 게시물 수",
+  "module.ruanyifeng_weekly.task.fetch_blog.name": "주간지 및 블로그 가져오기",
+  "module.ruanyifeng_weekly.task.fetch_blog.desc": "루안이펑 공식 Atom 피드에서 최신 글을 수집합니다"
+}

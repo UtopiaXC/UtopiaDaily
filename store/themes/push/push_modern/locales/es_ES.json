@@ -1,0 +1,7 @@
+{
+  "theme.push_modern.name": "Resumen moderno en tarjetas",
+  "theme.push_modern.description": "Encabezado pizarra limpio con bloques de resumen en tarjetas",
+  "theme.push_modern.config.header_bg.desc": "Color de fondo del encabezado",
+  "theme.push_modern.config.accent_color.desc": "Color de acento de enlaces",
+  "theme.push_modern.config.show_summary.desc": "Mostrar resumen del artículo"
+}

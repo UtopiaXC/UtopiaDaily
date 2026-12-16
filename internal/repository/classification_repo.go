@@ -12,12 +12,14 @@ import (
 )
 
 type QueueStats struct {
-	Pending   int64 `json:"pending"`
-	Running   int64 `json:"running"`
-	Completed int64 `json:"completed"`
-	Failed    int64 `json:"failed"`
-	Cancelled int64 `json:"cancelled"`
-	Skipped   int64 `json:"skipped"`
+	Pending      int64 `json:"pending"`
+	BatchWaiting int64 `json:"batch_waiting"`
+	Batching     int64 `json:"batching"`
+	Running      int64 `json:"running"`
+	Completed    int64 `json:"completed"`
+	Failed       int64 `json:"failed"`
+	Cancelled    int64 `json:"cancelled"`
+	Skipped      int64 `json:"skipped"`
 }
 
 type ClassificationTaskView struct {
@@ -26,6 +28,7 @@ type ClassificationTaskView struct {
 	ArticleTitle      string     `json:"article_title"`
 	ArticleSource     string     `json:"article_source"`
 	ModuleID          string     `json:"module_id"`
+	ModuleNameKey     string     `json:"module_name_key,omitempty"`
 	Status            string     `json:"status"`
 	Provider          string     `json:"provider"`
 	ModelName         string     `json:"model_name"`
@@ -38,12 +41,13 @@ type ClassificationTaskView struct {
 }
 
 type AssignedTagDetail struct {
-	TagID      uint    `json:"tag_id"`
-	GroupName  string  `json:"group_name"`
-	TagName    string  `json:"tag_name"`
-	Confidence float64 `json:"confidence"`
-	Provider   string  `json:"provider"`
-	Reason     string  `json:"reason,omitempty"`
+	TagID      uint     `json:"tag_id"`
+	GroupName  string   `json:"group_name"`
+	TagName    string   `json:"tag_name"`
+	Confidence float64  `json:"confidence"`
+	Provider   string   `json:"provider"`
+	Reason     string   `json:"reason,omitempty"`
+	Keywords   []string `json:"keywords,omitempty"`
 }
 
 type ClassificationTaskArticleView struct {
@@ -66,8 +70,9 @@ type ClassificationTaskArticleView struct {
 
 type ClassificationTaskDetailView struct {
 	ClassificationTaskView
-	Article      *ClassificationTaskArticleView `json:"article,omitempty"`
-	AssignedTags []AssignedTagDetail            `json:"assigned_tags"`
+	Article        *ClassificationTaskArticleView    `json:"article,omitempty"`
+	AssignedTags   []AssignedTagDetail               `json:"assigned_tags"`
+	AttemptHistory []model.ClassificationTaskAttempt `json:"attempt_history"`
 }
 
 type ProfileGroupInput struct {
@@ -88,10 +93,12 @@ type ProfileTagInput struct {
 }
 
 type ProfileSaveInput struct {
-	Name        string              `json:"name"`
-	Description string              `json:"description"`
-	IsDefault   bool                `json:"is_default"`
-	Groups      []ProfileGroupInput `json:"groups"`
+	Name           string              `json:"name"`
+	Description    string              `json:"description"`
+	IsDefault      bool                `json:"is_default"`
+	SourceModuleID string              `json:"source_module_id,omitempty"`
+	SourceVersion  string              `json:"source_version,omitempty"`
+	Groups         []ProfileGroupInput `json:"groups"`
 }
 
 type ClassificationRepository struct {
@@ -112,7 +119,7 @@ func (r *ClassificationRepository) ListProfiles() ([]model.TagProfile, error) {
 			return tx.Order("sort_order ASC, id ASC")
 		}).
 		Preload("Groups.Tags.Keywords", func(tx *gorm.DB) *gorm.DB {
-			return tx.Order("id ASC")
+			return tx.Where("is_preset = ?", true).Order("id ASC")
 		}).
 		Order("is_default DESC, id ASC").
 		Find(&profiles).Error
@@ -129,7 +136,7 @@ func (r *ClassificationRepository) GetProfile(id uint) (*model.TagProfile, error
 			return tx.Order("sort_order ASC, id ASC")
 		}).
 		Preload("Groups.Tags.Keywords", func(tx *gorm.DB) *gorm.DB {
-			return tx.Order("id ASC")
+			return tx.Where("is_preset = ?", true).Order("id ASC")
 		}).
 		Where("id = ?", id).
 		First(&p).Error
@@ -149,7 +156,7 @@ func (r *ClassificationRepository) GetDefaultProfile() (*model.TagProfile, error
 			return tx.Order("sort_order ASC, id ASC")
 		}).
 		Preload("Groups.Tags.Keywords", func(tx *gorm.DB) *gorm.DB {
-			return tx.Order("id ASC")
+			return tx.Where("is_preset = ?", true).Order("id ASC")
 		}).
 		Order("is_default DESC, id ASC").
 		First(&p).Error
@@ -212,11 +219,13 @@ func (r *ClassificationRepository) CreateProfile(input ProfileSaveInput) (*model
 			}
 		}
 		p := model.TagProfile{
-			Name:        name,
-			Description: strings.TrimSpace(input.Description),
-			IsDefault:   input.IsDefault,
-			CreatedAt:   now,
-			UpdatedAt:   now,
+			Name:           name,
+			Description:    strings.TrimSpace(input.Description),
+			IsDefault:      input.IsDefault,
+			SourceModuleID: strings.TrimSpace(input.SourceModuleID),
+			SourceVersion:  strings.TrimSpace(input.SourceVersion),
+			CreatedAt:      now,
+			UpdatedAt:      now,
 		}
 		if err := tx.Create(&p).Error; err != nil {
 			return err
@@ -249,12 +258,19 @@ func (r *ClassificationRepository) UpdateProfile(id uint, input ProfileSaveInput
 				return err
 			}
 		}
-		if err := tx.Model(&existing).Updates(map[string]any{
+		updates := map[string]any{
 			"name":        name,
 			"description": strings.TrimSpace(input.Description),
 			"is_default":  input.IsDefault,
 			"updated_at":  now,
-		}).Error; err != nil {
+		}
+		if strings.TrimSpace(input.SourceModuleID) != "" {
+			updates["source_module_id"] = strings.TrimSpace(input.SourceModuleID)
+		}
+		if strings.TrimSpace(input.SourceVersion) != "" {
+			updates["source_version"] = strings.TrimSpace(input.SourceVersion)
+		}
+		if err := tx.Model(&existing).Updates(updates).Error; err != nil {
 			return err
 		}
 		return syncProfileHierarchyTx(tx, id, input.Groups, now)
@@ -297,11 +313,37 @@ func syncProfileHierarchyTx(tx *gorm.DB, profileID uint, groups []ProfileGroupIn
 		return err
 	}
 	existingGroupMap := make(map[uint]model.TagGroup, len(existingGroups))
+	existingGroupByName := make(map[string]model.TagGroup, len(existingGroups))
 	for _, g := range existingGroups {
 		existingGroupMap[g.ID] = g
+		existingGroupByName[strings.ToLower(strings.TrimSpace(g.Name))] = g
 	}
 
-	keptGroupIDs := make(map[uint]bool)
+	resolvedGroupIDs := make([]uint, len(groups))
+	keptGroupIDs := make(map[uint]bool, len(groups))
+	for gIdx, gIn := range groups {
+		gName := strings.TrimSpace(gIn.Name)
+		if gName == "" {
+			continue
+		}
+		if _, ok := existingGroupMap[gIn.ID]; ok && gIn.ID > 0 {
+			resolvedGroupIDs[gIdx] = gIn.ID
+			keptGroupIDs[gIn.ID] = true
+		} else if byName, ok := existingGroupByName[strings.ToLower(gName)]; ok && !keptGroupIDs[byName.ID] {
+			resolvedGroupIDs[gIdx] = byName.ID
+			keptGroupIDs[byName.ID] = true
+		}
+	}
+
+	// Delete unkept groups BEFORE inserting/renaming so UNIQUE(profile_id, name) never collides.
+	for oldGroupID := range existingGroupMap {
+		if !keptGroupIDs[oldGroupID] {
+			if err := tx.Delete(&model.TagGroup{}, oldGroupID).Error; err != nil {
+				return err
+			}
+		}
+	}
+
 	for gIdx, gIn := range groups {
 		gName := strings.TrimSpace(gIn.Name)
 		if gName == "" {
@@ -318,9 +360,8 @@ func syncProfileHierarchyTx(tx *gorm.DB, profileID uint, groups []ProfileGroupIn
 			maxRes = 1
 		}
 
-		var groupID uint
-		if _, ok := existingGroupMap[gIn.ID]; ok && gIn.ID > 0 {
-			groupID = gIn.ID
+		groupID := resolvedGroupIDs[gIdx]
+		if groupID > 0 {
 			if err := tx.Model(&model.TagGroup{}).Where("id = ?", groupID).Updates(map[string]any{
 				"name":           gName,
 				"description":    strings.TrimSpace(gIn.Description),
@@ -344,26 +385,50 @@ func syncProfileHierarchyTx(tx *gorm.DB, profileID uint, groups []ProfileGroupIn
 			}
 			groupID = rec.ID
 		}
-		keptGroupIDs[groupID] = true
 
 		var existingTags []model.Tag
 		if err := tx.Where("group_id = ?", groupID).Find(&existingTags).Error; err != nil {
 			return err
 		}
 		existingTagMap := make(map[uint]model.Tag, len(existingTags))
+		existingTagByName := make(map[string]model.Tag, len(existingTags))
 		for _, t := range existingTags {
 			existingTagMap[t.ID] = t
+			existingTagByName[strings.ToLower(strings.TrimSpace(t.Name))] = t
 		}
 
-		keptTagIDs := make(map[uint]bool)
+		resolvedTagIDs := make([]uint, len(gIn.Tags))
+		keptTagIDs := make(map[uint]bool, len(gIn.Tags))
 		for tIdx, tIn := range gIn.Tags {
 			tName := strings.TrimSpace(tIn.Name)
 			if tName == "" {
 				continue
 			}
-			var tagID uint
 			if _, ok := existingTagMap[tIn.ID]; ok && tIn.ID > 0 {
-				tagID = tIn.ID
+				resolvedTagIDs[tIdx] = tIn.ID
+				keptTagIDs[tIn.ID] = true
+			} else if byName, ok := existingTagByName[strings.ToLower(tName)]; ok && !keptTagIDs[byName.ID] {
+				resolvedTagIDs[tIdx] = byName.ID
+				keptTagIDs[byName.ID] = true
+			}
+		}
+
+		// Delete unkept tags BEFORE inserting/renaming so UNIQUE(group_id, name) never collides.
+		for oldTagID := range existingTagMap {
+			if !keptTagIDs[oldTagID] {
+				if err := tx.Delete(&model.Tag{}, oldTagID).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		for tIdx, tIn := range gIn.Tags {
+			tName := strings.TrimSpace(tIn.Name)
+			if tName == "" {
+				continue
+			}
+			tagID := resolvedTagIDs[tIdx]
+			if tagID > 0 {
 				if err := tx.Model(&model.Tag{}).Where("id = ?", tagID).Updates(map[string]any{
 					"group_id":    groupID,
 					"name":        tName,
@@ -387,10 +452,14 @@ func syncProfileHierarchyTx(tx *gorm.DB, profileID uint, groups []ProfileGroupIn
 				}
 				tagID = rec.ID
 			}
-			keptTagIDs[tagID] = true
 
-			if err := tx.Where("tag_id = ?", tagID).Delete(&model.TagKeyword{}).Error; err != nil {
+			var existingKWs []model.TagKeyword
+			if err := tx.Where("tag_id = ?", tagID).Find(&existingKWs).Error; err != nil {
 				return err
+			}
+			existingKWByName := make(map[string]model.TagKeyword, len(existingKWs))
+			for _, ek := range existingKWs {
+				existingKWByName[ek.Keyword] = ek
 			}
 			seenKW := make(map[string]bool)
 			for _, rawKW := range tIn.Keywords {
@@ -399,29 +468,47 @@ func syncProfileHierarchyTx(tx *gorm.DB, profileID uint, groups []ProfileGroupIn
 					continue
 				}
 				seenKW[kw] = true
-				if err := tx.Create(&model.TagKeyword{TagID: tagID, Keyword: kw}).Error; err != nil {
-					return err
+				if existing, ok := existingKWByName[kw]; ok {
+					if !existing.IsPreset {
+						if err := tx.Model(&model.TagKeyword{}).Where("id = ?", existing.ID).Update("is_preset", true).Error; err != nil {
+							return err
+						}
+					}
+				} else {
+					if err := tx.Create(&model.TagKeyword{TagID: tagID, Keyword: kw, IsPreset: true}).Error; err != nil {
+						return err
+					}
 				}
 			}
-		}
-
-		for oldTagID := range existingTagMap {
-			if !keptTagIDs[oldTagID] {
-				if err := tx.Delete(&model.Tag{}, oldTagID).Error; err != nil {
-					return err
+			for _, ek := range existingKWs {
+				if !ek.IsPreset || !seenKW[ek.Keyword] {
+					_ = tx.Where("keyword_id = ?", ek.ID).Delete(&model.ScraperResultTagKeyword{}).Error
+					if err := tx.Delete(&model.TagKeyword{}, ek.ID).Error; err != nil {
+						return err
+					}
 				}
-			}
-		}
-	}
-
-	for oldGroupID := range existingGroupMap {
-		if !keptGroupIDs[oldGroupID] {
-			if err := tx.Delete(&model.TagGroup{}, oldGroupID).Error; err != nil {
-				return err
 			}
 		}
 	}
 	return nil
+}
+
+func (r *ClassificationRepository) GetProfileBySourceModule(moduleID string) (*model.TagProfile, error) {
+	moduleID = strings.TrimSpace(moduleID)
+	if moduleID == "" {
+		return nil, gorm.ErrRecordNotFound
+	}
+	var p model.TagProfile
+	if err := r.db.Where("source_module_id = ?", moduleID).First(&p).Error; err != nil {
+		return nil, err
+	}
+	return r.GetProfile(p.ID)
+}
+
+func (r *ClassificationRepository) HasModuleConfigRecord(moduleID string) bool {
+	var cnt int64
+	_ = r.db.Model(&model.ModuleClassificationConfig{}).Where("module_id = ?", moduleID).Count(&cnt).Error
+	return cnt > 0
 }
 
 func (r *ClassificationRepository) GetModuleConfig(moduleID string) (*model.ModuleClassificationConfig, error) {
@@ -432,7 +519,7 @@ func (r *ClassificationRepository) GetModuleConfig(moduleID string) (*model.Modu
 			return &model.ModuleClassificationConfig{
 				ModuleID:       moduleID,
 				OverrideSystem: false,
-				Provider:       "none",
+				Provider:       "system",
 				Confidence:     60,
 				LLMProtocol:    "ollama",
 			}, nil
@@ -455,6 +542,7 @@ func (r *ClassificationRepository) UpsertModuleConfig(cfg *model.ModuleClassific
 		"max_input_chars":   cfg.MaxInputChars,
 		"truncate_strategy": cfg.TruncateStrategy,
 		"profile_id":        cfg.ProfileID,
+		"llm_profile_id":    cfg.LLMProfileID,
 		"llm_protocol":      cfg.LLMProtocol,
 		"llm_url":           cfg.LLMURL,
 		"llm_api_key":       cfg.LLMAPIKey,
@@ -478,12 +566,104 @@ func (r *ClassificationRepository) ListAllTags() ([]model.Tag, error) {
 	return tags, err
 }
 
+func ExtractResultTagKeywords(rt model.ScraperResultTag) []string {
+	if len(rt.Keywords) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(rt.Keywords))
+	seen := make(map[string]bool, len(rt.Keywords))
+	for _, rtk := range rt.Keywords {
+		if rtk.Keyword == nil {
+			continue
+		}
+		kw := strings.TrimSpace(rtk.Keyword.Keyword)
+		if kw == "" || seen[kw] {
+			continue
+		}
+		seen[kw] = true
+		out = append(out, kw)
+	}
+	return out
+}
+
+func PersistResultTagKeywordsTx(tx *gorm.DB, resultID, tagID uint, keywords []string, now time.Time) error {
+	if resultID == 0 || tagID == 0 {
+		return nil
+	}
+	if err := tx.Where("result_id = ? AND tag_id = ?", resultID, tagID).Delete(&model.ScraperResultTagKeyword{}).Error; err != nil {
+		return err
+	}
+	if len(keywords) == 0 {
+		return nil
+	}
+
+	// Strict closed-set enforcement: Level-3 assignments MUST resolve to configured preset TagKeywords for tagID.
+	var presetRows []model.TagKeyword
+	if err := tx.Where("tag_id = ? AND is_preset = ?", tagID, true).Find(&presetRows).Error; err != nil {
+		return err
+	}
+	if len(presetRows) == 0 {
+		return nil
+	}
+	allowedByLower := make(map[string]uint, len(presetRows))
+	for _, row := range presetRows {
+		k := strings.ToLower(strings.TrimSpace(row.Keyword))
+		if k != "" {
+			allowedByLower[k] = row.ID
+		}
+	}
+
+	seenIDs := make(map[uint]bool, len(keywords))
+	for _, rawKW := range keywords {
+		low := strings.ToLower(strings.TrimSpace(rawKW))
+		if low == "" {
+			continue
+		}
+		kwID, ok := allowedByLower[low]
+		if !ok || seenIDs[kwID] {
+			continue
+		}
+		seenIDs[kwID] = true
+
+		link := model.ScraperResultTagKeyword{
+			ResultID:  resultID,
+			TagID:     tagID,
+			KeywordID: kwID,
+			CreatedAt: now,
+		}
+		if err := tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "result_id"}, {Name: "tag_id"}, {Name: "keyword_id"}},
+			DoNothing: true,
+		}).Create(&link).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (r *ClassificationRepository) ReplaceResultTags(resultID uint, tags []classification.TagAssignment, replaceAutoOnly bool) error {
 	now := time.Now().UTC()
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		q := tx.Where("result_id = ?", resultID)
+		kwDel := tx.Where("result_id = ?", resultID)
 		if replaceAutoOnly {
+			var autoTagIDs []uint
+			if err := tx.Model(&model.ScraperResultTag{}).
+				Where("result_id = ? AND provider != ?", resultID, "manual").
+				Pluck("tag_id", &autoTagIDs).Error; err != nil {
+				return err
+			}
+			if len(autoTagIDs) > 0 {
+				if err := tx.Where("result_id = ? AND tag_id IN ?", resultID, autoTagIDs).
+					Delete(&model.ScraperResultTagKeyword{}).Error; err != nil {
+					return err
+				}
+			}
 			q = q.Where("provider != ?", "manual")
+		} else {
+			if err := kwDel.Delete(&model.ScraperResultTagKeyword{}).Error; err != nil {
+				return err
+			}
 		}
 		if err := q.Delete(&model.ScraperResultTag{}).Error; err != nil {
 			return err
@@ -517,6 +697,9 @@ func (r *ClassificationRepository) ReplaceResultTags(resultID uint, tags []class
 			}).Create(&rt).Error; err != nil {
 				return err
 			}
+			if err := PersistResultTagKeywordsTx(tx, resultID, tagID, ta.Keywords, now); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -537,7 +720,12 @@ func (r *ClassificationRepository) AddManualResultTag(resultID, tagID uint) erro
 }
 
 func (r *ClassificationRepository) RemoveResultTag(resultID, tagID uint) error {
-	return r.db.Where("result_id = ? AND tag_id = ?", resultID, tagID).Delete(&model.ScraperResultTag{}).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("result_id = ? AND tag_id = ?", resultID, tagID).Delete(&model.ScraperResultTagKeyword{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("result_id = ? AND tag_id = ?", resultID, tagID).Delete(&model.ScraperResultTag{}).Error
+	})
 }
 
 func (r *ClassificationRepository) EnqueueResults(items []struct {
@@ -581,11 +769,82 @@ func (r *ClassificationRepository) EnqueueResults(items []struct {
 
 func (r *ClassificationRepository) ResetStaleRunning() error {
 	return r.db.Model(&model.ClassificationTask{}).
-		Where("status = ?", model.ClassTaskRunning).
+		Where("status IN ?", []string{model.ClassTaskRunning, model.ClassTaskBatching}).
 		Updates(map[string]any{
 			"status":     model.ClassTaskPending,
 			"started_at": nil,
 		}).Error
+}
+
+func (r *ClassificationRepository) ListQueuedPendingAndWaiting(limit int) ([]model.ClassificationTask, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 200
+	}
+	var tasks []model.ClassificationTask
+	err := r.db.Preload("Result").
+		Where("status IN ?", []string{model.ClassTaskPending, model.ClassTaskBatchWaiting}).
+		Order("created_at ASC, id ASC").
+		Limit(limit).
+		Find(&tasks).Error
+	return tasks, err
+}
+
+func (r *ClassificationRepository) MarkTasksBatchWaiting(taskIDs []uint) error {
+	if len(taskIDs) == 0 {
+		return nil
+	}
+	return r.db.Model(&model.ClassificationTask{}).
+		Where("id IN ? AND status = ?", taskIDs, model.ClassTaskPending).
+		Update("status", model.ClassTaskBatchWaiting).Error
+}
+
+func (r *ClassificationRepository) ClaimTasksBatching(taskIDs []uint, provider, modelName string) ([]model.ClassificationTask, error) {
+	if len(taskIDs) == 0 {
+		return nil, nil
+	}
+	now := time.Now().UTC()
+	var claimed []model.ClassificationTask
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Preload("Result").
+			Where("id IN ? AND status IN ?", taskIDs, []string{model.ClassTaskPending, model.ClassTaskBatchWaiting}).
+			Order("created_at ASC, id ASC").
+			Find(&claimed).Error; err != nil {
+			return err
+		}
+		if len(claimed) == 0 {
+			return nil
+		}
+		claimedIDs := make([]uint, len(claimed))
+		for i := range claimed {
+			claimedIDs[i] = claimed[i].ID
+			claimed[i].Status = model.ClassTaskBatching
+			claimed[i].StartedAt = &now
+			claimed[i].Attempts++
+		}
+		return tx.Model(&model.ClassificationTask{}).
+			Where("id IN ?", claimedIDs).
+			Updates(map[string]any{
+				"status":     model.ClassTaskBatching,
+				"provider":   provider,
+				"model_name": modelName,
+				"started_at": now,
+				"attempts":   gorm.Expr("attempts + 1"),
+			}).Error
+	})
+	return claimed, err
+}
+
+func (r *ClassificationRepository) CreateTaskAttempt(att *model.ClassificationTaskAttempt) error {
+	if att == nil {
+		return nil
+	}
+	return r.db.Create(att).Error
+}
+
+func (r *ClassificationRepository) ListTaskAttempts(taskID uint) ([]model.ClassificationTaskAttempt, error) {
+	var rows []model.ClassificationTaskAttempt
+	err := r.db.Where("task_id = ?", taskID).Order("attempt_no ASC, id ASC").Find(&rows).Error
+	return rows, err
 }
 
 func (r *ClassificationRepository) ClaimNextPending() (*model.ClassificationTask, error) {
@@ -660,7 +919,7 @@ func (r *ClassificationRepository) FailTask(taskID uint, provider, modelName, er
 func (r *ClassificationRepository) CancelPending() (int64, error) {
 	now := time.Now().UTC()
 	res := r.db.Model(&model.ClassificationTask{}).
-		Where("status = ?", model.ClassTaskPending).
+		Where("status IN ?", []string{model.ClassTaskPending, model.ClassTaskBatchWaiting}).
 		Updates(map[string]any{
 			"status":      model.ClassTaskCancelled,
 			"finished_at": now,
@@ -671,7 +930,7 @@ func (r *ClassificationRepository) CancelPending() (int64, error) {
 func (r *ClassificationRepository) CancelTask(taskID uint) error {
 	now := time.Now().UTC()
 	return r.db.Model(&model.ClassificationTask{}).
-		Where("id = ? AND status = ?", taskID, model.ClassTaskPending).
+		Where("id = ? AND status IN ?", taskID, []string{model.ClassTaskPending, model.ClassTaskBatchWaiting}).
 		Updates(map[string]any{
 			"status":      model.ClassTaskCancelled,
 			"finished_at": now,
@@ -721,6 +980,10 @@ func (r *ClassificationRepository) GetQueueStats() (QueueStats, error) {
 		switch row.Status {
 		case model.ClassTaskPending:
 			stats.Pending = row.Cnt
+		case model.ClassTaskBatchWaiting:
+			stats.BatchWaiting = row.Cnt
+		case model.ClassTaskBatching:
+			stats.Batching = row.Cnt
 		case model.ClassTaskRunning:
 			stats.Running = row.Cnt
 		case model.ClassTaskCompleted:
@@ -829,6 +1092,7 @@ func (r *ClassificationRepository) GetTaskDetail(taskID uint) (*ClassificationTa
 	if err := r.db.
 		Preload("Tag").
 		Preload("Tag.Group").
+		Preload("Keywords.Keyword").
 		Where("result_id = ?", t.ResultID).
 		Order("confidence DESC, tag_id ASC").
 		Find(&resultTags).Error; err != nil {
@@ -841,6 +1105,7 @@ func (r *ClassificationRepository) GetTaskDetail(taskID uint) (*ClassificationTa
 			Confidence: rt.Confidence,
 			Provider:   rt.Provider,
 			Reason:     rt.Reason,
+			Keywords:   ExtractResultTagKeywords(rt),
 		}
 		if rt.Tag != nil {
 			detail.TagName = rt.Tag.Name
@@ -849,6 +1114,12 @@ func (r *ClassificationRepository) GetTaskDetail(taskID uint) (*ClassificationTa
 			}
 		}
 		view.AssignedTags = append(view.AssignedTags, detail)
+	}
+	attempts, attErr := r.ListTaskAttempts(taskID)
+	if attErr == nil && attempts != nil {
+		view.AttemptHistory = attempts
+	} else {
+		view.AttemptHistory = []model.ClassificationTaskAttempt{}
 	}
 	return view, nil
 }
@@ -941,6 +1212,10 @@ func (r *ClassificationRepository) UpdateLLMProfile(p *model.LLMModelProfile) er
 		"translate_summary_max_len": p.TranslateSummaryMaxLen,
 		"timeout_seconds":           p.TimeoutSeconds,
 		"max_retries":               p.MaxRetries,
+		"batch_enabled":             p.BatchEnabled,
+		"batch_size":                p.BatchSize,
+		"batch_wait_mode":           p.BatchWaitMode,
+		"batch_wait_seconds":        p.BatchWaitSeconds,
 	}).Error
 }
 

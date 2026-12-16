@@ -1,0 +1,6 @@
+{
+  "module.wecom_pusher.name": "企業微信群組機器人",
+  "module.wecom_pusher.description": "透過企業微信群組機器人 Webhook 推送 Markdown 新聞簡報",
+  "module.wecom_pusher.config.webhook_url.desc": "機器人 Webhook 位址",
+  "module.wecom_pusher.config.webhook_url.hint": "企業微信群組機器人 Webhook URL，個人推送目標留空時使用"
+}

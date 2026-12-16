@@ -74,3 +74,20 @@ func (ctl *ScheduleController) RunNow(c *gin.Context) {
 	}
 	common.RespondSuccess(c, gin.H{"status": "ok"})
 }
+
+func (ctl *ScheduleController) History(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "20"))
+	res, err := ctl.schedSvc.ListExecutionHistory(
+		c.Query("module_id"),
+		c.Query("task_key"),
+		c.Query("status"),
+		page,
+		pageSize,
+	)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}

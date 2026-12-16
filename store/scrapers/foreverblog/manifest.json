@@ -6,10 +6,836 @@
   "version": "0.0.1",
   "author": "UtopiaXC",
   "configs": [
-    { "key": "feed_url", "type": "string", "default_value": "https://www.foreverblog.cn/feeds.html", "sort_order": 1 },
-    { "key": "max_items", "type": "int", "default_value": "20", "sort_order": 2 }
+    {
+      "key": "feed_url",
+      "type": "string",
+      "default_value": "https://www.foreverblog.cn/feeds.html",
+      "sort_order": 1
+    },
+    {
+      "key": "max_items",
+      "type": "int",
+      "default_value": "20",
+      "sort_order": 2
+    }
   ],
   "tasks": [
-    { "key": "fetch_blogs", "default_cron": "0 */3 * * *", "default_enabled": false }
-  ]
+    {
+      "key": "fetch_blogs",
+      "default_cron": "0 */3 * * *",
+      "default_enabled": false
+    }
+  ],
+  "taxonomy": {
+    "name": "Indie Blog Taxonomy",
+    "name_i18n": {
+      "zh_CN": "独立博客分类",
+      "en_US": "Indie Blog Taxonomy",
+      "zh_TW": "獨立部落格分類",
+      "ja_JP": "独立系ブログ分類",
+      "ko_KR": "독립 블로그 분류",
+      "fr_FR": "Taxonomie de blogs indépendants",
+      "de_DE": "Indie-Blog-Taxonomie",
+      "ru_RU": "Классификация независимых блогов",
+      "it_IT": "Tassonomia Blog Indipendenti",
+      "es_ES": "Taxonomía de blogs independientes",
+      "pt_PT": "Taxonomia de Blogues Independentes",
+      "pt_BR": "Taxonomia de Blogs Independentes"
+    },
+    "description": "Tailored 3-tier classification for personal and indie blog writing",
+    "description_i18n": {
+      "zh_CN": "专为十年之约个人独立博客文章定制的三级分类方案",
+      "en_US": "Tailored 3-tier classification for personal and indie blog writing",
+      "zh_TW": "專為十年之約個人獨立部落格文章定製的三級分類方案",
+      "ja_JP": "個人・独立系ブログ記事向けに調整された3階層分類テンプレート",
+      "ko_KR": "개인 및 독립 블로그 글을 위한 맞춤형 3단계 분류 체계",
+      "fr_FR": "Classification à 3 niveaux adaptée aux articles de blogs personnels et indépendants",
+      "de_DE": "Dreistufige Klassifikation für persönliche und unabhängige Blogbeiträge",
+      "ru_RU": "Трёхуровневая классификация для личных и независимых блогов",
+      "it_IT": "Classificazione a 3 livelli per articoli di blog personali e indipendenti",
+      "es_ES": "Clasificación en 3 niveles para artículos de blogs personales e independientes",
+      "pt_PT": "Classificação em 3 níveis para artigos de blogues pessoais e independentes",
+      "pt_BR": "Classificação em 3 níveis para artigos de blogs pessoais e independentes"
+    },
+    "groups": [
+      {
+        "name": "Post Style",
+        "name_i18n": {
+          "zh_CN": "文章体裁",
+          "en_US": "Post Style",
+          "zh_TW": "文章體裁",
+          "ja_JP": "記事スタイル",
+          "ko_KR": "글 형식",
+          "fr_FR": "Format d'article",
+          "de_DE": "Beitragsstil",
+          "ru_RU": "Формат заметки",
+          "it_IT": "Stile articolo",
+          "es_ES": "Estilo de entrada",
+          "pt_PT": "Estilo de artigo",
+          "pt_BR": "Estilo de postagem"
+        },
+        "selection_mode": "single",
+        "max_results": 1,
+        "tags": [
+          {
+            "name": "Tech Notes",
+            "name_i18n": {
+              "zh_CN": "技术折腾",
+              "en_US": "Tech Notes",
+              "zh_TW": "技術折騰",
+              "ja_JP": "技術メモ",
+              "ko_KR": "기술 노트",
+              "fr_FR": "Notes techniques",
+              "de_DE": "Techniknotizen",
+              "ru_RU": "Технические заметки",
+              "it_IT": "Appunti tecnici",
+              "es_ES": "Notas técnicas",
+              "pt_PT": "Notas técnicas",
+              "pt_BR": "Notas técnicas"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "踩坑",
+                "部署",
+                "教程",
+                "笔记",
+                "Docker",
+                "配置",
+                "博客搭建"
+              ],
+              "en_US": [
+                "tutorial",
+                "setup",
+                "debugging",
+                "self-hosted",
+                "Docker"
+              ],
+              "zh_TW": [
+                "踩坑",
+                "部署",
+                "教學",
+                "筆記",
+                "Docker",
+                "設定",
+                "建站"
+              ],
+              "ja_JP": [
+                "チュートリアル",
+                "構築",
+                "デバッグ",
+                "セルフホスト",
+                "Docker"
+              ],
+              "ko_KR": [
+                "튜토리얼",
+                "설치",
+                "디버깅",
+                "셀프호스팅",
+                "Docker"
+              ],
+              "fr_FR": [
+                "tutoriel",
+                "installation",
+                "débogage",
+                "auto-hébergé",
+                "Docker"
+              ],
+              "de_DE": [
+                "Tutorial",
+                "Einrichtung",
+                "Debugging",
+                "Self-Hosted",
+                "Docker"
+              ],
+              "ru_RU": [
+                "гайд",
+                "настройка",
+                "отладка",
+                "self-hosted",
+                "Docker"
+              ],
+              "it_IT": [
+                "tutorial",
+                "configurazione",
+                "debug",
+                "self-hosted",
+                "Docker"
+              ],
+              "es_ES": [
+                "tutorial",
+                "configuración",
+                "depuración",
+                "autoalojado",
+                "Docker"
+              ],
+              "pt_PT": [
+                "tutorial",
+                "configuração",
+                "depuração",
+                "autoalojado",
+                "Docker"
+              ],
+              "pt_BR": [
+                "tutorial",
+                "configuração",
+                "depuração",
+                "auto-hospedado",
+                "Docker"
+              ]
+            }
+          },
+          {
+            "name": "Life Essay",
+            "name_i18n": {
+              "zh_CN": "生活随笔",
+              "en_US": "Life Essay",
+              "zh_TW": "生活隨筆",
+              "ja_JP": "エッセイ・日記",
+              "ko_KR": "일상 에세이",
+              "fr_FR": "Récit de vie",
+              "de_DE": "Alltags-Essay",
+              "ru_RU": "Заметки о жизни",
+              "it_IT": "Racconto personale",
+              "es_ES": "Ensayo personal",
+              "pt_PT": "Ensaio pessoal",
+              "pt_BR": "Crônica pessoal"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "随笔",
+                "碎碎念",
+                "日记",
+                "心情",
+                "年终总结",
+                "感悟"
+              ],
+              "en_US": [
+                "essay",
+                "journal",
+                "reflection",
+                "annual review",
+                "thoughts"
+              ],
+              "zh_TW": [
+                "隨筆",
+                "碎碎念",
+                "日記",
+                "心情",
+                "年終總結",
+                "感悟"
+              ],
+              "ja_JP": [
+                "エッセイ",
+                "日記",
+                "振り返り",
+                "年次総括",
+                "雑感"
+              ],
+              "ko_KR": [
+                "에세이",
+                "일기",
+                "회고",
+                "연말 결산",
+                "생각"
+              ],
+              "fr_FR": [
+                "essai",
+                "journal",
+                "réflexion",
+                "bilan annuel",
+                "pensées"
+              ],
+              "de_DE": [
+                "Essay",
+                "Tagebuch",
+                "Reflexion",
+                "Jahresrückblick",
+                "Gedanken"
+              ],
+              "ru_RU": [
+                "эссе",
+                "дневник",
+                "размышления",
+                "итоги года",
+                "мысли"
+              ],
+              "it_IT": [
+                "saggio",
+                "diario",
+                "riflessione",
+                "bilancio annuale",
+                "pensieri"
+              ],
+              "es_ES": [
+                "ensayo",
+                "diario",
+                "reflexión",
+                "resumen anual",
+                "pensamientos"
+              ],
+              "pt_PT": [
+                "ensaio",
+                "diário",
+                "reflexão",
+                "balanço anual",
+                "pensamentos"
+              ],
+              "pt_BR": [
+                "ensaio",
+                "diário",
+                "reflexão",
+                "retrospectiva anual",
+                "pensamentos"
+              ]
+            }
+          },
+          {
+            "name": "Book & Media Review",
+            "name_i18n": {
+              "zh_CN": "书影音评",
+              "en_US": "Book & Media Review",
+              "zh_TW": "書影音評",
+              "ja_JP": "読書・映画感想",
+              "ko_KR": "독서 및 미디어 리뷰",
+              "fr_FR": "Critiques livres et médias",
+              "de_DE": "Buch- & Medienkritik",
+              "ru_RU": "Обзоры книг и кино",
+              "it_IT": "Recensioni libri e media",
+              "es_ES": "Reseñas de libros y medios",
+              "pt_PT": "Críticas de livros e multimédia",
+              "pt_BR": "Resenhas de livros e mídia"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "书评",
+                "影评",
+                "读后感",
+                "观后感",
+                "推荐",
+                "音乐"
+              ],
+              "en_US": [
+                "book review",
+                "film review",
+                "reading notes",
+                "media"
+              ],
+              "zh_TW": [
+                "書評",
+                "影評",
+                "讀後感",
+                "觀後感",
+                "推薦",
+                "音樂"
+              ],
+              "ja_JP": [
+                "書評",
+                "映画評",
+                "読書記録",
+                "メディア"
+              ],
+              "ko_KR": [
+                "서평",
+                "영화 리뷰",
+                "독서 노트",
+                "미디어"
+              ],
+              "fr_FR": [
+                "critique littéraire",
+                "critique cinéma",
+                "notes de lecture",
+                "médias"
+              ],
+              "de_DE": [
+                "Buchkritik",
+                "Filmkritik",
+                "Lektürenotizen",
+                "Medien"
+              ],
+              "ru_RU": [
+                "рецензия",
+                "кинообзор",
+                "читательский дневник",
+                "медиа"
+              ],
+              "it_IT": [
+                "recensione libro",
+                "recensione film",
+                "appunti lettura",
+                "media"
+              ],
+              "es_ES": [
+                "reseña libro",
+                "reseña cine",
+                "notas de lectura",
+                "medios"
+              ],
+              "pt_PT": [
+                "crítica de livro",
+                "crítica de filme",
+                "notas de leitura",
+                "multimédia"
+              ],
+              "pt_BR": [
+                "resenha de livro",
+                "crítica de filme",
+                "notas de leitura",
+                "mídia"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Blog Topic",
+        "name_i18n": {
+          "zh_CN": "主题方向",
+          "en_US": "Blog Topic",
+          "zh_TW": "主題方向",
+          "ja_JP": "ブログトピック",
+          "ko_KR": "블로그 주제",
+          "fr_FR": "Thème du blog",
+          "de_DE": "Blog-Thema",
+          "ru_RU": "Тема блога",
+          "it_IT": "Argomento blog",
+          "es_ES": "Tema del blog",
+          "pt_PT": "Tema do blogue",
+          "pt_BR": "Tema do blog"
+        },
+        "selection_mode": "limit",
+        "max_results": 3,
+        "tags": [
+          {
+            "name": "Software & Web",
+            "name_i18n": {
+              "zh_CN": "编程与开发",
+              "en_US": "Software & Web",
+              "zh_TW": "程式與開發",
+              "ja_JP": "ソフトウェア・Web開発",
+              "ko_KR": "소프트웨어 및 웹",
+              "fr_FR": "Logiciel et Web",
+              "de_DE": "Software & Web",
+              "ru_RU": "Софт и веб-разработка",
+              "it_IT": "Software e Web",
+              "es_ES": "Software y Web",
+              "pt_PT": "Software e Web",
+              "pt_BR": "Software e Web"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "前端",
+                "后端",
+                "Go",
+                "Python",
+                "Vue",
+                "开源",
+                "算法"
+              ],
+              "en_US": [
+                "frontend",
+                "backend",
+                "Go",
+                "Python",
+                "open source"
+              ],
+              "zh_TW": [
+                "前端",
+                "後端",
+                "Go",
+                "Python",
+                "Vue",
+                "開源",
+                "演算法"
+              ],
+              "ja_JP": [
+                "フロントエンド",
+                "バックエンド",
+                "Go",
+                "Python",
+                "オープンソース"
+              ],
+              "ko_KR": [
+                "프론트엔드",
+                "백엔드",
+                "Go",
+                "Python",
+                "오픈소스"
+              ],
+              "fr_FR": [
+                "frontend",
+                "backend",
+                "Go",
+                "Python",
+                "open source"
+              ],
+              "de_DE": [
+                "Frontend",
+                "Backend",
+                "Go",
+                "Python",
+                "Open Source"
+              ],
+              "ru_RU": [
+                "фронтенд",
+                "бэкенд",
+                "Go",
+                "Python",
+                "open source"
+              ],
+              "it_IT": [
+                "frontend",
+                "backend",
+                "Go",
+                "Python",
+                "open source"
+              ],
+              "es_ES": [
+                "frontend",
+                "backend",
+                "Go",
+                "Python",
+                "código abierto"
+              ],
+              "pt_PT": [
+                "frontend",
+                "backend",
+                "Go",
+                "Python",
+                "open source"
+              ],
+              "pt_BR": [
+                "frontend",
+                "backend",
+                "Go",
+                "Python",
+                "código aberto"
+              ]
+            }
+          },
+          {
+            "name": "Homelab & Tools",
+            "name_i18n": {
+              "zh_CN": "效率与工具",
+              "en_US": "Homelab & Tools",
+              "zh_TW": "效率與工具",
+              "ja_JP": "ホームラボ・ツール",
+              "ko_KR": "홈랩 및 도구",
+              "fr_FR": "Homelab et outils",
+              "de_DE": "Homelab & Werkzeuge",
+              "ru_RU": "Домашний сервер и инструменты",
+              "it_IT": "Homelab e strumenti",
+              "es_ES": "Homelab y herramientas",
+              "pt_PT": "Homelab e ferramentas",
+              "pt_BR": "Homelab e ferramentas"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "NAS",
+                "服务器",
+                "软件推荐",
+                "效率工具",
+                "工作流",
+                "Linux"
+              ],
+              "en_US": [
+                "homelab",
+                "NAS",
+                "tools",
+                "workflow",
+                "Linux"
+              ],
+              "zh_TW": [
+                "NAS",
+                "伺服器",
+                "軟體推薦",
+                "效率工具",
+                "工作流",
+                "Linux"
+              ],
+              "ja_JP": [
+                "ホームラボ",
+                "NAS",
+                "ツール",
+                "ワークフロー",
+                "Linux"
+              ],
+              "ko_KR": [
+                "홈랩",
+                "NAS",
+                "도구",
+                "워크플로",
+                "Linux"
+              ],
+              "fr_FR": [
+                "homelab",
+                "NAS",
+                "outils",
+                "flux de travail",
+                "Linux"
+              ],
+              "de_DE": [
+                "Homelab",
+                "NAS",
+                "Werkzeuge",
+                "Workflow",
+                "Linux"
+              ],
+              "ru_RU": [
+                "homelab",
+                "NAS",
+                "инструменты",
+                "рабочий процесс",
+                "Linux"
+              ],
+              "it_IT": [
+                "homelab",
+                "NAS",
+                "strumenti",
+                "flusso di lavoro",
+                "Linux"
+              ],
+              "es_ES": [
+                "homelab",
+                "NAS",
+                "herramientas",
+                "flujo de trabajo",
+                "Linux"
+              ],
+              "pt_PT": [
+                "homelab",
+                "NAS",
+                "ferramentas",
+                "fluxo de trabalho",
+                "Linux"
+              ],
+              "pt_BR": [
+                "homelab",
+                "NAS",
+                "ferramentas",
+                "fluxo de trabalho",
+                "Linux"
+              ]
+            }
+          },
+          {
+            "name": "Culture & Humanities",
+            "name_i18n": {
+              "zh_CN": "人文与思考",
+              "en_US": "Culture & Humanities",
+              "zh_TW": "人文與思考",
+              "ja_JP": "文化・人文学",
+              "ko_KR": "문화 및 인문학",
+              "fr_FR": "Culture et humanités",
+              "de_DE": "Kultur & Geisteswissenschaften",
+              "ru_RU": "Культура и гуманитарные науки",
+              "it_IT": "Cultura e studi umanistici",
+              "es_ES": "Cultura y humanidades",
+              "pt_PT": "Cultura e humanidades",
+              "pt_BR": "Cultura e humanidades"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "阅读",
+                "写作",
+                "城市观察",
+                "历史",
+                "教育",
+                "独立思考"
+              ],
+              "en_US": [
+                "reading",
+                "writing",
+                "history",
+                "culture",
+                "philosophy"
+              ],
+              "zh_TW": [
+                "閱讀",
+                "寫作",
+                "城市觀察",
+                "歷史",
+                "教育",
+                "獨立思考"
+              ],
+              "ja_JP": [
+                "読書",
+                "執筆",
+                "歴史",
+                "文化",
+                "哲学"
+              ],
+              "ko_KR": [
+                "독서",
+                "글쓰기",
+                "역사",
+                "문화",
+                "철학"
+              ],
+              "fr_FR": [
+                "lecture",
+                "écriture",
+                "histoire",
+                "culture",
+                "philosophie"
+              ],
+              "de_DE": [
+                "Lesen",
+                "Schreiben",
+                "Geschichte",
+                "Kultur",
+                "Philosophie"
+              ],
+              "ru_RU": [
+                "чтение",
+                "письмо",
+                "история",
+                "культура",
+                "философия"
+              ],
+              "it_IT": [
+                "lettura",
+                "scrittura",
+                "storia",
+                "cultura",
+                "filosofia"
+              ],
+              "es_ES": [
+                "lectura",
+                "escritura",
+                "historia",
+                "cultura",
+                "filosofía"
+              ],
+              "pt_PT": [
+                "leitura",
+                "escrita",
+                "história",
+                "cultura",
+                "filosofia"
+              ],
+              "pt_BR": [
+                "leitura",
+                "escrita",
+                "história",
+                "cultura",
+                "filosofia"
+              ]
+            }
+          },
+          {
+            "name": "Travel & Photography",
+            "name_i18n": {
+              "zh_CN": "摄影与旅行",
+              "en_US": "Travel & Photography",
+              "zh_TW": "攝影與旅行",
+              "ja_JP": "旅行・写真",
+              "ko_KR": "여행 및 사진",
+              "fr_FR": "Voyage et photographie",
+              "de_DE": "Reisen & Fotografie",
+              "ru_RU": "Путешествия и фотография",
+              "it_IT": "Viaggi e fotografia",
+              "es_ES": "Viajes y fotografía",
+              "pt_PT": "Viagens e fotografia",
+              "pt_BR": "Viagens e fotografia"
+            },
+            "priority": 7,
+            "keywords_i18n": {
+              "zh_CN": [
+                "摄影",
+                "游记",
+                "胶片",
+                "风景",
+                "徒步",
+                "美食"
+              ],
+              "en_US": [
+                "photography",
+                "travelogue",
+                "camera",
+                "hiking",
+                "food"
+              ],
+              "zh_TW": [
+                "攝影",
+                "遊記",
+                "底片",
+                "風景",
+                "健行",
+                "美食"
+              ],
+              "ja_JP": [
+                "写真",
+                "旅行記",
+                "カメラ",
+                "ハイキング",
+                "グルメ"
+              ],
+              "ko_KR": [
+                "사진",
+                "여행기",
+                "카메라",
+                "등산",
+                "음식"
+              ],
+              "fr_FR": [
+                "photographie",
+                "récit de voyage",
+                "appareil photo",
+                "randonnée",
+                "gastronomie"
+              ],
+              "de_DE": [
+                "Fotografie",
+                "Reisebericht",
+                "Kamera",
+                "Wandern",
+                "Essen"
+              ],
+              "ru_RU": [
+                "фотография",
+                "путевые заметки",
+                "камера",
+                "поход",
+                "еда"
+              ],
+              "it_IT": [
+                "fotografia",
+                "diario di viaggio",
+                "fotocamera",
+                "escursioni",
+                "cibo"
+              ],
+              "es_ES": [
+                "fotografía",
+                "crónica de viaje",
+                "cámara",
+                "senderismo",
+                "gastronomía"
+              ],
+              "pt_PT": [
+                "fotografia",
+                "relato de viagem",
+                "câmara",
+                "caminhada",
+                "gastronomia"
+              ],
+              "pt_BR": [
+                "fotografia",
+                "relato de viagem",
+                "câmera",
+                "trilha",
+                "comida"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
 }

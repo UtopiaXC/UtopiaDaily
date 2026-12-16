@@ -1,0 +1,10 @@
+{
+  "module.v2ex_hot.name": "Tendances communauté V2EX",
+  "module.v2ex_hot.description": "Collecte les discussions tech tendances et récentes depuis l'API JSON publique de V2EX",
+  "module.v2ex_hot.config.mode.desc": "Mode de flux",
+  "module.v2ex_hot.config.mode.hint": "Récupère les sujets populaires du jour, les derniers messages ou les deux combinés",
+  "module.v2ex_hot.config.max_items.desc": "Nombre maximal de sujets",
+  "module.v2ex_hot.config.max_items.hint": "Nombre maximal de sujets conservés par exécution",
+  "module.v2ex_hot.task.fetch_topics.name": "Récupérer les sujets V2EX",
+  "module.v2ex_hot.task.fetch_topics.desc": "Collecte les discussions populaires et récentes sur V2EX"
+}

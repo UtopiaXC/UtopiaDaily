@@ -1,0 +1,20 @@
+{
+  "module.bangumi_anime.name": "Bangumi Anime-Tracker",
+  "module.bangumi_anime.description": "Ruft tägliche Sendepläne auf Bangumi und neue Episoden Ihrer persönlichen Merkliste ab",
+  "module.bangumi_anime.config.username.desc": "Bangumi-Benutzername",
+  "module.bangumi_anime.config.username.hint": "Bangumi-Profilkennung oder numerische Benutzer-ID",
+  "module.bangumi_anime.config.access_token.desc": "Zugriffstoken",
+  "module.bangumi_anime.config.access_token.hint": "Optionales persönliches Token für den Zugriff auf private Sammlungen",
+  "module.bangumi_anime.config.include_watching.desc": "Liste Wird geschaut einbeziehen",
+  "module.bangumi_anime.config.include_watching.hint": "Verfolgt die neuesten ausgestrahlten Folgen laufender Anime",
+  "module.bangumi_anime.config.include_wish.desc": "Wunschliste einbeziehen",
+  "module.bangumi_anime.config.include_wish.hint": "Prüft neu ausgestrahlte Folgen für Anime auf der Wunschliste",
+  "module.bangumi_anime.config.include_collect_airing.desc": "Laufende abgeschlossene Titel einbeziehen",
+  "module.bangumi_anime.config.include_collect_airing.hint": "Bezieht als gesehen markierte Titel mit aktuellen Neuausstrahlungen ein",
+  "module.bangumi_anime.config.user_agent.desc": "Anfrage-User-Agent",
+  "module.bangumi_anime.config.user_agent.hint": "Von der Bangumi-API empfohlene konforme User-Agent-Kennung",
+  "module.bangumi_anime.task.fetch_calendar.name": "Täglichen Sendeplan abrufen",
+  "module.bangumi_anime.task.fetch_calendar.desc": "Lädt den heutigen und wöchentlichen Anime-Sendeplan von Bangumi",
+  "module.bangumi_anime.task.fetch_collections.name": "Merklisten-Updates prüfen",
+  "module.bangumi_anime.task.fetch_collections.desc": "Prüft neu ausgestrahlte Folgen in Ihren verfolgten Bangumi-Listen"
+}

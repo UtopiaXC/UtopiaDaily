@@ -306,8 +306,19 @@ export default {
                 if (docLang) loc = docLang.replace('-', '_');
             }
             if (!loc) {
-                const nav = (typeof navigator !== 'undefined' && navigator.language) || '';
-                loc = nav.toLowerCase().includes('zh') ? 'zh_CN' : 'en_US';
+                const nav = ((typeof navigator !== 'undefined' && navigator.language) || '').toLowerCase().replace('_', '-');
+                if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-mo') || nav.includes('hant')) loc = 'zh_TW';
+                else if (nav.startsWith('zh')) loc = 'zh_CN';
+                else if (nav.startsWith('ja')) loc = 'ja_JP';
+                else if (nav.startsWith('ko')) loc = 'ko_KR';
+                else if (nav.startsWith('fr')) loc = 'fr_FR';
+                else if (nav.startsWith('de')) loc = 'de_DE';
+                else if (nav.startsWith('ru')) loc = 'ru_RU';
+                else if (nav.startsWith('it')) loc = 'it_IT';
+                else if (nav.startsWith('es')) loc = 'es_ES';
+                else if (nav.startsWith('pt-br')) loc = 'pt_BR';
+                else if (nav.startsWith('pt')) loc = 'pt_PT';
+                else loc = 'en_US';
             }
             return loc;
         },

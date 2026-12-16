@@ -79,6 +79,8 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			authGroup.GET("/captcha", deps.Auth.Captcha)
 			authGroup.POST("/login", deps.Auth.Login)
 			authGroup.POST("/2fa/verify", deps.Auth.Verify2FA)
+			authGroup.POST("/2fa/passkey/begin", deps.Auth.BeginPasskey2FA)
+			authGroup.POST("/2fa/passkey/finish", deps.Auth.FinishPasskey2FA)
 			authGroup.POST("/passkey/login/begin", deps.Auth.BeginPasskeyLogin)
 			authGroup.POST("/passkey/login/finish", deps.Auth.FinishPasskeyLogin)
 			authGroup.POST("/refresh", deps.Auth.Refresh)
@@ -117,6 +119,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			{
 				overviewGroup.GET("/overview", deps.Dashboard.Overview)
 				overviewGroup.GET("/events", deps.Dashboard.Events)
+				overviewGroup.GET("/system/check-update", deps.Dashboard.CheckUpdate)
 			}
 
 			sysCfgView := dash.Group("/system-config")
@@ -124,6 +127,8 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			{
 				sysCfgView.GET("", deps.Config.ListSystemConfigs)
 				sysCfgView.GET("/classification-slot", deps.Config.ClassificationSlot)
+				sysCfgView.GET("/proxies", deps.Config.ListProxies)
+				sysCfgView.GET("/check-update", deps.Dashboard.CheckUpdate)
 			}
 
 			sysCfgEdit := dash.Group("/system-config")
@@ -132,6 +137,10 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				sysCfgEdit.PUT("", deps.Config.UpdateSystemConfigsBatch)
 				sysCfgEdit.PUT("/:key", deps.Config.UpdateSystemConfig)
 				sysCfgEdit.POST("/smtp/test", deps.Config.TestSMTP)
+				sysCfgEdit.POST("/proxies", deps.Config.CreateProxy)
+				sysCfgEdit.PUT("/proxies/:id", deps.Config.UpdateProxy)
+				sysCfgEdit.DELETE("/proxies/:id", deps.Config.DeleteProxy)
+				sysCfgEdit.POST("/proxies/test", deps.Config.TestProxy)
 			}
 
 			feCfgView := dash.Group("/frontend-config")
@@ -187,6 +196,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			scraperView.Use(security.RequirePermission(database.PermScraperView))
 			{
 				scraperView.GET("/modules", deps.Scraper.List)
+				scraperView.GET("/proxies", deps.Scraper.ListProxyOptions)
 				scraperView.GET("/modules/:id", deps.Scraper.Detail)
 				scraperView.GET("/modules/:id/access", deps.Scraper.GetModuleAccess)
 			}
@@ -200,6 +210,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				scraperEdit.POST("/modules/:id/prepare-env", deps.Scraper.PrepareEnv)
 				scraperEdit.POST("/modules/:id/config", deps.Scraper.SaveConfig)
 				scraperEdit.PUT("/modules/:id/access", deps.Scraper.SaveModuleAccess)
+				scraperEdit.PUT("/modules/:id/proxy", deps.Scraper.SetModuleProxy)
 				scraperEdit.POST("/modules/:id/test", deps.Scraper.TestConfig)
 				scraperEdit.POST("/modules/:id/tasks/:task/run", deps.Scraper.RunTask)
 				scraperEdit.POST("/bilibili/qrcode/generate", deps.Scraper.GenerateBilibiliQR)
@@ -210,6 +221,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			pushView.Use(security.RequirePermission(database.PermPushModuleView))
 			{
 				pushView.GET("/modules", deps.Push.ListModules)
+				pushView.GET("/proxies", deps.Push.ListProxyOptions)
 				pushView.GET("/modules/:id", deps.Push.Detail)
 				pushView.GET("/logs", deps.Push.ListLogs)
 				if deps.Theme != nil {
@@ -227,6 +239,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				pushEdit.POST("/modules/:id/disable", deps.Push.Disable)
 				pushEdit.POST("/modules/:id/prepare-env", deps.Push.PrepareEnv)
 				pushEdit.POST("/modules/:id/config", deps.Push.SaveConfig)
+				pushEdit.PUT("/modules/:id/proxy", deps.Push.SetModuleProxy)
 				pushEdit.POST("/modules/:id/test", deps.Push.TestConfig)
 				if deps.Theme != nil {
 					pushEdit.POST("/themes/reload", deps.Theme.Reload)
@@ -241,6 +254,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 			schedView.Use(security.RequirePermission(database.PermScheduleView))
 			{
 				schedView.GET("", deps.Schedule.List)
+				schedView.GET("/history", deps.Schedule.History)
 			}
 
 			schedEdit := dash.Group("/schedule")
@@ -356,6 +370,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				{
 					mcpEdit.POST("/settings", deps.MCP.SaveSettings)
 					mcpEdit.POST("/tokens", deps.MCP.CreateToken)
+					mcpEdit.PUT("/tokens/:id", deps.MCP.RenameToken)
 					mcpEdit.POST("/tokens/:id/toggle", deps.MCP.ToggleToken)
 					mcpEdit.DELETE("/tokens/:id", deps.MCP.DeleteToken)
 				}

@@ -69,6 +69,7 @@
                 :can-edit="canEdit"
                 :saving-profile="savingProfile"
                 :loading-template="loadingTemplate"
+                :current-locale="currentLocale"
                 :t="t"
                 @open-create="openCreateProfileModal"
                 @select-profile="selectProfile"
@@ -631,7 +632,10 @@ export default {
                     clsFields.forEach(c => { form[c.key] = c.value ?? ''; });
                     this.engineForm = form;
                 }
-                if (this.selectedProvider === 'llm' && String(this.engineForm.classification_llm_protocol || 'ollama') !== 'openai') {
+                const hasConfiguredOllama = (this.llmProfiles || []).some(
+                    p => String(p.protocol || '').toLowerCase() === 'ollama' && String(p.base_url || '').trim() !== ''
+                );
+                if (this.selectedProvider === 'llm' && hasConfiguredOllama && String(this.engineForm.classification_llm_protocol || 'ollama') !== 'openai') {
                     this.detectOllamaModels(true);
                 }
             } catch (err) {
@@ -786,10 +790,25 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             }
         },
+        resolveOllamaBaseURL() {
+            const configured = (this.llmProfiles || []).find(
+                p => String(p.protocol || '').toLowerCase() === 'ollama' && String(p.base_url || '').trim() !== ''
+            );
+            if (configured) {
+                return String(configured.base_url).trim();
+            }
+            return String(this.engineForm.classification_llm_url || '').trim();
+        },
         async detectOllamaModels(silent = false) {
+            const configured = (this.llmProfiles || []).find(
+                p => String(p.protocol || '').toLowerCase() === 'ollama' && String(p.base_url || '').trim() !== ''
+            );
+            const url = this.resolveOllamaBaseURL();
+            if (silent && (!configured || !url)) {
+                return;
+            }
             this.detectingOllama = true;
             try {
-                const url = String(this.engineForm.classification_llm_url || '').trim();
                 const res = await http.get('/api/dashboard/classification/llm/ollama/models', {
                     params: url ? { url } : {}
                 });
@@ -805,7 +824,7 @@ export default {
             const matchRunning = this.ollamaPullJobs.find(j => j.target === target && j.status === 'running');
             this.ollamaPullModal = {
                 show: true,
-                url: String(this.engineForm.classification_llm_url || 'http://127.0.0.1:11434'),
+                url: this.resolveOllamaBaseURL() || 'http://127.0.0.1:11434',
                 model: target,
                 submitting: false,
                 activeJobId: matchRunning ? matchRunning.id : ''
@@ -902,7 +921,8 @@ export default {
             if (!this.profileDraft) return;
             this.loadingTemplate = true;
             try {
-                const res = await http.post(`/api/dashboard/classification/profiles/${this.profileDraft.id}/load-default`, { locale });
+                const targetLocale = String(locale || this.currentLocale || 'zh_CN').trim();
+                const res = await http.post(`/api/dashboard/classification/profiles/${this.profileDraft.id}/load-default`, { locale: targetLocale });
                 this.showToast(this.t('common.saved_success'), 'success');
                 await this.fetchProfiles(false);
                 if (res.data) this.profileDraft = cloneProfileForDraft(res.data);

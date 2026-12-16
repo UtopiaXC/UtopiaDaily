@@ -1,0 +1,14 @@
+{
+  "module.bark_pusher.name": "Bark iOS 推送",
+  "module.bark_pusher.description": "透過 Bark 官方或自架伺服器向 iPhone 與 iPad 發送 APNs 原生系統通知",
+  "module.bark_pusher.config.server_url.desc": "Bark 伺服器網址",
+  "module.bark_pusher.config.server_url.hint": "預設官方服務 https://api.day.app，亦可填寫自架 Bark 服務基址",
+  "module.bark_pusher.config.device_key.desc": "預設裝置 Key",
+  "module.bark_pusher.config.device_key.hint": "Bark iOS App 中顯示的裝置 Key，個人任務接收目標留空時使用",
+  "module.bark_pusher.config.group.desc": "通知分組",
+  "module.bark_pusher.config.group.hint": "在 iOS 通知中心顯示的訊息彙整分組名稱",
+  "module.bark_pusher.config.sound.desc": "通知鈴聲",
+  "module.bark_pusher.config.sound.hint": "留空使用系統預設提示音，或填寫 Bark 支援的音訊名稱",
+  "module.bark_pusher.config.level.desc": "通知時效級別",
+  "module.bark_pusher.config.level.hint": "選擇 active、timeSensitive 或 passive 通知打斷層級"
+}

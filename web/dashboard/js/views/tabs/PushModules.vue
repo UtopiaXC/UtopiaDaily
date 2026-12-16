@@ -331,6 +331,32 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div v-else-if="moduleDetail" class="ui-card mt-5">
+                            <div class="ui-card-header flex-wrap gap-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">lan</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                        {{ t('config.proxy.module_card_title') }}
+                                    </span>
+                                    <n-tooltip trigger="hover" placement="right">
+                                        <template #trigger>
+                                            <span class="material-icons-outlined text-zinc-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] text-[15px] cursor-help">info</span>
+                                        </template>
+                                        <div class="max-w-xs text-xs">{{ t('config.proxy.module_card_hint') }}</div>
+                                    </n-tooltip>
+                                </div>
+                                <AutoSaveStatus v-if="canEdit" :status="proxySaveStatus" :t="t" />
+                            </div>
+                            <div class="p-4">
+                                <CustomSelect
+                                    v-model="selectedProxyId"
+                                    :options="proxySelectOptions"
+                                    :disabled="!canEdit"
+                                    @update:modelValue="saveModuleProxy"
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -652,8 +678,34 @@ export default {
             savingThemeCfg: false,
             previewFormat: 'html',
             previewResult: { html: '', markdown: '', text: '' },
-            storeOpen: false
+            storeOpen: false,
+            proxyOptions: [],
+            selectedProxyId: 0,
+            proxySaveStatus: 'idle'
         };
+    },
+    computed: {
+        canEdit() {
+            const perms = this.currentUser?.permissions || [];
+            return this.currentUser?.role_name === 'admin' || perms.includes('push_module.edit');
+        },
+        canViewStore() {
+            const perms = this.currentUser?.permissions || [];
+            return this.currentUser?.role_name === 'admin' || perms.includes('store.view');
+        },
+        sortedConfigFields() {
+            const cfg = this.moduleDetail?.config || [];
+            return cfg.slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+        },
+        proxySelectOptions() {
+            const opts = [{ value: 0, label: this.t('config.proxy.direct_option') }];
+            (this.proxyOptions || []).forEach(p => {
+                if (!p.is_enable && p.id !== this.selectedProxyId) return;
+                const statusSuffix = p.is_enable ? '' : ` · ${this.t('scraper.status.disabled')}`;
+                opts.push({ value: p.id, label: `${p.name} · ${p.proxy_url}${statusSuffix}` });
+            });
+            return opts;
+        }
     },
     watch: {
         async subtab(next) {
@@ -671,23 +723,7 @@ export default {
                 this.selectedModule = found;
                 await this.fetchModuleDetail(found.module_id);
             }
-        }
-    },
-    computed: {
-        canEdit() {
-            const perms = this.currentUser?.permissions || [];
-            return this.currentUser?.role_name === 'admin' || perms.includes('push_module.edit');
         },
-        canViewStore() {
-            const perms = this.currentUser?.permissions || [];
-            return this.currentUser?.role_name === 'admin' || perms.includes('store.view');
-        },
-        sortedConfigFields() {
-            const cfg = this.moduleDetail?.config || [];
-            return cfg.slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-        }
-    },
-    watch: {
         formValues: {
             deep: true,
             handler() {
@@ -787,10 +823,16 @@ export default {
             this.loadingDetail = true;
             this.hydrating = true;
             this.configSaveStatus = 'idle';
+            this.proxySaveStatus = 'idle';
             clearTimeout(this.configSaveTimer);
             try {
-                const res = await http.get(`/api/dashboard/push/modules/${encodeURIComponent(id)}`);
+                const [res, proxyRes] = await Promise.all([
+                    http.get(`/api/dashboard/push/modules/${encodeURIComponent(id)}`),
+                    http.get('/api/dashboard/push/proxies').catch(() => ({ data: [] }))
+                ]);
                 this.moduleDetail = res.data;
+                this.proxyOptions = Array.isArray(proxyRes?.data) ? proxyRes.data : [];
+                this.selectedProxyId = Number(res.data?.proxy_id || 0);
                 const vals = {};
                 const drafts = {};
                 (res.data?.config || []).forEach(f => {
@@ -876,6 +918,22 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.preparingEnv = false;
+            }
+        },
+        async saveModuleProxy(val) {
+            if (!this.selectedModule || !this.canEdit || this.hydrating) return;
+            const num = Number(val || 0);
+            this.selectedProxyId = num;
+            this.proxySaveStatus = 'saving';
+            try {
+                await http.put(`/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/proxy`, {
+                    proxy_id: num > 0 ? num : null
+                });
+                this.proxySaveStatus = 'saved';
+                this.showToast(this.t('common.saved_success'), 'success');
+            } catch (err) {
+                this.proxySaveStatus = 'error';
+                this.showToast(formatAPIError(err, this.t), 'error');
             }
         },
         buildConfigPayload() {

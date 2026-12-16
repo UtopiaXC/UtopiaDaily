@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "Generischer Webhook",
+  "module.webhook_pusher.description": "Sendet Nachrichten-Digests per HTTP-POST an beliebige Webhook-Endpunkte",
+  "module.webhook_pusher.config.default_webhook_url.desc": "Standard-Webhook-URL",
+  "module.webhook_pusher.config.default_webhook_url.hint": "Ersatz-Endpunkt, wenn das Abonnementziel leer ist",
+  "module.webhook_pusher.config.payload_format.desc": "Payload-Format",
+  "module.webhook_pusher.config.payload_format.hint": "Sendet strukturiertes JSON, ein Slack-kompatibles Format oder Klartext",
+  "module.webhook_pusher.config.auth_header_name.desc": "Auth-Header-Name",
+  "module.webhook_pusher.config.auth_header_name.hint": "HTTP-Header-Schlüssel für Authentifizierung wie Authorization oder X-API-Key",
+  "module.webhook_pusher.config.auth_header_value.desc": "Auth-Header-Wert",
+  "module.webhook_pusher.config.auth_header_value.hint": "Leer lassen, um keinen Authentifizierungs-Header mitzusenden"
+}

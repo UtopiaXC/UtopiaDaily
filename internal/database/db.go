@@ -74,6 +74,7 @@ func Open(cfg *config.Config) (*gorm.DB, error) {
 }
 
 func AutoMigrate(db *gorm.DB) error {
+	hadMCPQuotaCols := db.Migrator().HasTable(&model.Role{}) && db.Migrator().HasColumn(&model.Role{}, "mcp_rate_limit_rpm")
 	if db.Migrator().HasTable(&model.Tag{}) && !db.Migrator().HasColumn(&model.Tag{}, "group_id") {
 		_ = db.Migrator().DropTable(&model.ScraperResultTag{}, &model.TagKeyword{}, &model.Tag{})
 	}
@@ -92,9 +93,11 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.SystemConfig{},
 		&model.SystemEvent{},
 		&model.Module{},
+		&model.NetworkProxy{},
 		&model.ModuleConfig{},
 		&model.ModuleConfigItem{},
 		&model.ScheduleJob{},
+		&model.ScheduleExecutionLog{},
 		&model.ScraperResult{},
 		&model.ScraperResultAttachment{},
 		&model.TagProfile{},
@@ -102,8 +105,10 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.Tag{},
 		&model.TagKeyword{},
 		&model.ScraperResultTag{},
+		&model.ScraperResultTagKeyword{},
 		&model.ModuleClassificationConfig{},
 		&model.ClassificationTask{},
+		&model.ClassificationTaskAttempt{},
 		&model.LLMModelProfile{},
 		&model.NewspaperModuleConfig{},
 		&model.NewspaperModuleTag{},
@@ -124,6 +129,12 @@ func AutoMigrate(db *gorm.DB) error {
 	// Clean up any legacy module-level schedule jobs belonging to push channels
 	if db.Migrator().HasTable(&model.ScheduleJob{}) && db.Migrator().HasTable(&model.Module{}) {
 		_ = db.Exec("DELETE FROM schedule_jobs WHERE module_id IN (SELECT id FROM modules WHERE kind = ?)", model.ModuleKindPush).Error
+	}
+	if !hadMCPQuotaCols {
+		_ = db.Model(&model.Role{}).Where("name = ?", "admin").Updates(map[string]interface{}{
+			"mcp_rate_limit_rpm": 0,
+			"mcp_max_results":    1000,
+		}).Error
 	}
 	return nil
 }
@@ -159,11 +170,13 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 	var adminRole model.Role
 	if err := db.Where("name = ?", "admin").First(&adminRole).Error; err != nil {
 		adminRole = model.Role{
-			Name:        "admin",
-			Description: "role.admin.desc",
-			IsSystem:    true,
-			CreatedAt:   now,
-			UpdatedAt:   now,
+			Name:            "admin",
+			Description:     "role.admin.desc",
+			IsSystem:        true,
+			MCPRateLimitRPM: 0,
+			MCPMaxResults:   1000,
+			CreatedAt:       now,
+			UpdatedAt:       now,
 		}
 		if err := db.Create(&adminRole).Error; err != nil {
 			return err
@@ -177,11 +190,13 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 	userRoleCreated := false
 	if err := db.Where("name = ?", "user").First(&userRole).Error; err != nil {
 		userRole = model.Role{
-			Name:        "user",
-			Description: "role.user.desc",
-			IsSystem:    true,
-			CreatedAt:   now,
-			UpdatedAt:   now,
+			Name:            "user",
+			Description:     "role.user.desc",
+			IsSystem:        true,
+			MCPRateLimitRPM: 5,
+			MCPMaxResults:   50,
+			CreatedAt:       now,
+			UpdatedAt:       now,
 		}
 		if err := db.Create(&userRole).Error; err != nil {
 			return err
@@ -214,11 +229,13 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 	guestRoleCreated := false
 	if err := db.Where("name = ?", "guest").First(&guestRole).Error; err != nil {
 		guestRole = model.Role{
-			Name:        "guest",
-			Description: "role.guest.desc",
-			IsSystem:    true,
-			CreatedAt:   now,
-			UpdatedAt:   now,
+			Name:            "guest",
+			Description:     "role.guest.desc",
+			IsSystem:        true,
+			MCPRateLimitRPM: 5,
+			MCPMaxResults:   50,
+			CreatedAt:       now,
+			UpdatedAt:       now,
 		}
 		if err := db.Create(&guestRole).Error; err != nil {
 			return err
@@ -296,6 +313,9 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 
 		var existing model.SystemConfig
 		if err := db.Where("key = ?", spec.Key).First(&existing).Error; err != nil {
+			if spec.Key == "timezone" {
+				val = config.DetectDefaultTimezone()
+			}
 			sc := model.SystemConfig{
 				Key:       spec.Key,
 				Value:     val,
@@ -304,6 +324,12 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 			if err := db.Create(&sc).Error; err != nil {
 				return err
 			}
+		} else if spec.Key == "timezone" && strings.TrimSpace(existing.Value) == "" {
+			detected := config.DetectDefaultTimezone()
+			db.Model(&existing).Updates(map[string]any{
+				"value":      detected,
+				"updated_at": now,
+			})
 		} else if spec.Key == "system_version" && existing.Value != config.Version {
 			db.Model(&existing).Updates(map[string]any{
 				"value":      config.Version,
@@ -311,6 +337,15 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 			})
 		}
 	}
+
+	var tzCfg model.SystemConfig
+	if err := db.Where("key = ?", "timezone").First(&tzCfg).Error; err == nil && strings.TrimSpace(tzCfg.Value) != "" {
+		_, _ = config.ApplyTimezone(tzCfg.Value)
+	}
+
+	// Purge any legacy auto-invented non-preset keywords so Level-3 assignments remain strictly preset-only.
+	_ = db.Where("keyword_id IN (SELECT id FROM tag_keywords WHERE is_preset = ?)", false).Delete(&model.ScraperResultTagKeyword{}).Error
+	_ = db.Where("is_preset = ?", false).Delete(&model.TagKeyword{}).Error
 
 	var profileCount int64
 	if err := db.Model(&model.TagProfile{}).Count(&profileCount).Error; err == nil && profileCount == 0 {

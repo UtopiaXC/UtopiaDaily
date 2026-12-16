@@ -1,0 +1,10 @@
+{
+  "module.gotify_pusher.name": "Gotify プッシュ通知",
+  "module.gotify_pusher.description": "セルフホスト Gotify サーバー経由で Markdown 通知を送信します",
+  "module.gotify_pusher.config.server_url.desc": "Gotify サーバー URL",
+  "module.gotify_pusher.config.server_url.hint": "Gotify インスタンスのベース URL 例 https://push.example.com",
+  "module.gotify_pusher.config.app_token.desc": "既定のアプリトークン",
+  "module.gotify_pusher.config.app_token.hint": "Gotify のアプリトークンです。タスク側で個別トークンを指定して上書きできます",
+  "module.gotify_pusher.config.priority.desc": "メッセージ優先度",
+  "module.gotify_pusher.config.priority.hint": "0 から 10 までの整数優先度"
+}

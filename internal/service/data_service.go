@@ -10,12 +10,13 @@ import (
 )
 
 type DataArticleTagDTO struct {
-	TagID      uint    `json:"tag_id"`
-	Tag        string  `json:"tag"`
-	GroupName  string  `json:"group_name"`
-	Confidence float64 `json:"confidence"`
-	Provider   string  `json:"provider"`
-	Reason     string  `json:"reason,omitempty"`
+	TagID      uint     `json:"tag_id"`
+	Tag        string   `json:"tag"`
+	GroupName  string   `json:"group_name"`
+	Confidence float64  `json:"confidence"`
+	Provider   string   `json:"provider"`
+	Reason     string   `json:"reason,omitempty"`
+	Keywords   []string `json:"keywords,omitempty"`
 }
 
 type DataArticleSummaryDTO struct {
@@ -51,6 +52,7 @@ type DataService struct {
 	scraperRepo *repository.ScraperRepository
 	clsRepo     *repository.ClassificationRepository
 	roleRepo    *repository.RoleRepository
+	modRepo     *repository.ModuleRepository
 	clsSvc      *ClassificationService
 }
 
@@ -68,6 +70,34 @@ func NewDataService(
 
 func (s *DataService) AttachRoleRepository(roleRepo *repository.RoleRepository) {
 	s.roleRepo = roleRepo
+}
+
+func (s *DataService) AttachModuleRepository(modRepo *repository.ModuleRepository) {
+	s.modRepo = modRepo
+}
+
+func (s *DataService) BuildModuleOptions(moduleIDs []string) []ModuleOptionDTO {
+	nameMap := make(map[string]string)
+	if s.modRepo != nil {
+		if mods, err := s.modRepo.ListByKind(model.ModuleKindScraper); err == nil {
+			for _, m := range mods {
+				nameMap[m.ID] = m.NameKey
+			}
+		}
+	}
+	out := make([]ModuleOptionDTO, 0, len(moduleIDs))
+	for _, id := range moduleIDs {
+		nk := nameMap[id]
+		if nk == "" {
+			nk = id
+		}
+		out = append(out, ModuleOptionDTO{
+			ID:      id,
+			NameKey: nk,
+			Kind:    model.ModuleKindScraper,
+		})
+	}
+	return out
 }
 
 func (s *DataService) ListArticles(params repository.DataQueryParams) ([]DataArticleSummaryDTO, int64, []string, error) {
@@ -217,6 +247,7 @@ func toDataSummaryDTO(r model.ScraperResult) DataArticleSummaryDTO {
 				Confidence: rt.Confidence,
 				Provider:   rt.Provider,
 				Reason:     rt.Reason,
+				Keywords:   repository.ExtractResultTagKeywords(rt),
 			})
 		}
 	}

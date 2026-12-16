@@ -1,0 +1,14 @@
+{
+  "module.telegram_channel.name": "Telegram 公開チャンネル",
+  "module.telegram_channel.description": "公開されている Telegram チャンネルのウェブ表示からメッセージを取得します",
+  "module.telegram_channel.config.channels.desc": "チャンネル一覧",
+  "module.telegram_channel.config.channels.hint": "1つ以上の公開チャンネルハンドルまたは t.me URL",
+  "module.telegram_channel.config.lookback_days.desc": "遡及日数",
+  "module.telegram_channel.config.lookback_days.hint": "過去 N 日以内に投稿されたメッセージを収集します",
+  "module.telegram_channel.config.timezone.desc": "タイムゾーンオフセット",
+  "module.telegram_channel.config.timezone.hint": "フォールバック投稿タイトルに使う UTC 時間オフセット",
+  "module.telegram_channel.config.max_pages.desc": "最大ページ数",
+  "module.telegram_channel.config.max_pages.hint": "チャンネルごとの過去履歴ページネーションの最大取得数",
+  "module.telegram_channel.task.fetch_news.name": "メッセージを取得",
+  "module.telegram_channel.task.fetch_news.desc": "設定されたチャンネルから最新の公開メッセージを収集します"
+}

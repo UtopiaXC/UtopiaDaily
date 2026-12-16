@@ -1,0 +1,12 @@
+{
+  "module.hackernews.name": "Hacker News 科技熱榜",
+  "module.hackernews.description": "透過 Hacker News 官方公開 API 擷取全球開發者、開源與新創焦點新聞",
+  "module.hackernews.config.feed_type.desc": "榜單分類",
+  "module.hackernews.config.feed_type.hint": "選擇熱門榜 topstories、精華榜 beststories 或最新榜 newstories",
+  "module.hackernews.config.min_score.desc": "最低分數門檻",
+  "module.hackernews.config.min_score.hint": "僅保留分數不低於此門檻的條目，設為 0 則不限制",
+  "module.hackernews.config.max_items.desc": "每次擷取條數",
+  "module.hackernews.config.max_items.hint": "單次擷取最多保留的新聞條數",
+  "module.hackernews.task.fetch_stories.name": "擷取 Hacker News",
+  "module.hackernews.task.fetch_stories.desc": "取得 Hacker News 目前榜單高分文章與討論連結"
+}

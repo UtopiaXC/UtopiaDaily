@@ -1,0 +1,12 @@
+{
+  "module.rss_feed.name": "Универсальный парсер RSS и Atom",
+  "module.rss_feed.description": "Подписка на любые публичные ленты RSS 2.0, Atom 1.0 или RDF XML",
+  "module.rss_feed.config.feed_urls.desc": "Список URL лент",
+  "module.rss_feed.config.feed_urls.hint": "Добавьте один или несколько полных HTTP/HTTPS URL лент RSS или Atom",
+  "module.rss_feed.config.max_items_per_feed.desc": "Максимум записей на ленту",
+  "module.rss_feed.config.max_items_per_feed.hint": "Максимальное количество записей, извлекаемых из каждой ленты",
+  "module.rss_feed.config.user_agent.desc": "Заголовок User-Agent",
+  "module.rss_feed.config.user_agent.hint": "Заголовок HTTP User-Agent при обращении к серверам лент",
+  "module.rss_feed.task.fetch_feeds.name": "Получить ленты RSS",
+  "module.rss_feed.task.fetch_feeds.desc": "Собирает свежие публикации со всех настроенных URL RSS и Atom"
+}

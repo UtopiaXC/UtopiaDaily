@@ -1,0 +1,12 @@
+{
+  "module.webhook_pusher.name": "汎用 Webhook",
+  "module.webhook_pusher.description": "任意のカスタム Webhook エンドポイントへ HTTP POST でダイジェストを配信します",
+  "module.webhook_pusher.config.default_webhook_url.desc": "既定の Webhook URL",
+  "module.webhook_pusher.config.default_webhook_url.hint": "タスク送信先が空欄の場合に使用するフォールバックエンドポイント",
+  "module.webhook_pusher.config.payload_format.desc": "ペイロード形式",
+  "module.webhook_pusher.config.payload_format.hint": "構造化 JSON、Slack 互換ペイロード、またはプレーンテキストを送信します",
+  "module.webhook_pusher.config.auth_header_name.desc": "認証ヘッダー名",
+  "module.webhook_pusher.config.auth_header_name.hint": "Authorization や X-API-Key などの認証用 HTTP ヘッダーキー",
+  "module.webhook_pusher.config.auth_header_value.desc": "認証ヘッダー値",
+  "module.webhook_pusher.config.auth_header_value.hint": "空欄の場合は認証ヘッダーを付与しません"
+}

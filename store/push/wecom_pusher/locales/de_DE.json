@@ -1,0 +1,6 @@
+{
+  "module.wecom_pusher.name": "WeCom-Gruppenbot",
+  "module.wecom_pusher.description": "Sendet Markdown-Digests über den offiziellen Webhook-Bot an eine WeCom-Gruppe",
+  "module.wecom_pusher.config.webhook_url.desc": "Webhook-URL",
+  "module.wecom_pusher.config.webhook_url.hint": "Standard-Webhook-Endpunkt des WeCom-Gruppenbots, wenn das Ziel leer ist"
+}

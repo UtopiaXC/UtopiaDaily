@@ -1,0 +1,14 @@
+{
+  "module.bilibili_ranking_and_update.name": "Bilibili ランキングと投稿更新",
+  "module.bilibili_ranking_and_update.description": "Bilibili の総合人気ランキングとフォロー中投稿者の最新動画を取得します",
+  "module.bilibili_ranking_and_update.config.uploader_id.desc": "投稿者 UID リスト",
+  "module.bilibili_ranking_and_update.config.uploader_id.hint": "最新投稿を追跡する Bilibili 投稿者の数値 UID リスト",
+  "module.bilibili_ranking_and_update.config.ranking_limit.desc": "ランキング取得上限",
+  "module.bilibili_ranking_and_update.config.ranking_limit.hint": "1回の実行で保存するランキング項目の最大数",
+  "module.bilibili_ranking_and_update.config.cookie.desc": "セッション Cookie",
+  "module.bilibili_ranking_and_update.config.cookie.hint": "下の QR ログインを使って Cookie を設定すると取得の安定性が向上します",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.name": "人気ランキングを取得",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Bilibili サイト全体の総合人気動画ランキングを取得します",
+  "module.bilibili_ranking_and_update.task.fetch_update.name": "投稿者の更新を取得",
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "設定済み投稿者の最新アップロード動画を取得します"
+}

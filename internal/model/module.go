@@ -11,18 +11,20 @@ const (
 )
 
 type Module struct {
-	ID             string    `gorm:"primaryKey;size:128" json:"module_id"`
-	Kind           string    `gorm:"size:32;not null;index" json:"kind"`
-	Source         string    `gorm:"size:32;not null;index" json:"source"`
-	Runtime        string    `gorm:"size:32;default:builtin;not null" json:"runtime"`
-	NameKey        string    `gorm:"size:128;not null" json:"name"`
-	DescriptionKey string    `gorm:"size:255" json:"description"`
-	Version        string    `gorm:"size:32;not null" json:"version"`
-	Author         string    `gorm:"size:64" json:"author"`
-	Enabled        bool      `gorm:"default:false;not null" json:"is_enable"`
-	EnvReady       bool      `gorm:"default:true;not null" json:"env_ready"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ID             string        `gorm:"primaryKey;size:128" json:"module_id"`
+	Kind           string        `gorm:"size:32;not null;index" json:"kind"`
+	Source         string        `gorm:"size:32;not null;index" json:"source"`
+	Runtime        string        `gorm:"size:32;default:builtin;not null" json:"runtime"`
+	NameKey        string        `gorm:"size:128;not null" json:"name"`
+	DescriptionKey string        `gorm:"size:255" json:"description"`
+	Version        string        `gorm:"size:32;not null" json:"version"`
+	Author         string        `gorm:"size:64" json:"author"`
+	Enabled        bool          `gorm:"default:false;not null" json:"is_enable"`
+	EnvReady       bool          `gorm:"default:true;not null" json:"env_ready"`
+	ProxyID        *uint         `gorm:"index" json:"proxy_id,omitempty"`
+	Proxy          *NetworkProxy `gorm:"foreignKey:ProxyID;references:ID;constraint:OnDelete:SET NULL;" json:"proxy,omitempty"`
+	CreatedAt      time.Time     `json:"created_at"`
+	UpdatedAt      time.Time     `json:"updated_at"`
 }
 
 func (Module) TableName() string {
@@ -73,4 +75,24 @@ type ScheduleJob struct {
 
 func (ScheduleJob) TableName() string {
 	return "schedule_jobs"
+}
+
+// ScheduleExecutionLog records each scheduled or manual execution of a module task.
+type ScheduleExecutionLog struct {
+	ID            uint       `gorm:"primaryKey" json:"id"`
+	ModuleID      string     `gorm:"size:128;not null;index" json:"module_id"`
+	ModuleKind    string     `gorm:"size:32;not null;index" json:"module_kind"`
+	TaskKey       string     `gorm:"size:128;not null;index" json:"task_key"`
+	TriggerType   string     `gorm:"size:24;not null;default:schedule;index" json:"trigger_type"`
+	Status        string     `gorm:"size:24;not null;index" json:"status"`
+	FetchedCount  int        `gorm:"default:0;not null" json:"fetched_count"`
+	InsertedCount int        `gorm:"default:0;not null" json:"inserted_count"`
+	DurationMS    int64      `gorm:"default:0;not null" json:"duration_ms"`
+	ErrorMessage  string     `gorm:"type:text" json:"error_message,omitempty"`
+	StartedAt     time.Time  `gorm:"not null;index" json:"started_at"`
+	FinishedAt    *time.Time `json:"finished_at,omitempty"`
+}
+
+func (ScheduleExecutionLog) TableName() string {
+	return "schedule_execution_logs"
 }

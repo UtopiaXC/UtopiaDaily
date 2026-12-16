@@ -1,0 +1,6 @@
+{
+  "module.wecom_pusher.name": "WeCom 그룹 봇",
+  "module.wecom_pusher.description": "WeCom 공식 웹훅 로봇을 통해 그룹으로 Markdown 요약을 전송합니다",
+  "module.wecom_pusher.config.webhook_url.desc": "Webhook URL",
+  "module.wecom_pusher.config.webhook_url.hint": "작업 대상이 비어 있을 때 사용하는 기본 WeCom 그룹 봇 웹훅 URL"
+}

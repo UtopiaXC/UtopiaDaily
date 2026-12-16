@@ -295,6 +295,32 @@
                             </div>
                         </div>
 
+                        <div class="ui-card">
+                            <div class="ui-card-header flex-wrap gap-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">lan</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                        {{ t('config.proxy.module_card_title') }}
+                                    </span>
+                                    <n-tooltip trigger="hover" placement="right">
+                                        <template #trigger>
+                                            <span class="material-icons-outlined text-zinc-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] text-[15px] cursor-help">info</span>
+                                        </template>
+                                        <div class="max-w-xs text-xs">{{ t('config.proxy.module_card_hint') }}</div>
+                                    </n-tooltip>
+                                </div>
+                                <AutoSaveStatus v-if="canEdit" :status="proxySaveStatus" :t="t" />
+                            </div>
+                            <div class="p-4">
+                                <CustomSelect
+                                    v-model="selectedProxyId"
+                                    :options="proxySelectOptions"
+                                    :disabled="!canEdit"
+                                    @update:modelValue="saveModuleProxy"
+                                />
+                            </div>
+                        </div>
+
                         <div v-if="canViewClassification" class="ui-card">
                             <div class="ui-card-header">
                                 <div class="flex items-center gap-2">
@@ -326,6 +352,7 @@
                                             v-model="clsConfig.provider"
                                             :disabled="!canEditClassification"
                                             :options="[
+                                                { value: 'system', label: t('scraper.cls.use_system_engine') },
                                                 { value: 'none', label: t('config.classification.provider.none') },
                                                 { value: 'onnx', label: t('config.classification.provider.onnx') },
                                                 { value: 'llm', label: t('config.classification.provider.llm') }
@@ -344,62 +371,7 @@
                                         />
                                     </div>
 
-                                    <div v-if="clsConfig.provider !== 'none'">
-                                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                            {{ t('config.classification.confidence.desc') }}
-                                        </label>
-                                        <input
-                                            v-model.number="clsConfig.confidence"
-                                            type="number"
-                                            min="1"
-                                            max="100"
-                                            :disabled="!canEditClassification"
-                                            class="ui-input"
-                                        >
-                                    </div>
-
-                                    <div v-if="clsConfig.provider !== 'none'">
-                                        <div class="flex items-center gap-1.5 mb-1.5">
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                                {{ t('config.classification.max_input_chars.desc') }}
-                                            </label>
-                                            <div class="relative group flex items-center">
-                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                                <div class="absolute left-0 top-full mt-1.5 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                                                    {{ t('config.classification.max_input_chars.hint') }}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <input
-                                            v-model="clsConfig.max_input_chars"
-                                            type="number"
-                                            min="0"
-                                            :disabled="!canEditClassification"
-                                            :placeholder="t('scraper.cls.use_system_limit')"
-                                            class="ui-input"
-                                        >
-                                    </div>
-
-                                    <div v-if="clsConfig.provider !== 'none'">
-                                        <div class="flex items-center gap-1.5 mb-1.5">
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                                {{ t('config.classification.truncate_strategy.desc') }}
-                                            </label>
-                                            <div class="relative group flex items-center">
-                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                                <div class="absolute left-0 top-full mt-1.5 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                                                    {{ t('config.classification.truncate_strategy.hint') }}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <CustomSelect
-                                            v-model="clsConfig.truncate_strategy"
-                                            :disabled="!canEditClassification"
-                                            :options="truncateStrategyOptions"
-                                        />
-                                    </div>
-
-                                    <div v-if="clsConfig.provider === 'onnx'">
+                                    <div v-if="clsConfig.provider === 'onnx'" class="md:col-span-2">
                                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                                             {{ t('config.classification.onnx_model.desc') }}
                                         </label>
@@ -410,70 +382,16 @@
                                         />
                                     </div>
 
-                                    <template v-if="clsConfig.provider === 'llm'">
-                                        <div>
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                                {{ t('config.classification.llm_protocol.desc') }}
-                                            </label>
-                                            <CustomSelect
-                                                v-model="clsConfig.llm_protocol"
-                                                :disabled="!canEditClassification"
-                                                :options="[
-                                                    { value: 'ollama', label: t('config.classification.llm_protocol.ollama') },
-                                                    { value: 'openai', label: t('config.classification.llm_protocol.openai') }
-                                                ]"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                                {{ t('config.classification.llm_url.desc') }}
-                                            </label>
-                                            <input
-                                                v-model="clsConfig.llm_url"
-                                                type="text"
-                                                :disabled="!canEditClassification"
-                                                class="ui-input font-mono text-xs"
-                                            >
-                                        </div>
-
-                                        <div>
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                                {{ t('config.classification.llm_model.desc') }}
-                                            </label>
-                                            <input
-                                                v-model="clsConfig.llm_model"
-                                                type="text"
-                                                :disabled="!canEditClassification"
-                                                :placeholder="t('scraper.cls.use_system_model')"
-                                                class="ui-input font-mono text-xs"
-                                            >
-                                        </div>
-
-                                        <div>
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                                {{ t('config.classification.llm_api_key.desc') }}
-                                            </label>
-                                            <input
-                                                v-model="clsConfig.llm_api_key"
-                                                type="password"
-                                                :disabled="!canEditClassification"
-                                                class="ui-input"
-                                            >
-                                        </div>
-
-                                        <div class="md:col-span-2">
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                                {{ t('config.classification.llm_prompt.desc') }}
-                                            </label>
-                                            <textarea
-                                                v-model="clsConfig.llm_prompt"
-                                                rows="2"
-                                                :disabled="!canEditClassification"
-                                                class="ui-input"
-                                            ></textarea>
-                                        </div>
-                                    </template>
+                                    <div v-if="clsConfig.provider === 'llm'" class="md:col-span-2">
+                                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                            {{ t('scraper.cls.llm_model') }}
+                                        </label>
+                                        <CustomSelect
+                                            v-model="clsConfig.llm_profile_id"
+                                            :disabled="!canEditClassification"
+                                            :options="clsLLMModelOptions"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -673,17 +591,10 @@ import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 function defaultClsConfig() {
     return {
         override_system: false,
-        provider: 'none',
+        provider: 'system',
         model_name: '',
-        confidence: 60,
-        max_input_chars: '',
-        truncate_strategy: '',
         profile_id: 0,
-        llm_protocol: 'ollama',
-        llm_url: 'http://127.0.0.1:11434',
-        llm_api_key: '',
-        llm_model: '',
-        llm_prompt: ''
+        llm_profile_id: 0
     };
 }
 
@@ -724,9 +635,13 @@ export default {
             clsConfig: defaultClsConfig(),
             clsProfiles: [],
             onnxLocalModels: [],
+            llmModels: [],
             savingCls: false,
             roleAccessList: [],
             savingAccess: false,
+            proxyOptions: [],
+            selectedProxyId: 0,
+            proxySaveStatus: 'idle',
 
             biliModal: {
                 show: false,
@@ -785,13 +700,28 @@ export default {
             }
             return opts;
         },
-        truncateStrategyOptions() {
-            return [
-                { value: '', label: this.t('scraper.cls.use_system_strategy') },
-                { value: 'title_head_tail', label: this.t('config.classification.truncate_strategy.title_head_tail') },
-                { value: 'head', label: this.t('config.classification.truncate_strategy.head') },
-                { value: 'tail', label: this.t('config.classification.truncate_strategy.tail') }
-            ];
+        clsLLMModelOptions() {
+            const opts = [{ value: 0, label: this.t('scraper.cls.use_system_model') }];
+            (this.llmModels || []).forEach(m => {
+                if (!m?.id) return;
+                const title = m.display_name || m.model_name || `#${m.id}`;
+                const proto = String(m.protocol || '').toUpperCase();
+                const suffix = m.enabled ? '' : ` · ${this.t('scraper.status.disabled')}`;
+                opts.push({
+                    value: m.id,
+                    label: proto ? `${title} · ${proto}${suffix}` : `${title}${suffix}`
+                });
+            });
+            return opts;
+        },
+        proxySelectOptions() {
+            const opts = [{ value: 0, label: this.t('config.proxy.direct_option') }];
+            (this.proxyOptions || []).forEach(p => {
+                if (!p.is_enable && p.id !== this.selectedProxyId) return;
+                const statusSuffix = p.is_enable ? '' : ` · ${this.t('scraper.status.disabled')}`;
+                opts.push({ value: p.id, label: `${p.name} · ${p.proxy_url}${statusSuffix}` });
+            });
+            return opts;
         },
         biliStatusText() {
             if (this.biliModal.error) return this.biliModal.error;
@@ -934,13 +864,15 @@ export default {
             this.configSaveStatus = 'idle';
             this.clsSaveStatus = 'idle';
             this.accessSaveStatus = 'idle';
+            this.proxySaveStatus = 'idle';
             clearTimeout(this.configSaveTimer);
             clearTimeout(this.clsSaveTimer);
             clearTimeout(this.accessSaveTimer);
             try {
                 const reqs = [
                     http.get(`/api/dashboard/scraper/modules/${encodeURIComponent(id)}`),
-                    http.get(`/api/dashboard/scraper/modules/${encodeURIComponent(id)}/access`).catch(() => ({ data: [] }))
+                    http.get(`/api/dashboard/scraper/modules/${encodeURIComponent(id)}/access`).catch(() => ({ data: [] })),
+                    http.get('/api/dashboard/scraper/proxies').catch(() => ({ data: [] }))
                 ];
                 if (this.canViewClassification) {
                     reqs.push(http.get(`/api/dashboard/classification/modules/${encodeURIComponent(id)}`).catch(() => null));
@@ -948,9 +880,11 @@ export default {
                     reqs.push(http.get('/api/dashboard/classification/overview').catch(() => null));
                 }
 
-                const [detailRes, accessRes, clsRes, profRes, ovRes] = await Promise.all(reqs);
+                const [detailRes, accessRes, proxyRes, clsRes, profRes, ovRes] = await Promise.all(reqs);
                 this.moduleDetail = detailRes.data;
                 this.roleAccessList = Array.isArray(accessRes?.data) ? accessRes.data : [];
+                this.proxyOptions = Array.isArray(proxyRes?.data) ? proxyRes.data : [];
+                this.selectedProxyId = Number(detailRes.data?.proxy_id || 0);
                 const vals = {};
                 const drafts = {};
                 (detailRes.data?.config || []).forEach(f => {
@@ -970,10 +904,11 @@ export default {
                     const c = clsRes.data;
                     this.clsConfig = {
                         ...defaultClsConfig(),
-                        ...c,
-                        max_input_chars: (c.max_input_chars === null || c.max_input_chars === undefined) ? '' : c.max_input_chars,
-                        truncate_strategy: c.truncate_strategy || '',
-                        profile_id: c.profile_id || 0
+                        override_system: Boolean(c.override_system),
+                        provider: c.provider || 'system',
+                        model_name: c.model_name || '',
+                        profile_id: c.profile_id || 0,
+                        llm_profile_id: c.llm_profile_id || 0
                     };
                 } else {
                     this.clsConfig = defaultClsConfig();
@@ -983,6 +918,7 @@ export default {
                 }
                 if (ovRes?.data) {
                     this.onnxLocalModels = ovRes.data.onnx_local_models || [];
+                    this.llmModels = ovRes.data.llm_models || [];
                 }
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
@@ -1057,6 +993,22 @@ export default {
                 this.preparingEnv = false;
             }
         },
+        async saveModuleProxy(val) {
+            if (!this.selectedModule || !this.canEdit || this.hydrating) return;
+            const num = Number(val || 0);
+            this.selectedProxyId = num;
+            this.proxySaveStatus = 'saving';
+            try {
+                await http.put(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/proxy`, {
+                    proxy_id: num > 0 ? num : null
+                });
+                this.proxySaveStatus = 'saved';
+                this.showToast(this.t('common.saved_success'), 'success');
+            } catch (err) {
+                this.proxySaveStatus = 'error';
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
         buildConfigPayload() {
             const payload = {};
             (this.moduleDetail?.config || []).forEach(f => {
@@ -1113,28 +1065,13 @@ export default {
             this.savingCls = true;
             this.clsSaveStatus = 'saving';
             try {
-                const rawMaxChars = this.clsConfig.max_input_chars;
-                let maxInputChars = null;
-                if (rawMaxChars !== '' && rawMaxChars !== null && rawMaxChars !== undefined) {
-                    const parsedMaxChars = Number(rawMaxChars);
-                    if (!Number.isNaN(parsedMaxChars) && parsedMaxChars >= 0) {
-                        maxInputChars = Math.floor(parsedMaxChars);
-                    }
-                }
                 await http.put(`/api/dashboard/classification/modules/${encodeURIComponent(this.selectedModule.module_id)}`, {
                     module_id: this.selectedModule.module_id,
                     override_system: Boolean(this.clsConfig.override_system),
-                    provider: this.clsConfig.provider || 'none',
+                    provider: this.clsConfig.provider || 'system',
                     model_name: String(this.clsConfig.model_name || '').trim(),
-                    confidence: Number(this.clsConfig.confidence) || 60,
-                    max_input_chars: maxInputChars,
-                    truncate_strategy: String(this.clsConfig.truncate_strategy || '').trim(),
                     profile_id: this.clsConfig.profile_id > 0 ? Number(this.clsConfig.profile_id) : null,
-                    llm_protocol: this.clsConfig.llm_protocol || 'ollama',
-                    llm_url: String(this.clsConfig.llm_url || '').trim(),
-                    llm_api_key: String(this.clsConfig.llm_api_key || '').trim(),
-                    llm_model: String(this.clsConfig.llm_model || '').trim(),
-                    llm_prompt: String(this.clsConfig.llm_prompt || '').trim()
+                    llm_profile_id: this.clsConfig.llm_profile_id > 0 ? Number(this.clsConfig.llm_profile_id) : null
                 });
                 this.clsSaveStatus = 'saved';
                 this.showToast(this.t('common.saved_success'), 'success');

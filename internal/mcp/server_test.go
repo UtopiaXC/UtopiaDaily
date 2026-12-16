@@ -76,6 +76,19 @@ func setupTestMCPServer(t *testing.T) *Server {
 		t.Fatalf("create article tag: %v", err)
 	}
 
+	kwJapan := model.TagKeyword{TagID: tagAnime.ID, Keyword: "日本", IsPreset: true}
+	if err := db.Create(&kwJapan).Error; err != nil {
+		t.Fatalf("create keyword: %v", err)
+	}
+	if err := db.Create(&model.ScraperResultTagKeyword{
+		ResultID:  art.ID,
+		TagID:     tagAnime.ID,
+		KeywordID: kwJapan.ID,
+		CreatedAt: now,
+	}).Error; err != nil {
+		t.Fatalf("create article tag keyword: %v", err)
+	}
+
 	return NewServer(
 		repository.NewScraperRepository(db),
 		repository.NewClassificationRepository(db),
@@ -106,15 +119,15 @@ func TestMCPServerProtocolAndTools(t *testing.T) {
 		}
 	})
 
-	t.Run("tools/list exposes all 5 news tools", func(t *testing.T) {
+	t.Run("tools/list exposes all 8 news tools", func(t *testing.T) {
 		resp, _ := srv.HandleRequest(ctx, []byte(`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`))
 		if resp == nil || resp.Error != nil {
 			t.Fatalf("tools/list failed: %+v", resp)
 		}
 		resMap := resp.Result.(map[string]any)
 		tools := resMap["tools"].([]ToolDefinition)
-		if len(tools) != 5 {
-			t.Fatalf("expected 5 tools, got %d", len(tools))
+		if len(tools) != 8 {
+			t.Fatalf("expected 8 tools, got %d", len(tools))
 		}
 	})
 
@@ -152,6 +165,50 @@ func TestMCPServerProtocolAndTools(t *testing.T) {
 		raw, _ := json.Marshal(resp.Result)
 		if !strings.Contains(string(raw), "Anime") {
 			t.Fatalf("expected Anime tag in list_news_tags output, got %s", string(raw))
+		}
+	})
+
+	t.Run("get_daily_digest and get_articles_by_tag and get_news_stats work", func(t *testing.T) {
+		today := time.Now().Format("2006-01-02")
+		digestReq := `{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_daily_digest","arguments":{"date":"` + today + `"}}}`
+		if resp, _ := srv.HandleRequest(ctx, []byte(digestReq)); resp == nil || resp.Error != nil {
+			t.Fatalf("get_daily_digest RPC error: %+v", resp)
+		}
+		statsReq := `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"get_news_stats","arguments":{"hours":24}}}`
+		respStats, _ := srv.HandleRequest(ctx, []byte(statsReq))
+		if respStats == nil || respStats.Error != nil {
+			t.Fatalf("get_news_stats RPC error: %+v", respStats)
+		}
+		rawStats, _ := json.Marshal(respStats.Result)
+		if !strings.Contains(string(rawStats), "bangumi_daily") {
+			t.Fatalf("expected bangumi_daily in stats output, got %s", string(rawStats))
+		}
+		tagReq := `{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"get_articles_by_tag","arguments":{"tag":"Anime"}}}`
+		respTag, _ := srv.HandleRequest(ctx, []byte(tagReq))
+		if respTag == nil || respTag.Error != nil {
+			t.Fatalf("get_articles_by_tag RPC error: %+v", respTag)
+		}
+		rawTag, _ := json.Marshal(respTag.Result)
+		if !strings.Contains(string(rawTag), "Episode 12 Updated Today") {
+			t.Fatalf("expected Episode 12 article in get_articles_by_tag output, got %s", string(rawTag))
+		}
+		l3Req := `{"jsonrpc":"2.0","id":801,"method":"tools/call","params":{"name":"get_articles_by_tag","arguments":{"tag":"日本"}}}`
+		respL3, _ := srv.HandleRequest(ctx, []byte(l3Req))
+		if respL3 == nil || respL3.Error != nil {
+			t.Fatalf("get_articles_by_tag level-3 RPC error: %+v", respL3)
+		}
+		rawL3, _ := json.Marshal(respL3.Result)
+		if !strings.Contains(string(rawL3), "Episode 12 Updated Today") || !strings.Contains(string(rawL3), "日本") {
+			t.Fatalf("expected Level-3 keyword search match and output, got %s", string(rawL3))
+		}
+	})
+
+	t.Run("role quota rejects excessive limit with ErrCodeQuotaExceeded", func(t *testing.T) {
+		qCtx := WithRoleQuota(ctx, 50)
+		req := `{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"search_news","arguments":{"limit":51}}}`
+		resp, _ := srv.HandleRequest(qCtx, []byte(req))
+		if resp == nil || resp.Error == nil || resp.Error.Code != ErrCodeQuotaExceeded {
+			t.Fatalf("expected ErrCodeQuotaExceeded (-32029), got %+v", resp)
 		}
 	})
 }

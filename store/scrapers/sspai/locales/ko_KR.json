@@ -1,0 +1,8 @@
+{
+  "module.sspai.name": "Sspai 추천 아티클",
+  "module.sspai.description": "Sspai 공식 RSS에서 생산성 도구, 앱 및 디지털 라이프스타일 칼럼을 수집합니다",
+  "module.sspai.config.max_items.desc": "최대 수집 항목 수",
+  "module.sspai.config.max_items.hint": "실행당 유지할 최대 항목 수",
+  "module.sspai.task.fetch_articles.name": "Sspai 아티클 가져오기",
+  "module.sspai.task.fetch_articles.desc": "Sspai 공식 RSS에서 최신 아티클을 가져옵니다"
+}

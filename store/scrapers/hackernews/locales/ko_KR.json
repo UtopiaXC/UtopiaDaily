@@ -1,0 +1,12 @@
+{
+  "module.hackernews.name": "Hacker News",
+  "module.hackernews.description": "공식 Hacker News API를 통해 최신 기술, 프로그래밍 및 스타트업 소식을 수집합니다",
+  "module.hackernews.config.feed_type.desc": "피드 분류",
+  "module.hackernews.config.feed_type.hint": "topstories, beststories, newstories 중 선택합니다",
+  "module.hackernews.config.min_score.desc": "최소 추천 수",
+  "module.hackernews.config.min_score.hint": "지정한 점수 이상의 게시물만 포함합니다",
+  "module.hackernews.config.max_items.desc": "최대 수집 항목 수",
+  "module.hackernews.config.max_items.hint": "실행당 유지할 최대 기사 수",
+  "module.hackernews.task.fetch_stories.name": "Hacker News 가져오기",
+  "module.hackernews.task.fetch_stories.desc": "Hacker News 공식 API에서 인기 기술 기사를 가져옵니다"
+}

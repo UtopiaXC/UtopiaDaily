@@ -1,0 +1,8 @@
+{
+  "module.discord_pusher.name": "Webhook Discord",
+  "module.discord_pusher.description": "Diffuse des synthèses d'actualités vers un salon Discord via l'API Webhook officielle",
+  "module.discord_pusher.config.webhook_url.desc": "URL du Webhook",
+  "module.discord_pusher.config.webhook_url.hint": "URL Webhook générée dans les intégrations du salon Discord",
+  "module.discord_pusher.config.username.desc": "Nom du bot",
+  "module.discord_pusher.config.username.hint": "Nom affiché pour les messages de synthèse publiés"
+}

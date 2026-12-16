@@ -1,0 +1,14 @@
+{
+  "module.bilibili_ranking_and_update.name": "Bilibili 熱門榜與動態",
+  "module.bilibili_ranking_and_update.description": "擷取 Bilibili 全站熱門排行榜與指定 UP 主最新投稿影片",
+  "module.bilibili_ranking_and_update.config.uploader_id.desc": "關注的 UP 主 UID 清單",
+  "module.bilibili_ranking_and_update.config.uploader_id.hint": "填寫一個或多個 UP 主的數字 UID 用於追蹤最新投稿",
+  "module.bilibili_ranking_and_update.config.ranking_limit.desc": "排行榜條數限制",
+  "module.bilibili_ranking_and_update.config.ranking_limit.hint": "每次從全站熱門排行榜擷取的最大影片條數",
+  "module.bilibili_ranking_and_update.config.cookie.desc": "工作階段 Cookie",
+  "module.bilibili_ranking_and_update.config.cookie.hint": "可點擊下方掃碼登入自動寫入 SESSDATA 等驗證 Cookie 提升穩定性",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.name": "擷取全站熱門排行",
+  "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "擷取 Bilibili 全站綜合熱門影片榜單",
+  "module.bilibili_ranking_and_update.task.fetch_update.name": "檢查 UP 主更新",
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "擷取已設定 UP 主的最新投稿影片"
+}

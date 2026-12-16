@@ -1,0 +1,12 @@
+{
+  "module.hackernews.name": "Hacker News",
+  "module.hackernews.description": "公式 Hacker News API から技術・プログラミング・スタートアップの注目記事を収集します",
+  "module.hackernews.config.feed_type.desc": "フィード種別",
+  "module.hackernews.config.feed_type.hint": "topstories、beststories、newstories から選択します",
+  "module.hackernews.config.min_score.desc": "最小スコア",
+  "module.hackernews.config.min_score.hint": "指定ポイント以上の記事のみを含めます",
+  "module.hackernews.config.max_items.desc": "最大取得件数",
+  "module.hackernews.config.max_items.hint": "1回の実行で保持する最大記事数",
+  "module.hackernews.task.fetch_stories.name": "Hacker News を取得",
+  "module.hackernews.task.fetch_stories.desc": "Hacker News 公式 API から注目のテック記事を取得します"
+}

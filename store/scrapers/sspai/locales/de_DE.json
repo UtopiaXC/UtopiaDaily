@@ -1,0 +1,8 @@
+{
+  "module.sspai.name": "Sspai-Empfehlungen",
+  "module.sspai.description": "Sammelt Artikel zu Produktivität, Apps und digitalem Alltag aus dem offiziellen Sspai-RSS",
+  "module.sspai.config.max_items.desc": "Maximale Einträge",
+  "module.sspai.config.max_items.hint": "Maximale Anzahl beibehaltener Einträge pro Lauf",
+  "module.sspai.task.fetch_articles.name": "Sspai-Artikel abrufen",
+  "module.sspai.task.fetch_articles.desc": "Ruft die neuesten Artikel vom offiziellen Sspai-RSS ab"
+}

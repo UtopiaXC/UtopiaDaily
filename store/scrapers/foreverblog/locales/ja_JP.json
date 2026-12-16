@@ -1,0 +1,10 @@
+{
+  "module.foreverblog.name": "ForeverBlog 中国語独立系ブログ",
+  "module.foreverblog.description": "ForeverBlog に加盟する中国語独立系ブログの最新記事を収集します",
+  "module.foreverblog.config.feed_url.desc": "フィード URL",
+  "module.foreverblog.config.feed_url.hint": "既定は https://www.foreverblog.cn/feeds.html で XML フィードにも対応します",
+  "module.foreverblog.config.max_items.desc": "最大取得件数",
+  "module.foreverblog.config.max_items.hint": "1回の実行で保持するブログ記事の最大件数",
+  "module.foreverblog.task.fetch_blogs.name": "独立系ブログを取得",
+  "module.foreverblog.task.fetch_blogs.desc": "ForeverBlog 動的フィードページから最新ブログ記事を収集します"
+}

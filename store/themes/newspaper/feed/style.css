@@ -70,6 +70,7 @@ html, body {
   font-weight: 500;
   background: var(--ud-controls-bg, #ffffff);
   color: var(--ud-controls-text, #0f172a);
+  white-space: nowrap;
   cursor: pointer;
 }
 .ud-locale-trigger:hover { border-color: #cbd5e1; }
@@ -78,7 +79,10 @@ html, body {
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
-  min-width: 146px;
+  min-width: 185px;
+  width: max-content;
+  max-height: 320px;
+  overflow-y: auto;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -91,12 +95,14 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   border: none;
   background: transparent;
   padding: 7px 10px;
   border-radius: 6px;
   font-size: 0.75rem;
   color: #334155;
+  white-space: nowrap;
   cursor: pointer;
   text-align: left;
 }

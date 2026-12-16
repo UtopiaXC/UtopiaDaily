@@ -24,6 +24,7 @@ type Manifest struct {
 	Command     []string                 `json:"command,omitempty"`
 	Configs     []module.ConfigFieldSpec `json:"configs"`
 	Tasks       []module.TaskSpec        `json:"tasks"`
+	Taxonomy    *module.TaxonomySpec     `json:"taxonomy,omitempty"`
 }
 
 func LoadPluginDir(dir string) (*Manifest, map[string]map[string]string, error) {

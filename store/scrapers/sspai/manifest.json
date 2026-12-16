@@ -6,9 +6,791 @@
   "version": "0.0.1",
   "author": "UtopiaXC",
   "configs": [
-    { "key": "max_items", "type": "int", "default_value": "20", "sort_order": 1 }
+    {
+      "key": "max_items",
+      "type": "int",
+      "default_value": "20",
+      "sort_order": 1
+    }
   ],
   "tasks": [
-    { "key": "fetch_articles", "default_cron": "0 */3 * * *", "default_enabled": false }
-  ]
+    {
+      "key": "fetch_articles",
+      "default_cron": "0 */3 * * *",
+      "default_enabled": false
+    }
+  ],
+  "taxonomy": {
+    "name": "Digital Lifestyle Taxonomy",
+    "name_i18n": {
+      "zh_CN": "数字生活分类",
+      "en_US": "Digital Lifestyle Taxonomy",
+      "zh_TW": "數位生活分類",
+      "ja_JP": "デジタルライフ分類",
+      "ko_KR": "디지털 라이프 분류",
+      "fr_FR": "Taxonomie vie numérique",
+      "de_DE": "Digital-Lifestyle-Taxonomie",
+      "ru_RU": "Классификация цифровой жизни",
+      "it_IT": "Tassonomia Vita Digitale",
+      "es_ES": "Taxonomía de vida digital",
+      "pt_PT": "Taxonomia de Vida Digital",
+      "pt_BR": "Taxonomia de Vida Digital"
+    },
+    "description": "Tailored 3-tier classification for apps, hardware reviews, and productivity guides",
+    "description_i18n": {
+      "zh_CN": "专为少数派应用评测、效率方法论与硬件体验定制的三级分类方案",
+      "en_US": "Tailored 3-tier classification for apps, hardware reviews, and productivity guides",
+      "zh_TW": "專為少數派應用評測、效率方法論與硬體體驗定製的三級分類方案",
+      "ja_JP": "アプリ、ハードウェアレビュー、生産性ガイド向けの3階層分類テンプレート",
+      "ko_KR": "앱, 하드웨어 리뷰, 생산성 가이드를 위한 3단계 분류 체계",
+      "fr_FR": "Classification à 3 niveaux adaptée aux applications, tests matériels et guides de productivité",
+      "de_DE": "Dreistufige Klassifikation für Apps, Hardware-Tests und Produktivitätsleitfäden",
+      "ru_RU": "Трёхуровневая классификация обзоров приложений, устройств и советов по продуктивности",
+      "it_IT": "Classificazione a 3 livelli per app, recensioni hardware e guide sulla produttività",
+      "es_ES": "Clasificación en 3 niveles para aplicaciones, reseñas de hardware y guías de productividad",
+      "pt_PT": "Classificação em 3 níveis para aplicações, análises de hardware e guias de produtividade",
+      "pt_BR": "Classificação em 3 níveis para aplicativos, análises de hardware e guias de produtividade"
+    },
+    "groups": [
+      {
+        "name": "Article Type",
+        "name_i18n": {
+          "zh_CN": "内容形态",
+          "en_US": "Article Type",
+          "zh_TW": "內容形態",
+          "ja_JP": "記事タイプ",
+          "ko_KR": "콘텐츠 유형",
+          "fr_FR": "Type d'article",
+          "de_DE": "Artikeltyp",
+          "ru_RU": "Тип статьи",
+          "it_IT": "Tipo di articolo",
+          "es_ES": "Tipo de artículo",
+          "pt_PT": "Tipo de artigo",
+          "pt_BR": "Tipo de artigo"
+        },
+        "selection_mode": "single",
+        "max_results": 1,
+        "tags": [
+          {
+            "name": "App & Workflow Guide",
+            "name_i18n": {
+              "zh_CN": "应用与效率指南",
+              "en_US": "App & Workflow Guide",
+              "zh_TW": "應用與效率指南",
+              "ja_JP": "アプリ・仕事術ガイド",
+              "ko_KR": "앱 및 워크플로 가이드",
+              "fr_FR": "Guide applis et productivité",
+              "de_DE": "App- & Workflow-Leitfaden",
+              "ru_RU": "Гид по приложениям и процессам",
+              "it_IT": "Guida app e flussi di lavoro",
+              "es_ES": "Guía de apps y flujos",
+              "pt_PT": "Guia de apps e fluxos",
+              "pt_BR": "Guia de apps e fluxos"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "效率",
+                "App",
+                "工作流",
+                "快捷键",
+                "自动化",
+                "推荐"
+              ],
+              "en_US": [
+                "productivity",
+                "app",
+                "workflow",
+                "automation",
+                "guide"
+              ],
+              "zh_TW": [
+                "效率",
+                "App",
+                "工作流",
+                "快速鍵",
+                "自動化",
+                "推薦"
+              ],
+              "ja_JP": [
+                "生産性",
+                "アプリ",
+                "ワークフロー",
+                "自動化",
+                "ガイド"
+              ],
+              "ko_KR": [
+                "생산성",
+                "앱",
+                "워크플로",
+                "자동화",
+                "가이드"
+              ],
+              "fr_FR": [
+                "productivité",
+                "application",
+                "flux de travail",
+                "automatisation",
+                "guide"
+              ],
+              "de_DE": [
+                "Produktivität",
+                "App",
+                "Workflow",
+                "Automatisierung",
+                "Anleitung"
+              ],
+              "ru_RU": [
+                "продуктивность",
+                "приложение",
+                "процесс",
+                "автоматизация",
+                "гид"
+              ],
+              "it_IT": [
+                "produttività",
+                "app",
+                "flusso di lavoro",
+                "automazione",
+                "guida"
+              ],
+              "es_ES": [
+                "productividad",
+                "aplicación",
+                "flujo",
+                "automatización",
+                "guía"
+              ],
+              "pt_PT": [
+                "produtividade",
+                "aplicação",
+                "fluxo",
+                "automatização",
+                "guia"
+              ],
+              "pt_BR": [
+                "produtividade",
+                "aplicativo",
+                "fluxo",
+                "automação",
+                "guia"
+              ]
+            }
+          },
+          {
+            "name": "Device Review",
+            "name_i18n": {
+              "zh_CN": "硬件上手评测",
+              "en_US": "Device Review",
+              "zh_TW": "硬體上手評測",
+              "ja_JP": "デバイスレビュー",
+              "ko_KR": "하드웨어 리뷰",
+              "fr_FR": "Test matériel",
+              "de_DE": "Gerätetest",
+              "ru_RU": "Обзор устройств",
+              "it_IT": "Recensione dispositivi",
+              "es_ES": "Reseña de hardware",
+              "pt_PT": "Análise de hardware",
+              "pt_BR": "Análise de hardware"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "体验",
+                "评测",
+                "拆解",
+                "键盘",
+                "显示器",
+                "桌面搭配"
+              ],
+              "en_US": [
+                "review",
+                "hands-on",
+                "desk setup",
+                "keyboard",
+                "hardware"
+              ],
+              "zh_TW": [
+                "體驗",
+                "評測",
+                "拆解",
+                "鍵盤",
+                "螢幕",
+                "桌面搭配"
+              ],
+              "ja_JP": [
+                "レビュー",
+                "ハンズオン",
+                "デスク環境",
+                "キーボード",
+                "ハードウェア"
+              ],
+              "ko_KR": [
+                "리뷰",
+                "핸즈온",
+                "데스크 셋업",
+                "키보드",
+                "하드웨어"
+              ],
+              "fr_FR": [
+                "test",
+                "prise en main",
+                "bureau",
+                "clavier",
+                "matériel"
+              ],
+              "de_DE": [
+                "Test",
+                "Praxisbericht",
+                "Schreibtisch-Setup",
+                "Tastatur",
+                "Hardware"
+              ],
+              "ru_RU": [
+                "обзор",
+                "тест",
+                "рабочее место",
+                "клавиатура",
+                "железо"
+              ],
+              "it_IT": [
+                "recensione",
+                "prova sul campo",
+                "scrivania",
+                "tastiera",
+                "hardware"
+              ],
+              "es_ES": [
+                "reseña",
+                "toma de contacto",
+                "escritorio",
+                "teclado",
+                "hardware"
+              ],
+              "pt_PT": [
+                "análise",
+                "experiência",
+                "secretária",
+                "teclado",
+                "hardware"
+              ],
+              "pt_BR": [
+                "análise",
+                "hands-on",
+                "mesa",
+                "teclado",
+                "hardware"
+              ]
+            }
+          },
+          {
+            "name": "Feature Column",
+            "name_i18n": {
+              "zh_CN": "深度与方法论",
+              "en_US": "Feature Column",
+              "zh_TW": "深度與方法論",
+              "ja_JP": "特集コラム",
+              "ko_KR": "특집 칼럼",
+              "fr_FR": "Chronique de fond",
+              "de_DE": "Fachkolumne",
+              "ru_RU": "Методология и колонки",
+              "it_IT": "Rubrica di approfondimento",
+              "es_ES": "Columna especial",
+              "pt_PT": "Coluna temática",
+              "pt_BR": "Coluna especial"
+            },
+            "priority": 8,
+            "keywords_i18n": {
+              "zh_CN": [
+                "方法论",
+                "时间管理",
+                "记账",
+                "知识管理",
+                "访谈"
+              ],
+              "en_US": [
+                "methodology",
+                "PKM",
+                "time management",
+                "column"
+              ],
+              "zh_TW": [
+                "方法論",
+                "時間管理",
+                "記帳",
+                "知識管理",
+                "專訪"
+              ],
+              "ja_JP": [
+                "メソッド",
+                "知識管理",
+                "時間管理",
+                "コラム"
+              ],
+              "ko_KR": [
+                "방법론",
+                "지식 관리",
+                "시간 관리",
+                "칼럼"
+              ],
+              "fr_FR": [
+                "méthodologie",
+                "gestion des connaissances",
+                "gestion du temps",
+                "chronique"
+              ],
+              "de_DE": [
+                "Methodik",
+                "Wissensmanagement",
+                "Zeitmanagement",
+                "Kolumne"
+              ],
+              "ru_RU": [
+                "методология",
+                "управление знаниями",
+                "тайм-менеджмент",
+                "колонка"
+              ],
+              "it_IT": [
+                "metodologia",
+                "gestione conoscenza",
+                "gestione tempo",
+                "rubrica"
+              ],
+              "es_ES": [
+                "metodología",
+                "gestión del conocimiento",
+                "gestión del tiempo",
+                "columna"
+              ],
+              "pt_PT": [
+                "metodologia",
+                "gestão do conhecimento",
+                "gestão do tempo",
+                "coluna"
+              ],
+              "pt_BR": [
+                "metodologia",
+                "gestão do conhecimento",
+                "gestão do tempo",
+                "coluna"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Ecosystem",
+        "name_i18n": {
+          "zh_CN": "平台与生态",
+          "en_US": "Ecosystem",
+          "zh_TW": "平台與生態",
+          "ja_JP": "エコシステム",
+          "ko_KR": "플랫폼 및 생태계",
+          "fr_FR": "Écosystème",
+          "de_DE": "Ökosystem",
+          "ru_RU": "Платформы и экосистемы",
+          "it_IT": "Ecosistema",
+          "es_ES": "Ecosistema",
+          "pt_PT": "Ecossistema",
+          "pt_BR": "Ecossistema"
+        },
+        "selection_mode": "limit",
+        "max_results": 3,
+        "tags": [
+          {
+            "name": "Apple Ecosystem",
+            "name_i18n": {
+              "zh_CN": "Apple生态",
+              "en_US": "Apple Ecosystem",
+              "zh_TW": "Apple 生態",
+              "ja_JP": "Apple エコシステム",
+              "ko_KR": "Apple 생태계",
+              "fr_FR": "Écosystème Apple",
+              "de_DE": "Apple-Ökosystem",
+              "ru_RU": "Экосистема Apple",
+              "it_IT": "Ecosistema Apple",
+              "es_ES": "Ecosistema Apple",
+              "pt_PT": "Ecossistema Apple",
+              "pt_BR": "Ecossistema Apple"
+            },
+            "priority": 10,
+            "keywords_i18n": {
+              "zh_CN": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "MacBook",
+                "捷径"
+              ],
+              "en_US": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "zh_TW": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "MacBook",
+                "捷徑"
+              ],
+              "ja_JP": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "ko_KR": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "fr_FR": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "de_DE": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "ru_RU": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "it_IT": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "es_ES": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "pt_PT": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ],
+              "pt_BR": [
+                "iOS",
+                "macOS",
+                "iPadOS",
+                "iPhone",
+                "Mac"
+              ]
+            }
+          },
+          {
+            "name": "Android & Windows",
+            "name_i18n": {
+              "zh_CN": "Android与Windows",
+              "en_US": "Android & Windows",
+              "zh_TW": "Android 與 Windows",
+              "ja_JP": "Android・Windows",
+              "ko_KR": "Android 및 Windows",
+              "fr_FR": "Android et Windows",
+              "de_DE": "Android & Windows",
+              "ru_RU": "Android и Windows",
+              "it_IT": "Android e Windows",
+              "es_ES": "Android y Windows",
+              "pt_PT": "Android e Windows",
+              "pt_BR": "Android e Windows"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "Android",
+                "安卓",
+                "Windows",
+                "PC",
+                "小米",
+                "OPPO"
+              ],
+              "en_US": [
+                "Android",
+                "Windows",
+                "PC"
+              ],
+              "zh_TW": [
+                "Android",
+                "Windows",
+                "PC",
+                "小米",
+                "OPPO"
+              ],
+              "ja_JP": [
+                "Android",
+                "Windows",
+                "PC"
+              ],
+              "ko_KR": [
+                "Android",
+                "Windows",
+                "PC"
+              ],
+              "fr_FR": [
+                "Android",
+                "Windows",
+                "PC"
+              ],
+              "de_DE": [
+                "Android",
+                "Windows",
+                "PC"
+              ],
+              "ru_RU": [
+                "Android",
+                "Windows",
+                "ПК"
+              ],
+              "it_IT": [
+                "Android",
+                "Windows",
+                "PC"
+              ],
+              "es_ES": [
+                "Android",
+                "Windows",
+                "PC"
+              ],
+              "pt_PT": [
+                "Android",
+                "Windows",
+                "PC"
+              ],
+              "pt_BR": [
+                "Android",
+                "Windows",
+                "PC"
+              ]
+            }
+          },
+          {
+            "name": "Self-Hosted & OSS",
+            "name_i18n": {
+              "zh_CN": "开源与自托管",
+              "en_US": "Self-Hosted & OSS",
+              "zh_TW": "開源與自託管",
+              "ja_JP": "セルフホスト・OSS",
+              "ko_KR": "셀프호스팅 및 오픈소스",
+              "fr_FR": "Auto-hébergement et Open Source",
+              "de_DE": "Self-Hosted & Open Source",
+              "ru_RU": "Self-hosted и Open Source",
+              "it_IT": "Self-Hosted e Open Source",
+              "es_ES": "Autoalojado y Código abierto",
+              "pt_PT": "Autoalojado e Open Source",
+              "pt_BR": "Auto-hospedado e Open Source"
+            },
+            "priority": 9,
+            "keywords_i18n": {
+              "zh_CN": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Notion",
+                "Linux",
+                "开源"
+              ],
+              "en_US": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "open source"
+              ],
+              "zh_TW": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Notion",
+                "Linux",
+                "開源"
+              ],
+              "ja_JP": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "オープンソース"
+              ],
+              "ko_KR": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "오픈소스"
+              ],
+              "fr_FR": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "open source"
+              ],
+              "de_DE": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "Open Source"
+              ],
+              "ru_RU": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "open source"
+              ],
+              "it_IT": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "open source"
+              ],
+              "es_ES": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "código abierto"
+              ],
+              "pt_PT": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "open source"
+              ],
+              "pt_BR": [
+                "Docker",
+                "NAS",
+                "Obsidian",
+                "Linux",
+                "open source"
+              ]
+            }
+          },
+          {
+            "name": "Audio, Camera & Home",
+            "name_i18n": {
+              "zh_CN": "影音摄影与家居",
+              "en_US": "Audio, Camera & Home",
+              "zh_TW": "影音攝影與家居",
+              "ja_JP": "オーディオ・カメラ・スマートホーム",
+              "ko_KR": "오디오, 카메라 및 스마트홈",
+              "fr_FR": "Audio, photo et maison connectée",
+              "de_DE": "Audio, Kamera & Smart Home",
+              "ru_RU": "Аудио, фото и умный дом",
+              "it_IT": "Audio, fotografia e domotica",
+              "es_ES": "Audio, cámara y hogar digital",
+              "pt_PT": "Áudio, câmara e casa inteligente",
+              "pt_BR": "Áudio, câmera e casa inteligente"
+            },
+            "priority": 7,
+            "keywords_i18n": {
+              "zh_CN": [
+                "耳机",
+                "相机",
+                "智能家居",
+                "HomeKit",
+                "旅行装备"
+              ],
+              "en_US": [
+                "headphones",
+                "camera",
+                "smart home",
+                "travel gear"
+              ],
+              "zh_TW": [
+                "耳機",
+                "相機",
+                "智慧家庭",
+                "HomeKit",
+                "旅行裝備"
+              ],
+              "ja_JP": [
+                "ヘッドホン",
+                "カメラ",
+                "スマートホーム",
+                "旅行用品"
+              ],
+              "ko_KR": [
+                "헤드폰",
+                "카메라",
+                "스마트홈",
+                "여행 장비"
+              ],
+              "fr_FR": [
+                "casque audio",
+                "appareil photo",
+                "maison connectée",
+                "équipement voyage"
+              ],
+              "de_DE": [
+                "Kopfhörer",
+                "Kamera",
+                "Smart Home",
+                "Reiseausrüstung"
+              ],
+              "ru_RU": [
+                "наушники",
+                "камера",
+                "умный дом",
+                "снаряжение"
+              ],
+              "it_IT": [
+                "cuffie",
+                "fotocamera",
+                "smart home",
+                "attrezzatura viaggio"
+              ],
+              "es_ES": [
+                "auriculares",
+                "cámara",
+                "hogar inteligente",
+                "equipo de viaje"
+              ],
+              "pt_PT": [
+                "auscultadores",
+                "câmara",
+                "casa inteligente",
+                "equipamento de viagem"
+              ],
+              "pt_BR": [
+                "fones de ouvido",
+                "câmera",
+                "casa inteligente",
+                "equipamento de viagem"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
 }

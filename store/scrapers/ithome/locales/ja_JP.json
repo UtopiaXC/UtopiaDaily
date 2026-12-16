@@ -1,0 +1,8 @@
+{
+  "module.ithome.name": "ITHome テクノロジー速報",
+  "module.ithome.description": "ITHome 公式 RSS からハードウェア・AI・デジタル機器の最新速報を取得します",
+  "module.ithome.config.max_items.desc": "最大取得件数",
+  "module.ithome.config.max_items.hint": "1回の実行で保持する最大記事数",
+  "module.ithome.task.fetch_news.name": "ITHome ニュースを取得",
+  "module.ithome.task.fetch_news.desc": "ITHome 公式 RSS から最新の中国語テックニュースを収集します"
+}
