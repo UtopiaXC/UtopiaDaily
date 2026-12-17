@@ -9,12 +9,10 @@
   "module.bangumi_anime.config.include_watching.hint": "Sigue los últimos episodios emitidos de los animes que estás viendo",
   "module.bangumi_anime.config.include_wish.desc": "Incluir lista Pendientes",
   "module.bangumi_anime.config.include_wish.hint": "Comprueba episodios recién emitidos de animes en tu lista de deseos",
-  "module.bangumi_anime.config.include_collect_airing.desc": "Incluir completados aún en emisión",
-  "module.bangumi_anime.config.include_collect_airing.hint": "Incluye títulos marcados como vistos que siguen emitiéndose recientemente",
   "module.bangumi_anime.config.user_agent.desc": "User-Agent de la solicitud",
   "module.bangumi_anime.config.user_agent.hint": "Cadena User-Agent conforme recomendada por la API de Bangumi",
   "module.bangumi_anime.task.fetch_calendar.name": "Obtener calendario diario",
   "module.bangumi_anime.task.fetch_calendar.desc": "Descarga la programación de anime de hoy y de la semana desde Bangumi",
   "module.bangumi_anime.task.fetch_collections.name": "Comprobar actualizaciones de seguimiento",
-  "module.bangumi_anime.task.fetch_collections.desc": "Comprueba episodios recién emitidos en tus listas seguidas de Bangumi"
+  "module.bangumi_anime.task.fetch_collections.desc": "Obtiene solo los episodios emitidos hoy de las listas Viendo y Pendiente"
 }

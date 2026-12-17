@@ -3,6 +3,16 @@
   var localeMenuOpen = false;
   var themeMenuOpen = false;
 
+  if (typeof document !== 'undefined') {
+    var preventPinch = function (e) { e.preventDefault(); };
+    document.addEventListener('gesturestart', preventPinch, { passive: false });
+    document.addEventListener('gesturechange', preventPinch, { passive: false });
+    document.addEventListener('gestureend', preventPinch, { passive: false });
+    document.addEventListener('touchmove', function (e) {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+  }
+
   function esc(raw) {
     return String(raw || '')
       .replace(/&/g, '&amp;')
@@ -72,8 +82,17 @@
     return item && (item.render_type === 'html' || item.content_type === 'html');
   }
 
+  function allowTags(item, cfg) {
+    return typeof (item && item.show_tags) === 'boolean' ? item.show_tags : (!cfg || cfg.show_tags !== false);
+  }
+
+  function allowAuthor(item, cfg) {
+    return typeof (item && item.show_author) === 'boolean' ? item.show_author : (!cfg || cfg.show_author !== false);
+  }
+
   function showSummary(item, cfg) {
-    return Boolean(cfg && cfg.show_summary && item && item.summary && item.summary !== item.content);
+    var allow = typeof (item && item.show_summary) === 'boolean' ? item.show_summary : Boolean(cfg && cfg.show_summary);
+    return Boolean(allow && item && item.summary && item.summary !== item.content);
   }
 
   function attachmentsOf(item) {
@@ -90,11 +109,11 @@
     var localeTag = (state.currentLocale || 'en_US').replace('_', '-');
     var source = item.source || sourceFallback || '';
     var authorHtml = '';
-    if (cfg.show_author !== false && item.author && item.author !== source) {
+    if (allowAuthor(item, cfg) && item.author && item.author !== source) {
       authorHtml = '<span class="modern-author">&middot; ' + esc(t('newspaper.author_prefix', 'By')) + ' ' + esc(item.author) + '</span>';
     }
     var tagsHtml = '';
-    if (cfg.show_tags !== false && Array.isArray(item.tags) && item.tags.length > 0) {
+    if (allowTags(item, cfg) && Array.isArray(item.tags) && item.tags.length > 0) {
       var seenTag = {};
       var chips = [];
       item.tags.forEach(function (tg) {

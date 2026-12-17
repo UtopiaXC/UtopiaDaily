@@ -10,5 +10,7 @@
   "module.bilibili_ranking_and_update.task.fetch_ranking.name": "人気ランキングを取得",
   "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Bilibili サイト全体の総合人気動画ランキングを取得します",
   "module.bilibili_ranking_and_update.task.fetch_update.name": "投稿者の更新を取得",
-  "module.bilibili_ranking_and_update.task.fetch_update.desc": "設定済み投稿者の最新アップロード動画を取得します"
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "設定済み投稿者の最新アップロード動画を取得します",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "最大遡及日数",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "投稿者の更新チェック時、直近 N 日以内に公開された動画のみを取得します（既定: 1日）"
 }

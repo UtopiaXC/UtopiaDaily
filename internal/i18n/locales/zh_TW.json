@@ -57,7 +57,6 @@
   "common.reset": "重設",
   "common.copy": "複製",
   "common.copied": "已複製",
-
   "menu.overview": "系統總覽",
   "menu.system_config": "系統設定",
   "menu.user_manager": "使用者與角色",
@@ -72,7 +71,6 @@
   "menu.mcp": "MCP 服務",
   "menu.group.admin": "系統與模組管理",
   "menu.group.personal": "個人工作區",
-
   "setup.title": "系統初始化精靈",
   "setup.subtitle": "設定基本站台資訊、郵件服務與初始管理員帳號",
   "setup.step_site": "站台設定",
@@ -94,7 +92,6 @@
   "setup.next": "下一步",
   "setup.finish": "完成初始化",
   "setup.success": "管理員帳號已建立",
-
   "auth.login.title": "登入",
   "auth.login.account": "使用者名稱或信箱",
   "auth.login.password": "密碼",
@@ -105,7 +102,6 @@
   "auth.login.forgot_link": "忘記密碼",
   "auth.login.back_to_login": "返回登入",
   "auth.login.input_required": "請輸入帳號與密碼",
-
   "auth.register.title": "註冊帳號",
   "auth.register.username": "使用者名稱",
   "auth.register.username_hint": "3 至 32 位英文字母、數字、底線或連字號",
@@ -117,29 +113,24 @@
   "auth.register.submit": "註冊",
   "auth.register.success": "啟用信已寄出",
   "auth.register.disabled": "目前未開放註冊",
-
   "auth.forgot.title": "忘記密碼",
   "auth.forgot.email": "註冊信箱",
   "auth.forgot.submit": "寄送重設連結",
   "auth.forgot.sent": "若此信箱已註冊，已寄出重設密碼郵件",
-
   "auth.reset.title": "重設密碼",
   "auth.reset.new_password": "新密碼",
   "auth.reset.confirm_password": "確認密碼",
   "auth.reset.submit": "確認重設",
   "auth.reset.success": "密碼已更新",
-
   "auth.activate.title": "帳號啟用",
   "auth.activate.verifying": "正在啟用帳號...",
   "auth.activate.success": "帳號已啟用",
-
   "auth.pow.label": "安全驗證",
   "auth.pow.idle": "點擊完成安全驗證",
   "auth.pow.solving": "驗證計算中...",
   "auth.pow.verified": "驗證通過",
   "auth.pow.failed": "驗證失敗",
   "auth.pow.required": "請先完成安全驗證",
-
   "auth.profile.title": "個人資料",
   "auth.profile.username": "使用者名稱",
   "auth.profile.nickname": "顯示暱稱",
@@ -155,7 +146,6 @@
   "auth.profile.password_changed": "密碼已更新",
   "auth.profile.logout_all": "登出所有工作階段",
   "auth.profile.sessions_revoked": "已登出所有登入裝置",
-
   "error.AUTH_INVALID_CREDENTIALS": "帳號或密碼不正確",
   "error.AUTH_USER_NOT_FOUND": "找不到此使用者",
   "error.AUTH_USER_BANNED": "帳號已被停權封鎖",
@@ -233,14 +223,12 @@
   "error.ONNX_ENV_FAILED": "ONNX 執行環境初始化失敗",
   "error.OLLAMA_REQUEST_FAILED": "Ollama 介面請求失敗",
   "error.BILIBILI_QR_FAILED": "Bilibili 掃碼登入工作階段異常",
-
   "dashboard.api_status": "API 服務",
   "dashboard.db_status": "資料庫",
   "dashboard.active_modules": "已啟用模組",
   "dashboard.scraped_articles": "已收錄文章",
   "dashboard.classification_slot": "分類模型引擎",
   "dashboard.slot_reserved": "已預留介面槽",
-
   "events.title": "系統事件日誌",
   "events.level": "等級",
   "events.category": "分類",
@@ -255,19 +243,16 @@
   "events.all_levels": "全部等級",
   "events.all_categories": "全部分類",
   "events.no_details": "無額外詳情",
-
   "event.level.NORMAL": "一般",
   "event.level.WARNING": "警告",
   "event.level.CRITICAL": "嚴重",
   "event.level.FATAL": "致命",
-
   "event.category.SYSTEM": "系統",
   "event.category.USER": "使用者",
   "event.category.MODULE": "模組",
   "event.category.TASK": "任務",
   "event.category.SECURITY": "安全",
   "event.category.PUSH": "推送",
-
   "event.system.started": "系統啟動完成",
   "event.system.setup_completed": "初始管理員帳號 {username} 建立完成",
   "event.auth.login_success": "使用者 {username} 登入成功",
@@ -297,13 +282,11 @@
   "event.push.failed": "推送模組 {module} 向 {recipient} 寄送失敗",
   "event.classification.onnx_env_ready": "ONNX 分類執行環境初始化完成",
   "event.classification.model_downloaded": "ONNX 模型 {model} 下載完成",
-
   "config.tab.system": "一般設定",
   "config.tab.security": "安全與存取",
   "config.tab.smtp": "SMTP 郵件",
   "config.tab.classification": "分類引擎",
   "config.tab.frontend": "報紙展示",
-
   "config.group.basic": "站台核心",
   "config.group.logging": "日誌策略",
   "config.group.event": "事件保留",
@@ -316,7 +299,6 @@
   "config.group.engine": "分類推論引擎",
   "config.group.slot": "分類器介面",
   "config.group.newspaper": "報紙首頁展示",
-
   "config.system_version.desc": "系統版本",
   "config.system_version.hint": "目前程式建置版本號",
   "config.server_name.desc": "站台名稱",
@@ -337,11 +319,6 @@
   "config.event.max_count.hint": "超過此數量的歷史事件將會自動清除",
   "config.event.max_days.desc": "事件保留天數",
   "config.event.max_days.hint": "早於此天數的歷史事件將會移除",
-
-  "config.security.newspaper_visibility.desc": "報紙瀏覽可見度",
-  "config.security.newspaper_visibility.hint": "設為僅限授權註冊使用者時，未登入訪客將導向登入頁且帳號須持有報紙存取權限",
-  "config.security.newspaper_visibility.public": "公開瀏覽",
-  "config.security.newspaper_visibility.registered": "僅限已授權註冊使用者",
   "config.security.allow_registration.desc": "開放公開註冊",
   "config.security.allow_registration.hint": "啟用前須先開啟 SMTP 以寄送帳號啟用信",
   "config.security.default_role.desc": "預設註冊角色 ID",
@@ -354,7 +331,6 @@
   "config.security.jwt_refresh_days.hint": "勾選保持登入時的登入狀態保存天數",
   "config.security.max_login_attempts.desc": "最大登入失敗次數",
   "config.security.max_login_attempts.hint": "連續失敗達到上限後將暫時鎖定帳號",
-
   "config.smtp.enabled.desc": "啟用 SMTP",
   "config.smtp.enabled.hint": "提供註冊驗證、重設密碼與電子郵件推送功能",
   "config.smtp.host.desc": "SMTP 伺服器",
@@ -375,14 +351,12 @@
   "config.smtp.test_recipient": "測試收件信箱",
   "config.smtp.test_send": "寄送測試郵件",
   "config.smtp.test_success": "測試郵件已寄出",
-
   "config.push_policy.max_tasks.desc": "單一使用者最大推送任務數",
   "config.push_policy.max_tasks.hint": "每位使用者可建立的個人推送訂閱任務上限",
   "config.push_policy.max_schedules.desc": "單一任務最大定時時段數",
   "config.push_policy.max_schedules.hint": "每個推送任務最多可設定的排程投遞時間點數量",
   "config.push_policy.min_interval.desc": "定時任務最小間隔分鐘數",
   "config.push_policy.min_interval.hint": "同一任務中相鄰兩個重疊定時發送時刻之間的最少間隔分鐘數",
-
   "config.mcp.enabled.desc": "啟用 MCP 服務端",
   "config.mcp.enabled.hint": "開啟後允許 AI 助理透過 Streamable HTTP 協定查詢新聞資料庫",
   "config.mcp.require_auth.desc": "強制驗證 Bearer 權杖",
@@ -391,7 +365,6 @@
   "config.mcp.max_results.hint": "限制每次 MCP 工具呼叫最多回傳的新聞條目數量上限",
   "config.mcp.allow_content.desc": "開放回傳文章完整內文",
   "config.mcp.allow_content.hint": "關閉後僅回傳標題、摘要、標籤與來源連結，不回傳內文全文",
-
   "config.classification.provider.desc": "預設分類引擎",
   "config.classification.provider.hint": "新擷取新聞自動進入佇列時採用的全域預設分類引擎",
   "config.classification.provider.none": "停用自動分類",
@@ -424,7 +397,6 @@
   "config.classification.provider_label": "目前提供方",
   "config.classification.groups_label": "標籤分組數",
   "config.classification.tags_label": "已存標籤數",
-
   "config.ai.model.group.balanced": "均衡表現",
   "config.ai.model.group.chinese_optimized": "中文最佳化",
   "config.ai.model.group.english_spanish_optimized": "英文與西文最佳化",
@@ -444,14 +416,13 @@
   "config.ai.model.desc.clip_vit_b_32": "跨模態影像與文字對齊基礎模型",
   "config.ai.model.desc.bge_m3": "全面支援多語言與長文本檢索，適合記憶體較充裕的主機",
   "config.ai.model.desc.german_bert": "針對德語文章調校的向量模型",
-
   "config.frontend.title.desc": "報頭主標題",
   "config.frontend.title.hint": "公開報紙首頁顯示的主標題",
   "config.frontend.subtitle.desc": "報頭副標題",
   "config.frontend.subtitle.hint": "顯示於日期列旁的副標題標語",
-  "config.frontend.lookback_days.desc": "顯示回溯天數",
+  "config.frontend.lookback_days.desc": "回溯上限（天）",
   "config.frontend.lookback_days.hint": "顯示最近幾天內發布的資訊內容",
-  "config.frontend.max_items.desc": "最大顯示筆數",
+  "config.frontend.max_items.desc": "最大條目數",
   "config.frontend.max_items.hint": "報紙頁面單次載入的文章上限",
   "config.frontend.theme.desc": "預設展示主題",
   "config.frontend.theme.hint": "開啟公開報紙頁面時預設套用的視覺排版主題",
@@ -472,7 +443,6 @@
   "config.frontend.show_source_filter.hint": "允許讀者在頁首依資訊來源篩選標題",
   "config.frontend.allow_theme_switch.desc": "允許讀者切換主題",
   "config.frontend.allow_theme_switch.hint": "在報紙頁首提供切換視覺主題的選項",
-
   "permission_group.system": "系統",
   "permission_group.user_manager": "使用者管理",
   "permission_group.schedule": "任務排程",
@@ -485,7 +455,6 @@
   "permission_group.classification": "分類引擎",
   "permission_group.store": "擴充商店",
   "permission_group.mcp": "MCP 服務",
-
   "permission.system.status.view": "檢視系統總覽與事件",
   "permission.system.config.view": "檢視系統設定",
   "permission.system.config.edit": "修改系統設定",
@@ -509,7 +478,6 @@
   "permission.store.manage": "管理商店來源並安裝或移除擴充套件",
   "permission.mcp.view": "檢視 MCP 服務設定與整合指南",
   "permission.mcp.edit": "設定 MCP 服務與管理存取權杖",
-
   "role.admin.desc": "擁有系統全部管理權限",
   "role.user.desc": "一般讀者與個人推送設定權限",
   "role.guest.desc": "未登入訪客角色，預設僅可瀏覽報紙展示頁",
@@ -517,7 +485,6 @@
   "setup.activation_token_hint": "為防止未經授權的初始化，請輸入伺服器主控台印出或儲存於 config.yaml 中的系統啟用權杖",
   "setup.activation_token_placeholder": "輸入主控台或 config.yaml 中的啟用權杖",
   "error.SETUP_TOKEN_INVALID": "系統啟用權杖無效，請核對伺服器主控台或 config.yaml",
-
   "users.tab.users": "使用者清單",
   "users.tab.roles": "角色管理",
   "users.create_user": "新增使用者",
@@ -543,7 +510,6 @@
   "users.status.frozen": "已鎖定",
   "users.status.banned": "已封鎖",
   "users.status.disabled": "已停用",
-
   "roles.create_role": "新增角色",
   "roles.edit_role": "編輯角色",
   "roles.allowed_modules": "允許存取的資料來源模組",
@@ -560,7 +526,6 @@
   "roles.permissions": "權限指派",
   "roles.system_badge": "內建",
   "roles.admin_locked": "系統管理員角色權限已鎖定，無法修改",
-
   "scraper.modules": "擷取模組",
   "scraper.reload_modules": "重新載入",
   "scraper.select_module": "請選擇左側模組進行設定",
@@ -612,10 +577,8 @@
   "scraper.cls.use_system_limit": "沿用系統設定，填 0 表示全文",
   "scraper.cls.use_system_strategy": "沿用系統截斷策略",
   "scraper.cls.save": "儲存分類覆寫設定",
-
   "module.test.passed": "檢查通過",
   "module.test.failed": "檢查未通過",
-
   "push.modules": "推送模組",
   "push.tab.channels": "通道管理",
   "push.tab.themes": "推送主題",
@@ -633,7 +596,6 @@
   "push.status.failed": "失敗",
   "push.send_test": "寄送測試摘要",
   "push.test_target_placeholder": "可選填測試收件位址",
-
   "schedule.title": "排程任務",
   "schedule.module": "所屬模組",
   "schedule.task": "任務",
@@ -648,7 +610,6 @@
   "schedule.status.success": "成功",
   "schedule.status.failed": "失敗",
   "schedule.save_all": "儲存排程變更",
-
   "user_push.title": "個人推送任務",
   "user_push.subtitle": "依照自訂時間表與偏好版型推送專屬新聞摘要",
   "user_push.tasks": "我的推送任務",
@@ -662,14 +623,14 @@
   "user_push.select_task": "請從左側選擇任務或建立新任務",
   "user_push.add_rule": "新增訂閱規則",
   "user_push.edit_rule": "編輯訂閱規則",
-  "user_push.channel": "推送通道",
+  "user_push.channel": "推送管道",
   "user_push.target": "收件地址",
   "user_push.target_hint": "留空則預設使用個人設定信箱",
   "user_push.cron": "推送排程",
   "user_push.cron_hint": "標準 5 欄式 Cron 格式",
   "user_push.digest_title": "摘要標題",
-  "user_push.max_items": "最大文章數",
-  "user_push.lookback_hours": "回溯小時數",
+  "user_push.max_items": "最大條目數",
+  "user_push.lookback_hours": "回溯上限（小時）",
   "user_push.sources": "來源篩選",
   "user_push.sources_hint": "全部不勾選表示包含所有已啟用來源",
   "user_push.last_pushed": "上次推送",
@@ -690,14 +651,13 @@
   "user_push.cls_disabled": "未開啟打標",
   "user_push.cls_disabled_hint": "此擷取模組已停用自動分類，因此無法依標籤篩選",
   "user_push.source_detail": "來源進階規則",
-  "user_push.source_max_items": "單一來源文章上限",
-  "user_push.source_lookback": "單一來源回溯小時",
+  "user_push.source_max_items": "最大條目數",
+  "user_push.source_lookback": "回溯上限（小時）",
   "user_push.summary_only": "僅推送 AI 摘要",
   "user_push.tag_filter": "連動標籤篩選",
   "user_push.tag_filter_hint": "不勾選任何標籤時將包含此來源的全部文章",
   "user_push.tag_match_any": "符合任一標籤",
   "user_push.tag_match_all": "同時符合所有標籤",
-
   "classification.title": "分類引擎管理",
   "classification.tab.engine": "引擎與模型",
   "classification.tab.profiles": "標籤方案",
@@ -835,7 +795,6 @@
   "classification.job_cancelled": "已取消 {target} 任務",
   "classification.job_failed": "{target} 執行失敗",
   "classification.job_calculating": "計算中...",
-
   "data.title": "已收錄文章與標籤管理",
   "data.search_placeholder": "搜尋標題、內文、作者或二/三級標籤...",
   "data.all_modules": "全部模組",
@@ -862,7 +821,6 @@
   "data.empty": "找不到符合條件的文章",
   "data.remove_tag": "移除標籤",
   "data.clear_selection": "清除選取",
-
   "frontend_cfg.title": "報紙頁面設定",
   "frontend_cfg.themes_title": "報紙視覺主題",
   "theme.reload": "重新載入主題",
@@ -910,8 +868,8 @@
   "frontend_cfg.modules_desc": "控制各擷取模組是否顯示於公開報紙，並可個別覆寫回溯天數與筆數上限",
   "frontend_cfg.col_module": "擷取模組",
   "frontend_cfg.col_visible": "允許顯示",
-  "frontend_cfg.col_lookback": "回溯天數覆寫",
-  "frontend_cfg.col_max_items": "最大筆數覆寫",
+  "frontend_cfg.col_lookback": "回溯上限（天）",
+  "frontend_cfg.col_max_items": "最大條目數",
   "frontend_cfg.use_global": "沿用全域設定",
   "frontend_cfg.save_general": "儲存展示設定",
   "frontend_cfg.save_modules": "儲存來源設定",
@@ -921,7 +879,6 @@
   "frontend_cfg.enabled_count": "已啟用主題數",
   "frontend_cfg.source_detail": "展示規則與標籤",
   "frontend_cfg.source_summary_only": "僅顯示 AI 摘要",
-
   "newspaper.loading": "載入文章中...",
   "newspaper.empty": "近期暫無可展示的資訊",
   "newspaper.source_prefix": "來源",
@@ -943,7 +900,6 @@
   "newspaper.retry": "重試",
   "newspaper.load_error": "載入報紙資料失敗",
   "newspaper.theme_label": "版型主題",
-
   "mcp.title": "新聞資料庫 MCP 服務",
   "mcp.subtitle": "向 OpenClaw 等支援 MCP 協定的 AI 助理開放結構化新聞搜尋、來源探勘與標籤查詢能力",
   "mcp.status_active": "運作中",
@@ -999,9 +955,9 @@
   "user_push.ai_display_title": "AI 標題與摘要顯示設定",
   "user_push.ai_display_hint": "可設定是否以 AI 標題取代原標題，以及在內文前附加顯示 AI 摘要區塊",
   "user_push.use_ai_title": "使用 AI 標題取代顯示標題",
-  "user_push.use_translated_title": "標題使用翻譯語言",
+  "user_push.use_translated_title": "標題優先使用譯文語言",
   "user_push.use_ai_summary": "內文前顯示 AI 摘要",
-  "user_push.use_translated_summary": "內文摘要使用翻譯語言",
+  "user_push.use_translated_summary": "摘要優先使用譯文語言",
   "newspaper.ai_summary_badge": "AI 摘要",
   "classification.llm_chain.title": "目前生效的 LLM 模型清單",
   "classification.llm_chain.hint": "依序由上而下執行；若主模型失敗或逾時，將自動依重試設定備援切換至下一個已啟用模型",
@@ -1057,7 +1013,6 @@
   "data.ai_summary_label": "AI 摘要",
   "data.translated_title_label": "譯文標題",
   "data.translated_summary_label": "譯文摘要",
-
   "user_settings.tab.profile": "個人檔案",
   "user_settings.tab.security": "安全防護",
   "user_settings.security.force_banner": "系統已啟用全域強制雙重驗證，請先綁定 TOTP 或通行密鑰 Passkey 後再存取其他頁面。",
@@ -1075,7 +1030,6 @@
   "user_settings.security.disable_btn": "停用 2FA",
   "user_settings.security.enabled_success": "雙重驗證已啟用",
   "user_settings.security.disabled_success": "雙重驗證已停用",
-
   "user_settings.passkey.title": "通行密鑰 WebAuthn",
   "user_settings.passkey.desc": "使用裝置生物辨識、Windows Hello 或硬體安全金鑰進行無密碼登入或雙重驗證。",
   "user_settings.passkey.unsupported": "目前瀏覽器環境不支援 WebAuthn 通行密鑰，請於 HTTPS 或 localhost 下使用現代瀏覽器。",
@@ -1087,13 +1041,10 @@
   "user_settings.passkey.added_success": "通行密鑰已新增",
   "user_settings.passkey.deleted_success": "通行密鑰已移除",
   "user_settings.passkey.cancelled": "已取消通行密鑰操作",
-
   "auth.passkey.or": "或",
   "auth.passkey.login_btn": "使用通行密鑰登入",
-
   "event.auth.passkey_added": "使用者 {username} 註冊了通行密鑰 {name}",
   "event.auth.passkey_removed": "使用者 {username} 移除了通行密鑰 {name}",
-
   "auth.2fa.title": "雙重安全驗證",
   "auth.2fa.prompt": "請輸入驗證器應用程式顯示的 6 位數驗證碼以完成登入。",
   "auth.2fa.code_label": "驗證碼",
@@ -1104,11 +1055,9 @@
   "auth.2fa.passkey_prompt": "請使用已註冊的通行密鑰驗證您的身分並完成登入。",
   "auth.2fa.passkey_btn": "使用通行密鑰驗證",
   "auth.2fa.passkey_unsupported": "此瀏覽器不支援 WebAuthn 通行密鑰",
-
   "event.auth.2fa_failed": "使用者 {username} 雙重驗證失敗",
   "event.auth.2fa_enabled": "使用者 {username} 啟用了雙重驗證",
   "event.auth.2fa_disabled": "使用者 {username} 停用了雙重驗證",
-
   "config.group.network_proxy": "全域網路代理",
   "config.proxy.enabled.desc": "啟用全域代理",
   "config.proxy.enabled.hint": "將商店下載與擷取、推送外掛子行程流量導向已設定的代理伺服器",
@@ -1116,17 +1065,14 @@
   "config.proxy.url.hint": "支援 http、https、socks5 與 socks5h 協定，例如 http://127.0.0.1:7890 或 socks5://127.0.0.1:1080",
   "config.proxy.no_proxy.desc": "略過代理主機清單",
   "config.proxy.no_proxy.hint": "以半形逗號分隔直接連線而不經過代理的主機或網域，例如 localhost,127.0.0.1,::1",
-
   "config.security.force_2fa.desc": "全域強制雙重驗證",
   "config.security.force_2fa.hint": "要求所有尚未綁定雙重驗證的使用者在登入後必須完成 TOTP 或通行密鑰設定",
   "config.security.mcp_rate_limit_rpm.desc": "單一使用者 MCP 速率限制",
   "config.security.mcp_rate_limit_rpm.hint": "每位使用者每分鐘允許呼叫 MCP 介面的最大次數，設為 0 表示不限制",
-
   "scraper.env_required_hint": "執行前請先初始化外掛執行環境",
   "scraper.run_result_inserted": "完成：共擷取 {fetched} 筆資料，新增 {inserted} 筆",
   "scraper.run_result_deduped": "完成：共擷取 {fetched} 筆資料，皆已存在",
   "scraper.run_result_empty": "完成：資料來源未回傳任何條目",
-
   "config.proxy.section_title": "對外網路代理節點",
   "config.proxy.section_hint": "於此統一維護多個對外代理設定檔，再由各擷取或推送模組個別決定是否使用",
   "config.proxy.add_btn": "新增代理",
@@ -1145,20 +1091,17 @@
   "config.proxy.module_card_title": "對外網路代理",
   "config.proxy.module_card_hint": "預設停用代理並直接連線，需要時可於此為模組指定特定代理節點",
   "config.proxy.direct_option": "直接連線 不使用代理",
-
   "roles.mcp_quota_title": "MCP 服務存取配額",
   "roles.mcp_rate_limit_rpm": "每分鐘最大請求數",
   "roles.mcp_rate_limit_hint": "設為 0 表示不限制速率，一般角色預設每分鐘上限為 5 次",
   "roles.mcp_max_results": "單次查詢最大回傳筆數",
   "roles.mcp_max_results_hint": "請求要求的筆數超過此限制時將立即回傳 HTTP 429",
   "roles.mcp_unlimited": "不限速 RPM",
-
   "mcp.rename_token": "重新命名權杖",
   "mcp.rename_placeholder": "輸入新的權杖名稱",
   "mcp.show_token": "顯示完整權杖",
   "mcp.hide_token": "隱藏完整權杖",
   "mcp.token_unavailable_legacy": "舊版權杖僅保存雜湊摘要無法明文顯示",
-
   "schedule.tab.jobs": "排程任務",
   "schedule.tab.history": "執行歷史紀錄",
   "schedule.history.filter_module": "全部模組",
@@ -1172,7 +1115,6 @@
   "schedule.history.duration": "耗時毫秒",
   "schedule.history.started_at": "開始時間",
   "schedule.history.empty": "尚無任務執行歷史紀錄",
-
   "dashboard.check_update": "檢查更新",
   "dashboard.checking_update": "檢查中",
   "dashboard.include_prerelease": "包含測試版",
@@ -1181,7 +1123,6 @@
   "dashboard.prerelease_badge": "測試版",
   "dashboard.view_release": "檢視發行版本",
   "dashboard.check_update_failed": "檢查更新失敗",
-
   "event.classification.llm_fallback": "分類模型 {from_model} 執行失敗，已切換至備援模型 {to_model}",
   "classification.queue_batch_waiting": "等待集批",
   "classification.queue_batching": "集批處理中",
@@ -1197,5 +1138,22 @@
   "classification.llm_wizard.batch_wait_full": "等待累計滿批後再送出",
   "classification.llm_wizard.batch_wait_seconds": "等待視窗秒數",
   "classification.llm_wizard.batch_wait_preset_custom": "自訂秒數",
-  "classification.llm_chain.batch_badge": "批次 {size} 筆"
+  "classification.llm_chain.batch_badge": "批次 {size} 筆",
+  "user_push.show_tags": "顯示分類標籤",
+  "user_push.show_summary": "顯示文章摘要",
+  "user_push.show_author": "顯示作者資訊",
+  "user_push.channels_required": "請至少選擇一個推送管道",
+  "user_push.channels_hint": "支援多選推送管道；接收目標留空時郵件管道預設使用帳號信箱，其餘管道使用模組預設設定",
+  "frontend_cfg.override_global": "覆蓋全域選項",
+  "frontend_cfg.override_global_hint": "開啟後將使用目前資料來源的設定覆蓋頂部的全域預設設定",
+  "user_push.override_global": "覆蓋全域選項",
+  "user_push.override_global_hint": "開啟後將使用目前推送來源的設定覆蓋頂部的全域預設設定",
+  "scraper.bili_auto_followings": "自動設定關注清單",
+  "scraper.bili_auto_followings_ok": "已取得並合併 {count} 位關注 UP 主",
+  "scraper.bili_auto_followings_empty": "目前 Bilibili 帳號尚無關注的 UP 主",
+  "scraper.bili_auto_followings_need_login": "請先掃碼登入或填寫並儲存有效的 Bilibili Cookie",
+  "scraper.bili_uid_lookup_failed": "未能查詢到 UID {uid} 的使用者名稱，已保留 UID 加入",
+  "store.updates_available": "有 {count} 個擴充可更新",
+  "store.updates_filter": "可更新",
+  "store.installed_version": "已裝"
 }

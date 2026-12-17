@@ -42,6 +42,9 @@ type NewspaperArticleDTO struct {
 	TranslatedSummary        string                   `json:"translated_summary,omitempty"`
 	TranslatedLanguage       string                   `json:"translated_language,omitempty"`
 	ShowSummaryBeforeContent bool                     `json:"show_summary_before_content,omitempty"`
+	ShowTags                 *bool                    `json:"show_tags,omitempty"`
+	ShowSummary              *bool                    `json:"show_summary,omitempty"`
+	ShowAuthor               *bool                    `json:"show_author,omitempty"`
 	Source                   string                   `json:"source"`
 	Author                   string                   `json:"author,omitempty"`
 	FromURL                  string                   `json:"from_url"`
@@ -114,9 +117,11 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 
 	var rows []model.ScraperResult
 	summaryOnlyMap := make(map[string]bool)
+	modCfgMap := make(map[string]model.NewspaperModuleConfig)
 	if s.newsRepo != nil && s.modRepo != nil {
 		scrapers, _ := s.modRepo.ListByKind(model.ModuleKindScraper)
 		cfgMap, _ := s.newsRepo.GetModuleConfigMap()
+		modCfgMap = cfgMap
 		tagMap, _ := s.newsRepo.GetModuleTagMap()
 
 		seenIDs := make(map[uint]bool)
@@ -135,15 +140,17 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 					summaryOnlyMap[m.ID] = true
 				}
 				lookback := cfg.LookbackDays
-				if hasRow && mc.LookbackDaysOverride > 0 {
-					lookback = mc.LookbackDaysOverride
+				modLimit := cfg.MaxItems
+				if hasRow && mc.OverrideGlobal {
+					if mc.LookbackDaysOverride > 0 {
+						lookback = mc.LookbackDaysOverride
+					}
+					if mc.MaxItemsOverride > 0 {
+						modLimit = mc.MaxItemsOverride
+					}
 				}
 				if lookback <= 0 {
 					lookback = 1
-				}
-				modLimit := cfg.MaxItems
-				if hasRow && mc.MaxItemsOverride > 0 {
-					modLimit = mc.MaxItemsOverride
 				}
 				since := time.Now().AddDate(0, 0, -lookback)
 				modRows, err := s.scraperRepo.QueryForPushSource(since, modLimit, m.ID, tagMap[m.ID], mc.TagMatchMode)
@@ -212,7 +219,24 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 			continue
 		}
 
-		resolved := ResolveArticleDisplay(r, cfg.UseAITitle, cfg.UseTranslatedTitle, cfg.UseAISummary, cfg.UseTranslatedSummary)
+		showTags := cfg.ShowTags
+		showSummary := cfg.ShowSummary
+		showAuthor := cfg.ShowAuthor
+		useAITitle := cfg.UseAITitle
+		useTransTitle := cfg.UseTranslatedTitle
+		useAISummary := cfg.UseAISummary
+		useTransSummary := cfg.UseTranslatedSummary
+		if mc, ok := modCfgMap[r.ModuleID]; ok && mc.OverrideGlobal {
+			showTags = mc.ShowTags
+			showSummary = mc.ShowSummary
+			showAuthor = mc.ShowAuthor
+			useAITitle = mc.UseAITitle
+			useTransTitle = mc.UseTranslatedTitle
+			useAISummary = mc.UseAISummary
+			useTransSummary = mc.UseTranslatedSummary
+		}
+
+		resolved := ResolveArticleDisplay(r, useAITitle, useTransTitle, useAISummary, useTransSummary)
 		content := resolved.Content
 		contentType := r.ContentType
 		renderType := r.RenderType
@@ -234,6 +258,9 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 			TranslatedSummary:        r.TranslatedSummary,
 			TranslatedLanguage:       r.TranslatedLanguage,
 			ShowSummaryBeforeContent: resolved.ShowSummaryBeforeContent,
+			ShowTags:                 &showTags,
+			ShowSummary:              &showSummary,
+			ShowAuthor:               &showAuthor,
 			Source:                   r.Source,
 			Author:                   r.Author,
 			FromURL:                  r.FromURL,

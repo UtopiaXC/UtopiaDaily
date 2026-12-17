@@ -9,12 +9,10 @@
   "module.bangumi_anime.config.include_watching.hint": "Suit les derniers épisodes diffusés des animés en cours de visionnage",
   "module.bangumi_anime.config.include_wish.desc": "Inclure la liste de souhaits",
   "module.bangumi_anime.config.include_wish.hint": "Vérifie les nouveaux épisodes des animés dans votre liste de souhaits",
-  "module.bangumi_anime.config.include_collect_airing.desc": "Inclure les œuvres collectées en diffusion",
-  "module.bangumi_anime.config.include_collect_airing.hint": "Inclut les titres marqués terminés qui diffusent encore de nouveaux épisodes",
   "module.bangumi_anime.config.user_agent.desc": "User-Agent de requête",
   "module.bangumi_anime.config.user_agent.hint": "Chaîne User-Agent conforme recommandée par l'API Bangumi",
   "module.bangumi_anime.task.fetch_calendar.name": "Récupérer le calendrier quotidien",
   "module.bangumi_anime.task.fetch_calendar.desc": "Récupère le programme d'animés du jour et de la semaine depuis Bangumi",
   "module.bangumi_anime.task.fetch_collections.name": "Vérifier les suivis d'animés",
-  "module.bangumi_anime.task.fetch_collections.desc": "Vérifie les nouveaux épisodes diffusés dans vos listes Bangumi suivies"
+  "module.bangumi_anime.task.fetch_collections.desc": "Récupère uniquement les épisodes diffusés aujourd’hui depuis vos listes en cours et à voir"
 }

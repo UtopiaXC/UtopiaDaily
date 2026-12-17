@@ -9,12 +9,10 @@
   "module.bangumi_anime.config.include_watching.hint": "視聴中のアニメの最新放送エピソードを追跡します",
   "module.bangumi_anime.config.include_wish.desc": "見たいリストを含める",
   "module.bangumi_anime.config.include_wish.hint": "見たいリストに登録された作品の最新放送をチェックします",
-  "module.bangumi_anime.config.include_collect_airing.desc": "放送中の視聴済み作品を含める",
-  "module.bangumi_anime.config.include_collect_airing.hint": "視聴済みマークでも最近放送・更新されている作品を含めます",
   "module.bangumi_anime.config.user_agent.desc": "リクエスト User-Agent",
   "module.bangumi_anime.config.user_agent.hint": "Bangumi API が推奨する準拠クライアント識別文字列",
   "module.bangumi_anime.task.fetch_calendar.name": "日別放送カレンダーを取得",
   "module.bangumi_anime.task.fetch_calendar.desc": "Bangumi から今日および今週のアニメ放送予定を取得します",
   "module.bangumi_anime.task.fetch_collections.name": "視聴追跡の更新を確認",
-  "module.bangumi_anime.task.fetch_collections.desc": "追跡中の Bangumi リストから最新放送エピソードを取得します"
+  "module.bangumi_anime.task.fetch_collections.desc": "視聴中・見たいリストから本日放送・更新されるエピソードのみを取得します"
 }

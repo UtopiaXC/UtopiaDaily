@@ -31,7 +31,7 @@
                 @update:locale="$emit('update:locale', $event)"
                 @toggle-sidebar="toggleSidebar"
             />
-            <main class="flex-1 overflow-x-hidden overflow-y-auto p-5 md:px-10 md:py-7 bg-[#f8fafc] dark:bg-[#101014] transition-colors duration-150">
+            <main class="flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-5 md:px-10 md:py-7 bg-[#f8fafc] dark:bg-[#101014] transition-colors duration-150">
                 <component
                     :is="currentTabComponent"
                     :t="t"

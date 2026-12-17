@@ -10,5 +10,7 @@
   "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Récupérer le classement populaire",
   "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Récupère le classement général des vidéos tendances sur Bilibili",
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Récupérer les nouveautés créateurs",
-  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Récupère les dernières vidéos publiées par les créateurs configurés"
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Récupère les dernières vidéos publiées par les créateurs configurés",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Jours d’historique max",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Récupère uniquement les vidéos publiées au cours des N derniers jours (par défaut : 1)"
 }

@@ -57,7 +57,6 @@
   "common.reset": "重置",
   "common.copy": "复制",
   "common.copied": "已复制",
-
   "menu.overview": "系统概览",
   "menu.system_config": "系统配置",
   "menu.user_manager": "用户与角色",
@@ -72,7 +71,6 @@
   "menu.mcp": "MCP 服务",
   "menu.group.admin": "系统与模块管理",
   "menu.group.personal": "个人工作台",
-
   "setup.title": "初始化向导",
   "setup.subtitle": "配置基础站点信息、邮件服务与初始管理员账号",
   "setup.step_site": "站点设置",
@@ -94,7 +92,6 @@
   "setup.next": "下一步",
   "setup.finish": "完成初始化",
   "setup.success": "管理员账号已创建",
-
   "auth.login.title": "登录",
   "auth.login.account": "用户名或邮箱",
   "auth.login.password": "密码",
@@ -105,7 +102,6 @@
   "auth.login.forgot_link": "忘记密码",
   "auth.login.back_to_login": "返回登录",
   "auth.login.input_required": "请输入账号与密码",
-
   "auth.register.title": "注册账号",
   "auth.register.username": "用户名",
   "auth.register.username_hint": "3 至 32 位字母、数字、下划线或连字符",
@@ -117,29 +113,24 @@
   "auth.register.submit": "注册",
   "auth.register.success": "激活邮件已发送",
   "auth.register.disabled": "当前未开放注册",
-
   "auth.forgot.title": "找回密码",
   "auth.forgot.email": "注册邮箱",
   "auth.forgot.submit": "发送重置邮件",
   "auth.forgot.sent": "若邮箱已注册，重置邮件已发送",
-
   "auth.reset.title": "重置密码",
   "auth.reset.new_password": "新密码",
   "auth.reset.confirm_password": "确认密码",
   "auth.reset.submit": "确认重置",
   "auth.reset.success": "密码已更新",
-
   "auth.activate.title": "账号激活",
   "auth.activate.verifying": "正在激活账号...",
   "auth.activate.success": "账号已激活",
-
   "auth.pow.label": "点击验证",
   "auth.pow.idle": "点击完成安全验证",
   "auth.pow.solving": "正在计算...",
   "auth.pow.verified": "验证通过",
   "auth.pow.failed": "验证失败",
   "auth.pow.required": "请先完成安全验证",
-
   "auth.profile.title": "个人设置",
   "auth.profile.username": "用户名",
   "auth.profile.nickname": "昵称",
@@ -155,7 +146,6 @@
   "auth.profile.password_changed": "密码已修改",
   "auth.profile.logout_all": "注销所有会话",
   "auth.profile.sessions_revoked": "已注销全部登录会话",
-
   "error.AUTH_INVALID_CREDENTIALS": "账号或密码错误",
   "error.AUTH_USER_NOT_FOUND": "用户不存在",
   "error.AUTH_USER_BANNED": "账号已被封禁",
@@ -233,14 +223,12 @@
   "error.ONNX_ENV_FAILED": "ONNX 运行环境初始化失败",
   "error.OLLAMA_REQUEST_FAILED": "Ollama 接口通信失败",
   "error.BILIBILI_QR_FAILED": "Bilibili 扫码登录会话异常",
-
   "dashboard.api_status": "接口服务",
   "dashboard.db_status": "数据库",
   "dashboard.active_modules": "已启用模块",
   "dashboard.scraped_articles": "已收录文章",
   "dashboard.classification_slot": "分类模型引擎",
   "dashboard.slot_reserved": "已预留接口槽",
-
   "events.title": "系统事件日志",
   "events.level": "级别",
   "events.category": "分类",
@@ -255,19 +243,16 @@
   "events.all_levels": "全部级别",
   "events.all_categories": "全部分类",
   "events.no_details": "无附加详情",
-
   "event.level.NORMAL": "正常",
   "event.level.WARNING": "警告",
   "event.level.CRITICAL": "严重",
   "event.level.FATAL": "致命",
-
   "event.category.SYSTEM": "系统",
   "event.category.USER": "用户",
   "event.category.MODULE": "模块",
   "event.category.TASK": "任务",
   "event.category.SECURITY": "安全",
   "event.category.PUSH": "推送",
-
   "event.system.started": "系统启动完成",
   "event.system.setup_completed": "管理员账号 {username} 初始化完成",
   "event.auth.login_success": "用户 {username} 登录成功",
@@ -297,13 +282,11 @@
   "event.push.failed": "推送模块 {module} 向 {recipient} 发送失败",
   "event.classification.onnx_env_ready": "ONNX 分类运行环境初始化完成",
   "event.classification.model_downloaded": "ONNX 模型 {model} 下载完成",
-
   "config.tab.system": "常规设置",
   "config.tab.security": "安全与访问",
   "config.tab.smtp": "SMTP 邮件",
   "config.tab.classification": "分类引擎",
   "config.tab.frontend": "报纸展示",
-
   "config.group.basic": "站点信息",
   "config.group.logging": "日志策略",
   "config.group.event": "事件保留",
@@ -316,7 +299,6 @@
   "config.group.engine": "分类推理引擎",
   "config.group.slot": "分类器接口",
   "config.group.newspaper": "报纸首页展示",
-
   "config.system_version.desc": "系统版本",
   "config.system_version.hint": "当前程序构建版本号",
   "config.server_name.desc": "站点名称",
@@ -337,11 +319,6 @@
   "config.event.max_count.hint": "超出该数量的历史事件将被自动清理",
   "config.event.max_days.desc": "事件保留天数",
   "config.event.max_days.hint": "早于该天数的历史事件将被清理",
-
-  "config.security.newspaper_visibility.desc": "报纸访问可见等级",
-  "config.security.newspaper_visibility.hint": "设为仅授权注册用户时，访客将被重定向至登录页且账号需持有报纸访问权限",
-  "config.security.newspaper_visibility.public": "公开访问",
-  "config.security.newspaper_visibility.registered": "仅已授权注册用户",
   "config.security.allow_registration.desc": "开放用户注册",
   "config.security.allow_registration.hint": "启用前需先开启 SMTP 以发送激活邮件",
   "config.security.default_role.desc": "默认注册角色 ID",
@@ -354,7 +331,6 @@
   "config.security.jwt_refresh_days.hint": "勾选保持登录时的会话保存天数",
   "config.security.max_login_attempts.desc": "最大失败次数",
   "config.security.max_login_attempts.hint": "连续失败达到上限后临时锁定账号",
-
   "config.smtp.enabled.desc": "启用 SMTP",
   "config.smtp.enabled.hint": "控制注册验证、密码找回及邮件推送能力",
   "config.smtp.host.desc": "SMTP 服务器",
@@ -375,14 +351,12 @@
   "config.smtp.test_recipient": "测试收件邮箱",
   "config.smtp.test_send": "发送测试邮件",
   "config.smtp.test_success": "测试邮件已发送",
-
   "config.push_policy.max_tasks.desc": "单用户最大推送任务数",
   "config.push_policy.max_tasks.hint": "每名用户允许创建的个人订阅推送任务上限",
   "config.push_policy.max_schedules.desc": "单任务最大定时点数",
   "config.push_policy.max_schedules.hint": "每个推送任务最多可配置的每日或周期定时发送时刻数量",
   "config.push_policy.min_interval.desc": "定时任务最小间隔分钟数",
   "config.push_policy.min_interval.hint": "同一任务内相邻两个生效定时时刻之间必须相隔的最少分钟数",
-
   "config.mcp.enabled.desc": "启用 MCP 服务端",
   "config.mcp.enabled.hint": "开启后外部 AI 助手可通过 Streamable HTTP 协议访问新闻库",
   "config.mcp.require_auth.desc": "强制校验访问令牌",
@@ -391,7 +365,6 @@
   "config.mcp.max_results.hint": "限制每次工具调用最多返回的新闻条目上限",
   "config.mcp.allow_content.desc": "允许返回文章正文内容",
   "config.mcp.allow_content.hint": "关闭后仅返回标题、摘要、标签及原文链接，不返回正文文本",
-
   "config.classification.provider.desc": "默认分类引擎",
   "config.classification.provider.hint": "新抓取资讯自动入队时采用的全局默认分类方式",
   "config.classification.provider.none": "关闭自动分类",
@@ -424,7 +397,6 @@
   "config.classification.provider_label": "当前提供方",
   "config.classification.groups_label": "标签分组数",
   "config.classification.tags_label": "已存标签数",
-
   "config.ai.model.group.balanced": "均衡",
   "config.ai.model.group.chinese_optimized": "中文优化",
   "config.ai.model.group.english_spanish_optimized": "英语与西语优化",
@@ -444,12 +416,11 @@
   "config.ai.model.desc.clip_vit_b_32": "跨模态特征对齐基础模型",
   "config.ai.model.desc.bge_m3": "全面支持多语言及长文本匹配，适合较高硬件配置",
   "config.ai.model.desc.german_bert": "针对德语内容优化的模型",
-
   "config.frontend.title.desc": "报纸标题",
   "config.frontend.title.hint": "前端首页报头主标题",
   "config.frontend.subtitle.desc": "报纸副标题",
   "config.frontend.subtitle.hint": "展示在日期栏旁的短标题",
-  "config.frontend.lookback_days.desc": "展示天数",
+  "config.frontend.lookback_days.desc": "回溯上限（天）",
   "config.frontend.lookback_days.hint": "前端默认拉取近几天的资讯内容",
   "config.frontend.max_items.desc": "最大条目数",
   "config.frontend.max_items.hint": "单次报纸页面加载的文章上限",
@@ -472,7 +443,6 @@
   "config.frontend.show_source_filter.hint": "允许读者在页首按信息源过滤资讯列表",
   "config.frontend.allow_theme_switch.desc": "允许读者切换主题",
   "config.frontend.allow_theme_switch.hint": "在报纸页首提供切换三种视觉主题的快捷按钮",
-
   "permission_group.system": "系统",
   "permission_group.user_manager": "用户与角色",
   "permission_group.schedule": "任务调度",
@@ -485,7 +455,6 @@
   "permission_group.classification": "分类引擎",
   "permission_group.store": "扩展商店",
   "permission_group.mcp": "MCP 服务",
-
   "permission.system.status.view": "查看系统概览与事件",
   "permission.system.config.view": "查看系统配置",
   "permission.system.config.edit": "修改系统配置",
@@ -509,7 +478,6 @@
   "permission.store.manage": "管理商店源并安装卸载插件或主题",
   "permission.mcp.view": "查看 MCP 服务配置与接口信息",
   "permission.mcp.edit": "修改 MCP 服务设置与管理访问令牌",
-
   "role.admin.desc": "拥有系统全部权限",
   "role.user.desc": "普通用户及个人订阅推送权限",
   "role.guest.desc": "未登录访客角色，默认仅可访问报纸展示页",
@@ -517,7 +485,6 @@
   "setup.activation_token_hint": "为防止未授权初始化，请在服务端启动控制台或 config.yaml 中查看并输入系统激活令牌",
   "setup.activation_token_placeholder": "输入控制台或 config.yaml 中的激活令牌",
   "error.SETUP_TOKEN_INVALID": "系统激活令牌无效，请核对服务端控制台或 config.yaml",
-
   "users.tab.users": "用户列表",
   "users.tab.roles": "角色管理",
   "users.create_user": "新建用户",
@@ -543,7 +510,6 @@
   "users.status.frozen": "已锁定",
   "users.status.banned": "已封禁",
   "users.status.disabled": "已停用",
-
   "roles.create_role": "新建角色",
   "roles.edit_role": "编辑角色",
   "roles.allowed_modules": "数据源模块白名单",
@@ -560,7 +526,6 @@
   "roles.permissions": "权限分配",
   "roles.system_badge": "内置",
   "roles.admin_locked": "系统管理员角色权限不可修改",
-
   "scraper.modules": "抓取模块",
   "scraper.reload_modules": "重新扫描",
   "scraper.select_module": "选择左侧模块进行配置",
@@ -612,10 +577,8 @@
   "scraper.cls.use_system_limit": "沿用系统配置，填 0 表示全文",
   "scraper.cls.use_system_strategy": "沿用系统截断策略",
   "scraper.cls.save": "保存分类策略",
-
   "module.test.passed": "检测通过",
   "module.test.failed": "检测失败",
-
   "push.modules": "推送模块",
   "push.tab.channels": "通道管理",
   "push.tab.themes": "推送主题",
@@ -633,7 +596,6 @@
   "push.status.failed": "失败",
   "push.send_test": "发送测试摘要",
   "push.test_target_placeholder": "输入测试收件地址",
-
   "schedule.title": "定时任务",
   "schedule.module": "所属模块",
   "schedule.task": "任务",
@@ -648,7 +610,6 @@
   "schedule.status.success": "成功",
   "schedule.status.failed": "失败",
   "schedule.save_all": "保存调度更改",
-
   "user_push.title": "个人推送任务",
   "user_push.subtitle": "按个人计划与所选样式向指定目标投递新闻摘要",
   "user_push.tasks": "我的推送任务",
@@ -668,8 +629,8 @@
   "user_push.cron": "推送计划",
   "user_push.cron_hint": "标准 5 段式 Cron 规则",
   "user_push.digest_title": "推送标题",
-  "user_push.max_items": "单次上限",
-  "user_push.lookback_hours": "回溯小时数",
+  "user_push.max_items": "最大条目数",
+  "user_push.lookback_hours": "回溯上限（小时）",
   "user_push.sources": "订阅抓取源",
   "user_push.sources_hint": "全部留空表示订阅所有已启用源",
   "user_push.last_pushed": "上次投递",
@@ -690,14 +651,13 @@
   "user_push.cls_disabled": "未启用打标",
   "user_push.cls_disabled_hint": "该抓取源当前未开启自动分类，推送时暂不可按标签过滤",
   "user_push.source_detail": "精细规则",
-  "user_push.source_max_items": "单源条数上限",
-  "user_push.source_lookback": "单源回溯小时数",
+  "user_push.source_max_items": "最大条目数",
+  "user_push.source_lookback": "回溯上限（小时）",
   "user_push.summary_only": "仅推送 AI 摘要",
   "user_push.tag_filter": "联动标签过滤",
   "user_push.tag_filter_hint": "不选择标签则推送该源全部文章，选择标签后按下方匹配模式过滤",
   "user_push.tag_match_any": "满足任一标签",
   "user_push.tag_match_all": "同时满足所有标签",
-
   "classification.title": "分类引擎管理",
   "classification.tab.engine": "引擎与模型",
   "classification.tab.profiles": "标签方案",
@@ -835,7 +795,6 @@
   "classification.job_cancelled": "已取消 {target} 任务",
   "classification.job_failed": "{target} 执行失败",
   "classification.job_calculating": "计算中...",
-
   "data.title": "已收集资讯与标签管理",
   "data.search_placeholder": "检索标题、正文、作者或二/三级标签...",
   "data.all_modules": "全部模块",
@@ -862,7 +821,6 @@
   "data.empty": "暂无符合条件的已收集资讯",
   "data.remove_tag": "移除标签",
   "data.clear_selection": "清空选择",
-
   "frontend_cfg.title": "报纸页面配置",
   "frontend_cfg.themes_title": "报纸渲染主题",
   "theme.reload": "重新扫描主题",
@@ -910,8 +868,8 @@
   "frontend_cfg.modules_desc": "控制各个抓取模块是否出现在报纸前台，并可独立覆盖显示天数或条目上限",
   "frontend_cfg.col_module": "抓取模块",
   "frontend_cfg.col_visible": "允许展示",
-  "frontend_cfg.col_lookback": "展示天数覆盖",
-  "frontend_cfg.col_max_items": "最大条数覆盖",
+  "frontend_cfg.col_lookback": "回溯上限（天）",
+  "frontend_cfg.col_max_items": "最大条目数",
   "frontend_cfg.use_global": "沿用全局设置",
   "frontend_cfg.save_general": "保存基础设置",
   "frontend_cfg.save_modules": "保存数据源配置",
@@ -921,7 +879,6 @@
   "frontend_cfg.enabled_count": "已启用主题",
   "frontend_cfg.source_detail": "展示规则与标签",
   "frontend_cfg.source_summary_only": "仅展示 AI 摘要",
-
   "newspaper.loading": "加载中...",
   "newspaper.empty": "近期暂无可展示的资讯",
   "newspaper.source_prefix": "来源",
@@ -943,7 +900,6 @@
   "newspaper.retry": "重新加载",
   "newspaper.load_error": "无法加载报纸数据",
   "newspaper.theme_label": "展示风格",
-
   "mcp.title": "新闻库 MCP 服务",
   "mcp.subtitle": "向 OpenClaw 等支持 MCP 协议的 AI 助手开放结构化新闻检索与标签查询能力",
   "mcp.status_active": "服务运行中",
@@ -999,9 +955,9 @@
   "user_push.ai_display_title": "AI 标题与摘要展示",
   "user_push.ai_display_hint": "可配置是否使用大模型生成的精炼标题，以及是否在正文前展示 AI 摘要与译文",
   "user_push.use_ai_title": "使用 AI 标题替换显示标题",
-  "user_push.use_translated_title": "标题使用翻译语言",
+  "user_push.use_translated_title": "标题优先使用译文语言",
   "user_push.use_ai_summary": "正文前显示 AI 摘要",
-  "user_push.use_translated_summary": "内容使用翻译语言",
+  "user_push.use_translated_summary": "内容摘要优先使用译文语言",
   "newspaper.ai_summary_badge": "AI 摘要",
   "classification.llm_chain.title": "当前生效的 LLM 模型列表",
   "classification.llm_chain.hint": "按从上到下的顺序执行分类与摘要；当主模型调用失败或超时时，将按重试次数自动兜底切换至下一顺位已启用模型",
@@ -1057,7 +1013,6 @@
   "data.ai_summary_label": "AI 摘要",
   "data.translated_title_label": "译文标题",
   "data.translated_summary_label": "译文摘要",
-
   "user_settings.tab.profile": "个人资料",
   "user_settings.tab.security": "安全防护",
   "user_settings.security.force_banner": "系统已开启全局强制双因素认证，请先绑定动态口令 TOTP 或通行密钥 Passkey 后再使用其他功能。",
@@ -1075,7 +1030,6 @@
   "user_settings.security.disable_btn": "确认关闭",
   "user_settings.security.enabled_success": "双因素认证已成功启用",
   "user_settings.security.disabled_success": "双因素认证已关闭",
-
   "user_settings.passkey.title": "通行密钥 Passkey",
   "user_settings.passkey.desc": "通过设备生物识别、PIN 码或硬件安全密钥完成无密码登录，可同时作为双因素安全验证凭证。",
   "user_settings.passkey.unsupported": "当前浏览器或访问协议不支持 WebAuthn 通行密钥，请使用 HTTPS 或 localhost 环境下的现代浏览器。",
@@ -1087,13 +1041,10 @@
   "user_settings.passkey.added_success": "通行密钥添加成功",
   "user_settings.passkey.deleted_success": "通行密钥已移除",
   "user_settings.passkey.cancelled": "已取消通行密钥操作",
-
   "auth.passkey.or": "或者",
   "auth.passkey.login_btn": "使用通行密钥登录",
-
   "event.auth.passkey_added": "用户 {username} 添加了通行密钥 {name}",
   "event.auth.passkey_removed": "用户 {username} 移除了通行密钥 {name}",
-
   "auth.2fa.title": "双因素安全验证",
   "auth.2fa.prompt": "请输入身份验证器应用生成的 6 位动态验证码以完成登录。",
   "auth.2fa.code_label": "动态验证码",
@@ -1104,11 +1055,9 @@
   "auth.2fa.passkey_prompt": "请使用已绑定的通行密钥完成本次登录的二次安全验证。",
   "auth.2fa.passkey_btn": "使用 Passkey 验证并登录",
   "auth.2fa.passkey_unsupported": "当前浏览器不支持 WebAuthn Passkey，请切换身份验证器或更换现代浏览器",
-
   "event.auth.2fa_failed": "用户 {username} 双因素验证码校验失败",
   "event.auth.2fa_enabled": "用户 {username} 启用了双因素认证",
   "event.auth.2fa_disabled": "用户 {username} 关闭了双因素认证",
-
   "config.group.network_proxy": "全局网络代理",
   "config.proxy.enabled.desc": "启用全局代理",
   "config.proxy.enabled.hint": "开启后商店拉取与抓取、推送插件子进程将统一经由配置的代理访问外部网络",
@@ -1116,17 +1065,14 @@
   "config.proxy.url.hint": "支持 http、https、socks5 与 socks5h 协议，例如 http://127.0.0.1:7890 或 socks5://127.0.0.1:1080",
   "config.proxy.no_proxy.desc": "直连绕过列表",
   "config.proxy.no_proxy.hint": "以英文逗号分隔不走代理的主机或域名，如 localhost,127.0.0.1,::1",
-
   "config.security.force_2fa.desc": "全局强制双因素认证",
   "config.security.force_2fa.hint": "开启后所有未绑定双因素认证的用户登录后将必须先完成 TOTP 绑定",
   "config.security.mcp_rate_limit_rpm.desc": "单用户 MCP 请求频率限制",
   "config.security.mcp_rate_limit_rpm.hint": "每位用户每分钟允许调用 MCP 接口的最大次数，填 0 表示不限制",
-
   "scraper.env_required_hint": "请先点击右上角初始化运行环境",
   "scraper.run_result_inserted": "采集完成，共获取 {fetched} 条内容，新增入库 {inserted} 条",
   "scraper.run_result_deduped": "采集完成，共获取 {fetched} 条内容，均已存在无需重复入库",
   "scraper.run_result_empty": "采集执行完成，本次源站未返回新内容",
-
   "config.proxy.section_title": "网络代理节点",
   "config.proxy.section_hint": "在系统配置中集中维护多个出站代理节点，具体是否启用由各抓取与推送模块单独控制",
   "config.proxy.add_btn": "新增代理",
@@ -1145,20 +1091,17 @@
   "config.proxy.module_card_title": "出站网络代理",
   "config.proxy.module_card_hint": "默认不开启代理，需要走代理通道时可在此为当前模块指定已启用的代理节点",
   "config.proxy.direct_option": "直连模式 不使用代理",
-
   "roles.mcp_quota_title": "MCP 服务配额策略",
   "roles.mcp_rate_limit_rpm": "每分钟最大请求次数",
   "roles.mcp_rate_limit_hint": "填 0 表示不限制请求速率，其余非管理员角色默认每分钟最多 5 次",
   "roles.mcp_max_results": "单次查询最大返回条目数",
   "roles.mcp_max_results_hint": "当客户端传入的查询条数超过该上限时将直接返回 HTTP 429 拒绝服务",
   "roles.mcp_unlimited": "不限速",
-
   "mcp.rename_token": "重命名令牌",
   "mcp.rename_placeholder": "输入新的令牌名称",
   "mcp.show_token": "显示完整令牌",
   "mcp.hide_token": "隐藏完整令牌",
   "mcp.token_unavailable_legacy": "旧版令牌仅保留摘要无法明文展示",
-
   "schedule.tab.jobs": "定时任务配置",
   "schedule.tab.history": "执行历史记录",
   "schedule.history.filter_module": "全部模块",
@@ -1172,7 +1115,6 @@
   "schedule.history.duration": "耗时毫秒",
   "schedule.history.started_at": "开始时间",
   "schedule.history.empty": "暂无任务执行记录",
-
   "dashboard.check_update": "检查更新",
   "dashboard.checking_update": "正在检查",
   "dashboard.include_prerelease": "包含测试版",
@@ -1181,7 +1123,6 @@
   "dashboard.prerelease_badge": "测试版",
   "dashboard.view_release": "查看发布详情",
   "dashboard.check_update_failed": "检查版本更新失败",
-
   "event.classification.llm_fallback": "分类模型 {from_model} 执行异常，已切换至兜底模型 {to_model}",
   "classification.queue_batch_waiting": "等待批处理",
   "classification.queue_batching": "批处理中",
@@ -1197,5 +1138,22 @@
   "classification.llm_wizard.batch_wait_full": "等待累计达到目标批大小再发送",
   "classification.llm_wizard.batch_wait_seconds": "批处理等待时长秒数",
   "classification.llm_wizard.batch_wait_preset_custom": "自定义秒数",
-  "classification.llm_chain.batch_badge": "批处理 {size} 条"
+  "classification.llm_chain.batch_badge": "批处理 {size} 条",
+  "user_push.show_tags": "显示分类标签",
+  "user_push.show_summary": "显示摘要预览",
+  "user_push.show_author": "显示作者信息",
+  "user_push.channels_required": "请至少选择一个推送渠道",
+  "user_push.channels_hint": "支持多选推送渠道；接收目标留空时邮件渠道默认使用账号邮箱，其余渠道使用模块默认配置",
+  "frontend_cfg.override_global": "覆盖全局选项",
+  "frontend_cfg.override_global_hint": "开启后将使用当前数据源的设置覆盖顶部的全局默认设置",
+  "user_push.override_global": "覆盖全局选项",
+  "user_push.override_global_hint": "开启后将使用当前推送源的配置覆盖顶部的全局默认设置",
+  "scraper.bili_auto_followings": "自动配置关注列表",
+  "scraper.bili_auto_followings_ok": "已获取并合并 {count} 位关注 UP 主",
+  "scraper.bili_auto_followings_empty": "当前 Bilibili 账号暂未关注任何 UP 主",
+  "scraper.bili_auto_followings_need_login": "请先通过下方扫码登录或配置并保存有效的 Bilibili Cookie",
+  "scraper.bili_uid_lookup_failed": "未能查询到 UID {uid} 的用户名，已保留 UID 添加",
+  "store.updates_available": "有 {count} 个扩展可更新",
+  "store.updates_filter": "可更新",
+  "store.installed_version": "已装"
 }

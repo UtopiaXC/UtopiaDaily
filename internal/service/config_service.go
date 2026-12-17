@@ -34,29 +34,27 @@ type SystemConfigView struct {
 }
 
 type PublicSystemInfo struct {
-	Name                string `json:"name"`
-	Description         string `json:"description"`
-	Version             string `json:"version"`
-	DefaultLocale       string `json:"default_locale"`
-	Timezone            string `json:"timezone"`
-	AllowRegistration   bool   `json:"allow_registration"`
-	SetupRequired       bool   `json:"setup_required"`
-	NewspaperVisibility string `json:"newspaper_visibility"`
+	Name              string `json:"name"`
+	Description       string `json:"description"`
+	Version           string `json:"version"`
+	DefaultLocale     string `json:"default_locale"`
+	Timezone          string `json:"timezone"`
+	AllowRegistration bool   `json:"allow_registration"`
+	SetupRequired     bool   `json:"setup_required"`
 }
 
 type SiteInfoDTO struct {
-	Initialized         bool   `json:"initialized"`
-	SetupRequired       bool   `json:"setup_required"`
-	SiteName            string `json:"site_name"`
-	Description         string `json:"description"`
-	Version             string `json:"version"`
-	DefaultLocale       string `json:"default_locale"`
-	Timezone            string `json:"timezone"`
-	AllowRegistration   bool   `json:"allow_registration"`
-	SMTPEnabled         bool   `json:"smtp_enabled"`
-	NewspaperTitle      string `json:"newspaper_title"`
-	NewspaperSubtitle   string `json:"newspaper_subtitle"`
-	NewspaperVisibility string `json:"newspaper_visibility"`
+	Initialized       bool   `json:"initialized"`
+	SetupRequired     bool   `json:"setup_required"`
+	SiteName          string `json:"site_name"`
+	Description       string `json:"description"`
+	Version           string `json:"version"`
+	DefaultLocale     string `json:"default_locale"`
+	Timezone          string `json:"timezone"`
+	AllowRegistration bool   `json:"allow_registration"`
+	SMTPEnabled       bool   `json:"smtp_enabled"`
+	NewspaperTitle    string `json:"newspaper_title"`
+	NewspaperSubtitle string `json:"newspaper_subtitle"`
 }
 
 type SMTPTestInput struct {
@@ -163,31 +161,18 @@ func (s *ConfigService) GetPublicSystemInfo() PublicSystemInfo {
 		tz = time.Local.String()
 	}
 	return PublicSystemInfo{
-		Name:                name,
-		Description:         desc,
-		Version:             config.Version,
-		DefaultLocale:       defLocale,
-		Timezone:            tz,
-		AllowRegistration:   m["allow_registration"] == "true" && m["smtp_enabled"] == "true",
-		SetupRequired:       !hasAdmin,
-		NewspaperVisibility: normalizeVisibility(m["newspaper_visibility"]),
+		Name:              name,
+		Description:       desc,
+		Version:           config.Version,
+		DefaultLocale:     defLocale,
+		Timezone:          tz,
+		AllowRegistration: m["allow_registration"] == "true" && m["smtp_enabled"] == "true",
+		SetupRequired:     !hasAdmin,
 	}
 }
 
 func (s *ConfigService) AttachClassificationService(clsSvc *ClassificationService) {
 	s.clsSvc = clsSvc
-}
-
-func (s *ConfigService) GetNewspaperVisibility() string {
-	v, _ := s.cfgRepo.Get("newspaper_visibility")
-	return normalizeVisibility(v)
-}
-
-func normalizeVisibility(v string) string {
-	if strings.EqualFold(strings.TrimSpace(v), "registered") {
-		return "registered"
-	}
-	return "public"
 }
 
 func (s *ConfigService) GetSiteInfo() SiteInfoDTO {
@@ -214,18 +199,17 @@ func (s *ConfigService) GetSiteInfo() SiteInfoDTO {
 		tz = time.Local.String()
 	}
 	return SiteInfoDTO{
-		Initialized:         hasAdmin,
-		SetupRequired:       !hasAdmin,
-		SiteName:            name,
-		Description:         desc,
-		Version:             config.Version,
-		DefaultLocale:       defLocale,
-		Timezone:            tz,
-		AllowRegistration:   m["allow_registration"] == "true" && m["smtp_enabled"] == "true",
-		SMTPEnabled:         m["smtp_enabled"] == "true",
-		NewspaperTitle:      newsCfg.Title,
-		NewspaperSubtitle:   newsCfg.Subtitle,
-		NewspaperVisibility: normalizeVisibility(m["newspaper_visibility"]),
+		Initialized:       hasAdmin,
+		SetupRequired:     !hasAdmin,
+		SiteName:          name,
+		Description:       desc,
+		Version:           config.Version,
+		DefaultLocale:     defLocale,
+		Timezone:          tz,
+		AllowRegistration: m["allow_registration"] == "true" && m["smtp_enabled"] == "true",
+		SMTPEnabled:       m["smtp_enabled"] == "true",
+		NewspaperTitle:    newsCfg.Title,
+		NewspaperSubtitle: newsCfg.Subtitle,
 	}
 }
 

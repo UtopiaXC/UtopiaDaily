@@ -16,11 +16,15 @@ type UserPushSubscription struct {
 	DigestTitle          string             `gorm:"size:128" json:"digest_title"`
 	MaxItems             int                `gorm:"default:25;not null" json:"max_items"`
 	LookbackHours        int                `gorm:"default:24;not null" json:"lookback_hours"`
+	ShowTags             bool               `gorm:"default:true;not null" json:"show_tags"`
+	ShowSummary          bool               `gorm:"default:true;not null" json:"show_summary"`
+	ShowAuthor           bool               `gorm:"default:true;not null" json:"show_author"`
 	UseAITitle           bool               `gorm:"default:false;not null" json:"use_ai_title"`
 	UseTranslatedTitle   bool               `gorm:"default:false;not null" json:"use_translated_title"`
 	UseAISummary         bool               `gorm:"default:false;not null" json:"use_ai_summary"`
 	UseTranslatedSummary bool               `gorm:"default:false;not null" json:"use_translated_summary"`
 	LastPushedAt         *time.Time         `json:"last_pushed_at,omitempty"`
+	Channels             []UserPushChannel  `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"channels,omitempty"`
 	Schedules            []UserPushSchedule `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"schedules,omitempty"`
 	Sources              []UserPushSource   `gorm:"foreignKey:SubscriptionID;constraint:OnDelete:CASCADE;" json:"sources,omitempty"`
 	CreatedAt            time.Time          `json:"created_at"`
@@ -43,11 +47,29 @@ func (UserPushSchedule) TableName() string {
 	return "user_push_schedules"
 }
 
+type UserPushChannel struct {
+	SubscriptionID uint                  `gorm:"primaryKey" json:"subscription_id"`
+	Subscription   *UserPushSubscription `gorm:"foreignKey:SubscriptionID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
+	PushModuleID   string                `gorm:"primaryKey;size:128" json:"push_module_id"`
+}
+
+func (UserPushChannel) TableName() string {
+	return "user_push_channels"
+}
+
 type UserPushSource struct {
 	SubscriptionID        uint                `gorm:"primaryKey" json:"subscription_id"`
 	ScraperModuleID       string              `gorm:"primaryKey;size:128" json:"scraper_module_id"`
+	OverrideGlobal        bool                `gorm:"default:false;not null" json:"override_global"`
 	MaxItemsOverride      int                 `gorm:"default:0;not null" json:"max_items_override"`
 	LookbackHoursOverride int                 `gorm:"default:0;not null" json:"lookback_hours_override"`
+	ShowTags              bool                `gorm:"default:true;not null" json:"show_tags"`
+	ShowSummary           bool                `gorm:"default:true;not null" json:"show_summary"`
+	ShowAuthor            bool                `gorm:"default:true;not null" json:"show_author"`
+	UseAITitle            bool                `gorm:"default:false;not null" json:"use_ai_title"`
+	UseTranslatedTitle    bool                `gorm:"default:false;not null" json:"use_translated_title"`
+	UseAISummary          bool                `gorm:"default:false;not null" json:"use_ai_summary"`
+	UseTranslatedSummary  bool                `gorm:"default:false;not null" json:"use_translated_summary"`
 	SummaryOnly           bool                `gorm:"default:false;not null" json:"summary_only"`
 	TagMatchMode          string              `gorm:"size:16;default:any;not null" json:"tag_match_mode"`
 	Tags                  []UserPushSourceTag `gorm:"-" json:"tags,omitempty"`

@@ -89,7 +89,7 @@
           <article v-for="item in items" :key="item.id" class="article-entry">
             <h3 class="news-title">{{ plainText(item.title) }}</h3>
 
-            <div v-if="config.show_tags !== false && item.tags && item.tags.length > 0" class="tags-container">
+            <div v-if="showTags(item) && item.tags && item.tags.length > 0" class="tags-container">
               <span
                 v-for="(badge, idx) in flattenArticleTags(item.tags)"
                 :key="idx"
@@ -102,7 +102,7 @@
 
             <p class="article-meta">
               <span>{{ formatTime(item.datetime_released) }}</span>
-              <span v-if="config.show_author !== false && item.author && item.author !== source">
+              <span v-if="showAuthor(item) && item.author && item.author !== source">
                 &middot; {{ t('newspaper.author_prefix', 'By') }} {{ item.author }}
               </span>
             </p>
@@ -165,7 +165,7 @@
           <div v-if="item.source" class="article-source-kicker">{{ item.source }}</div>
           <h3 class="news-title">{{ plainText(item.title) }}</h3>
 
-          <div v-if="config.show_tags !== false && item.tags && item.tags.length > 0" class="tags-container">
+          <div v-if="showTags(item) && item.tags && item.tags.length > 0" class="tags-container">
             <span
               v-for="(badge, idx) in flattenArticleTags(item.tags)"
               :key="idx"
@@ -178,7 +178,7 @@
 
           <p class="article-meta">
             <span>{{ formatTime(item.datetime_released) }}</span>
-            <span v-if="config.show_author !== false && item.author && item.author !== item.source">
+            <span v-if="showAuthor(item) && item.author && item.author !== item.source">
               &middot; {{ t('newspaper.author_prefix', 'By') }} {{ item.author }}
             </span>
           </p>
@@ -308,6 +308,12 @@ export default {
     safeUrl: sanitizeHttpUrl,
     showAISummaryBanner(item) {
       return Boolean(item && item.show_summary_before_content && item.summary);
+    },
+    showTags(item) {
+      return typeof item?.show_tags === 'boolean' ? item.show_tags : this.config?.show_tags !== false;
+    },
+    showAuthor(item) {
+      return typeof item?.show_author === 'boolean' ? item.show_author : this.config?.show_author !== false;
     },
     showSummary(item) {
       return shouldShowSummary(item, this.config)

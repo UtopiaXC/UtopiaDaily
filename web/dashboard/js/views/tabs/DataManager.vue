@@ -9,7 +9,7 @@
         </div>
 
         <!-- Filter Bar -->
-        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#18181c]/60 space-y-3">
+        <div class="px-3 sm:px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] bg-slate-50/40 dark:bg-[#18181c]/60 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
                 <div class="lg:col-span-4 relative">
                     <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
@@ -49,34 +49,46 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-4 text-xs">
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                        type="checkbox"
-                        v-model="filters.untagged"
-                        @change="applyFilters"
-                        class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
-                    >
-                    <span class="font-medium text-slate-700 dark:text-slate-300">{{ t('data.untagged_only') }}</span>
-                </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center gap-3 lg:gap-4 text-xs">
+                <div class="flex items-center justify-between gap-3">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            v-model="filters.untagged"
+                            @change="applyFilters"
+                            class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
+                        >
+                        <span class="font-medium text-slate-700 dark:text-slate-300">{{ t('data.untagged_only') }}</span>
+                    </label>
+
+                    <label v-if="canEdit && articles.length > 0" class="md:hidden inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 dark:text-slate-300">
+                        <input
+                            type="checkbox"
+                            :checked="allPageSelected"
+                            @change="toggleSelectAll"
+                            class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
+                        >
+                        <span>{{ t('common.select_all', '全选') }}</span>
+                    </label>
+                </div>
 
                 <div class="flex items-center gap-2">
-                    <span class="text-slate-500 dark:text-slate-400">{{ t('data.date_from') }}</span>
+                    <span class="text-slate-500 dark:text-slate-400 shrink-0">{{ t('data.date_from') }}</span>
                     <input
                         type="date"
                         v-model="filters.date_from"
                         @change="applyFilters"
-                        class="ui-input py-1 px-2 text-xs w-auto"
+                        class="ui-input py-1 px-2 text-xs flex-1 sm:w-auto"
                     >
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <span class="text-slate-500 dark:text-slate-400">{{ t('data.date_to') }}</span>
+                    <span class="text-slate-500 dark:text-slate-400 shrink-0">{{ t('data.date_to') }}</span>
                     <input
                         type="date"
                         v-model="filters.date_to"
                         @change="applyFilters"
-                        class="ui-input py-1 px-2 text-xs w-auto"
+                        class="ui-input py-1 px-2 text-xs flex-1 sm:w-auto"
                     >
                 </div>
             </div>
@@ -116,9 +128,9 @@
             </div>
         </div>
 
-        <!-- Data Table -->
+        <!-- Data Table (Desktop) & Card List (Mobile) -->
         <div class="flex-1 overflow-auto">
-            <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+            <table class="hidden md:table min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
                 <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky top-0 z-10">
                     <tr>
                         <th v-if="canEdit" class="px-4 py-2.5 w-10 text-left">
@@ -166,7 +178,7 @@
                             <button
                                 type="button"
                                 @click="openDetail(item.id)"
-                                class="text-left font-medium text-slate-900 dark:text-white hover:text-[#18a058] dark:hover:text-[#63e2b7] transition-colors line-clamp-1"
+                                class="text-left font-medium text-slate-900 dark:text-white hover:text-[#18a058] dark:hover:text-[#63e2b7] transition-colors line-clamp-2"
                             >
                                 {{ plainText(item.title) || `#${item.id}` }}
                             </button>
@@ -175,8 +187,8 @@
                             </p>
                         </td>
                         <td class="px-4 py-3 align-top">
-                            <div class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ item.source || '-' }}</div>
-                            <div class="text-[11px] text-slate-400 mt-0.5 truncate">{{ moduleDisplayName(item.module_id) }}</div>
+                            <div class="text-xs font-medium text-slate-800 dark:text-slate-200 break-words">{{ item.source || '-' }}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5 break-words">{{ moduleDisplayName(item.module_id) }}</div>
                         </td>
                         <td class="px-4 py-3 align-top">
                             <div v-if="item.tags && item.tags.length > 0" class="flex flex-wrap gap-1">
@@ -225,6 +237,93 @@
                     </tr>
                 </tbody>
             </table>
+
+            <!-- Mobile Card List -->
+            <div class="md:hidden divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
+                <div v-if="loading" class="p-10 text-center text-slate-400 text-xs">
+                    <span class="material-icons animate-spin text-2xl text-[#18a058] mb-1 block">sync</span>
+                    <span>{{ t('common.loading') }}</span>
+                </div>
+                <div v-else-if="articles.length === 0" class="p-10 text-center text-slate-400 text-xs">
+                    <span class="material-icons text-3xl mb-1 opacity-40 block">inbox</span>
+                    <span>{{ t('data.empty') }}</span>
+                </div>
+                <div
+                    v-for="item in articles"
+                    :key="'m-' + item.id"
+                    class="p-3.5 space-y-2.5"
+                >
+                    <div class="flex items-start gap-2.5">
+                        <input
+                            v-if="canEdit"
+                            type="checkbox"
+                            :value="item.id"
+                            v-model="selectedIds"
+                            class="mt-1 rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0"
+                        >
+                        <button
+                            type="button"
+                            @click="openDetail(item.id)"
+                            class="text-left font-semibold text-sm leading-snug text-slate-900 dark:text-white hover:text-[#18a058] dark:hover:text-[#63e2b7] break-words flex-1 min-w-0"
+                        >
+                            {{ plainText(item.title) || `#${item.id}` }}
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                        <span class="font-medium text-slate-700 dark:text-slate-300 break-words">
+                            {{ item.source || '-' }}
+                            <span v-if="moduleDisplayName(item.module_id) && moduleDisplayName(item.module_id) !== item.source" class="font-normal text-slate-400">
+                                · {{ moduleDisplayName(item.module_id) }}
+                            </span>
+                        </span>
+                        <span class="font-mono text-[11px] shrink-0">{{ formatTime(item.datetime_released) }}</span>
+                    </div>
+
+                    <p v-if="plainText(item.summary)" class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-3 break-words">
+                        {{ plainText(item.summary) }}
+                    </p>
+
+                    <div v-if="item.tags && item.tags.length > 0" class="flex flex-wrap gap-1">
+                        <template v-for="tag in item.tags" :key="'mt-' + tag.tag_id">
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30">
+                                #{{ tag.tag }}
+                            </span>
+                            <button
+                                v-for="kw in (tag.keywords || [])"
+                                :key="`m-${tag.tag_id}-${kw}`"
+                                type="button"
+                                @click="filters.search = kw; applyFilters()"
+                                class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] bg-slate-100 text-slate-700 border border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]"
+                            >
+                                {{ kw }}
+                            </button>
+                        </template>
+                    </div>
+                    <span
+                        v-else
+                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200 dark:bg-[#28282e] dark:text-slate-400 dark:border-white/[0.12]"
+                    >
+                        {{ t('data.untagged_badge') }}
+                    </span>
+
+                    <div class="flex justify-end gap-2 pt-1">
+                        <button
+                            @click="openDetail(item.id)"
+                            class="ui-btn-secondary text-xs py-1 px-2.5 text-[#18a058] dark:text-[#63e2b7]"
+                        >
+                            {{ t('events.details') }}
+                        </button>
+                        <button
+                            v-if="canEdit"
+                            @click="requestDeleteSingle(item)"
+                            class="ui-btn-secondary text-xs py-1 px-2.5 text-rose-600 dark:text-rose-400"
+                        >
+                            {{ t('common.delete') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Pagination Footer -->

@@ -28,8 +28,16 @@ type PushScheduleDTO struct {
 
 type PushSourceRuleDTO struct {
 	ScraperModuleID       string `json:"scraper_module_id"`
+	OverrideGlobal        bool   `json:"override_global"`
 	MaxItemsOverride      int    `json:"max_items_override"`
 	LookbackHoursOverride int    `json:"lookback_hours_override"`
+	ShowTags              *bool  `json:"show_tags"`
+	ShowSummary           *bool  `json:"show_summary"`
+	ShowAuthor            *bool  `json:"show_author"`
+	UseAITitle            bool   `json:"use_ai_title"`
+	UseTranslatedTitle    bool   `json:"use_translated_title"`
+	UseAISummary          bool   `json:"use_ai_summary"`
+	UseTranslatedSummary  bool   `json:"use_translated_summary"`
 	SummaryOnly           bool   `json:"summary_only"`
 	TagMatchMode          string `json:"tag_match_mode"`
 	TagIDs                []uint `json:"tag_ids"`
@@ -39,6 +47,7 @@ type UserPushSubscriptionDTO struct {
 	ID                   uint                `json:"id"`
 	Name                 string              `json:"name"`
 	PushModuleID         string              `json:"push_module_id"`
+	PushModuleIDs        []string            `json:"push_module_ids"`
 	ThemeID              string              `json:"theme_id,omitempty"`
 	Enabled              bool                `json:"enabled"`
 	Target               string              `json:"target"`
@@ -47,6 +56,9 @@ type UserPushSubscriptionDTO struct {
 	DigestTitle          string              `json:"digest_title"`
 	MaxItems             int                 `json:"max_items"`
 	LookbackHours        int                 `json:"lookback_hours"`
+	ShowTags             *bool               `json:"show_tags"`
+	ShowSummary          *bool               `json:"show_summary"`
+	ShowAuthor           *bool               `json:"show_author"`
 	UseAITitle           bool                `json:"use_ai_title"`
 	UseTranslatedTitle   bool                `json:"use_translated_title"`
 	UseAISummary         bool                `json:"use_ai_summary"`
@@ -290,6 +302,35 @@ func (s *PushService) ListUserSourceClassificationMeta() []SourceClassificationM
 	return ResolveSourceClassificationMeta(s.modRepo, s.clsRepo, s.cfgRepo)
 }
 
+func boolPtr(v bool) *bool {
+	return &v
+}
+
+func derefBoolDefault(v *bool, def bool) bool {
+	if v == nil {
+		return def
+	}
+	return *v
+}
+
+func subscriptionChannelIDs(sub model.UserPushSubscription) []string {
+	seen := make(map[string]bool)
+	out := make([]string, 0, len(sub.Channels)+1)
+	for _, ch := range sub.Channels {
+		id := strings.TrimSpace(ch.PushModuleID)
+		if id != "" && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	if len(out) == 0 {
+		if id := strings.TrimSpace(sub.PushModuleID); id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
 	srcIDs := make([]string, 0, len(sub.Sources))
 	rules := make([]PushSourceRuleDTO, 0, len(sub.Sources))
@@ -305,8 +346,16 @@ func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
 		}
 		rules = append(rules, PushSourceRuleDTO{
 			ScraperModuleID:       src.ScraperModuleID,
+			OverrideGlobal:        src.OverrideGlobal,
 			MaxItemsOverride:      src.MaxItemsOverride,
 			LookbackHoursOverride: src.LookbackHoursOverride,
+			ShowTags:              boolPtr(src.ShowTags),
+			ShowSummary:           boolPtr(src.ShowSummary),
+			ShowAuthor:            boolPtr(src.ShowAuthor),
+			UseAITitle:            src.UseAITitle,
+			UseTranslatedTitle:    src.UseTranslatedTitle,
+			UseAISummary:          src.UseAISummary,
+			UseTranslatedSummary:  src.UseTranslatedSummary,
 			SummaryOnly:           src.SummaryOnly,
 			TagMatchMode:          matchMode,
 			TagIDs:                tagIDs,
@@ -324,10 +373,16 @@ func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
 	if sub.ThemeID != nil {
 		themeID = *sub.ThemeID
 	}
+	channelIDs := subscriptionChannelIDs(sub)
+	primaryChannel := strings.TrimSpace(sub.PushModuleID)
+	if primaryChannel == "" && len(channelIDs) > 0 {
+		primaryChannel = channelIDs[0]
+	}
 	return UserPushSubscriptionDTO{
 		ID:                   sub.ID,
 		Name:                 sub.Name,
-		PushModuleID:         sub.PushModuleID,
+		PushModuleID:         primaryChannel,
+		PushModuleIDs:        channelIDs,
 		ThemeID:              themeID,
 		Enabled:              sub.Enabled,
 		Target:               sub.Target,
@@ -336,6 +391,9 @@ func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
 		DigestTitle:          sub.DigestTitle,
 		MaxItems:             sub.MaxItems,
 		LookbackHours:        sub.LookbackHours,
+		ShowTags:             boolPtr(sub.ShowTags),
+		ShowSummary:          boolPtr(sub.ShowSummary),
+		ShowAuthor:           boolPtr(sub.ShowAuthor),
 		UseAITitle:           sub.UseAITitle,
 		UseTranslatedTitle:   sub.UseTranslatedTitle,
 		UseAISummary:         sub.UseAISummary,
@@ -467,8 +525,16 @@ func normalizeSourceRules(dto UserPushSubscriptionDTO) []repository.PushSourceRu
 			}
 			out = append(out, repository.PushSourceRuleInput{
 				ScraperModuleID:       id,
+				OverrideGlobal:        r.OverrideGlobal,
 				MaxItemsOverride:      maxOvr,
 				LookbackHoursOverride: lbOvr,
+				ShowTags:              derefBoolDefault(r.ShowTags, true),
+				ShowSummary:           derefBoolDefault(r.ShowSummary, true),
+				ShowAuthor:            derefBoolDefault(r.ShowAuthor, true),
+				UseAITitle:            r.UseAITitle,
+				UseTranslatedTitle:    r.UseTranslatedTitle,
+				UseAISummary:          r.UseAISummary,
+				UseTranslatedSummary:  r.UseTranslatedSummary,
 				SummaryOnly:           r.SummaryOnly,
 				TagMatchMode:          matchMode,
 				TagIDs:                dedupUintSlice(r.TagIDs),
@@ -487,8 +553,30 @@ func normalizeSourceRules(dto UserPushSubscriptionDTO) []repository.PushSourceRu
 		seen[id] = true
 		out = append(out, repository.PushSourceRuleInput{
 			ScraperModuleID: id,
+			ShowTags:        true,
+			ShowSummary:     true,
+			ShowAuthor:      true,
 			TagMatchMode:    "any",
 		})
+	}
+	return out
+}
+
+func normalizePushModuleIDs(dto UserPushSubscriptionDTO) []string {
+	seen := make(map[string]bool)
+	out := make([]string, 0, len(dto.PushModuleIDs)+1)
+	if len(dto.PushModuleIDs) > 0 {
+		for _, raw := range dto.PushModuleIDs {
+			id := strings.TrimSpace(raw)
+			if id != "" && !seen[id] {
+				seen[id] = true
+				out = append(out, id)
+			}
+		}
+		return out
+	}
+	if id := strings.TrimSpace(dto.PushModuleID); id != "" {
+		out = append(out, id)
 	}
 	return out
 }
@@ -509,10 +597,18 @@ func dedupUintSlice(in []uint) []uint {
 	return out
 }
 
-func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscriptionDTO) (*model.UserPushSubscription, []repository.PushScheduleInput, []repository.PushSourceRuleInput, error) {
-	modRec, err := s.modRepo.GetByID(dto.PushModuleID)
-	if err != nil || modRec.Kind != module.KindPush {
-		return nil, nil, nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscriptionDTO) (*model.UserPushSubscription, []string, []repository.PushScheduleInput, []repository.PushSourceRuleInput, error) {
+	channelIDs := normalizePushModuleIDs(dto)
+	if len(channelIDs) == 0 {
+		return nil, nil, nil, nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{
+			"detail": "at least one push channel is required",
+		})
+	}
+	for _, chID := range channelIDs {
+		modRec, err := s.modRepo.GetByID(chID)
+		if err != nil || modRec.Kind != module.KindPush {
+			return nil, nil, nil, nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+		}
 	}
 
 	isAdmin, allowedSet := s.resolveUserAllowedModules(userID)
@@ -520,13 +616,13 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 		for _, id := range dto.SourceIDs {
 			modID := strings.TrimSpace(id)
 			if modID != "" && !allowedSet[modID] {
-				return nil, nil, nil, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+				return nil, nil, nil, nil, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
 			}
 		}
 		for _, src := range dto.SourceRules {
 			modID := strings.TrimSpace(src.ScraperModuleID)
 			if modID != "" && !allowedSet[modID] {
-				return nil, nil, nil, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+				return nil, nil, nil, nil, common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
 			}
 		}
 	}
@@ -534,7 +630,7 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 	quotas := s.GetUserPushQuotas()
 	schedules, err := s.validateAndBuildSchedules(dto.Schedules, quotas)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 
 	cronExpr := strings.TrimSpace(dto.CronExpr)
@@ -542,7 +638,7 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 		if cronExpr == "" {
 			schedules = []repository.PushScheduleInput{{TimeOfDay: "08:00", Frequency: "daily"}}
 		} else if err := scheduler.ValidateCron(cronExpr); err != nil {
-			return nil, nil, nil, common.NewAPIError(http.StatusBadRequest, common.ErrScheduleCronInvalid)
+			return nil, nil, nil, nil, common.NewAPIError(http.StatusBadRequest, common.ErrScheduleCronInvalid)
 		}
 	} else {
 		cronExpr = ""
@@ -574,7 +670,7 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 		ID:                   dto.ID,
 		UserID:               userID,
 		Name:                 name,
-		PushModuleID:         dto.PushModuleID,
+		PushModuleID:         channelIDs[0],
 		ThemeID:              themePtr,
 		Enabled:              dto.Enabled,
 		Target:               strings.TrimSpace(dto.Target),
@@ -582,13 +678,16 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 		DigestTitle:          digestTitle,
 		MaxItems:             maxItems,
 		LookbackHours:        lookbackHours,
+		ShowTags:             derefBoolDefault(dto.ShowTags, true),
+		ShowSummary:          derefBoolDefault(dto.ShowSummary, true),
+		ShowAuthor:           derefBoolDefault(dto.ShowAuthor, true),
 		UseAITitle:           dto.UseAITitle,
 		UseTranslatedTitle:   dto.UseTranslatedTitle,
 		UseAISummary:         dto.UseAISummary,
 		UseTranslatedSummary: dto.UseTranslatedSummary,
 	}
 	sourceRules := normalizeSourceRules(dto)
-	return sub, schedules, sourceRules, nil
+	return sub, channelIDs, schedules, sourceRules, nil
 }
 
 func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscriptionDTO) (UserPushSubscriptionDTO, error) {
@@ -604,11 +703,11 @@ func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscripti
 		}
 	}
 
-	sub, schedules, sourceRules, err := s.buildSubscriptionModel(userID, dto)
+	sub, channelIDs, schedules, sourceRules, err := s.buildSubscriptionModel(userID, dto)
 	if err != nil {
 		return UserPushSubscriptionDTO{}, err
 	}
-	if err := s.pushRepo.CreateSubscription(sub, schedules, sourceRules); err != nil {
+	if err := s.pushRepo.CreateSubscription(sub, channelIDs, schedules, sourceRules); err != nil {
 		return UserPushSubscriptionDTO{}, common.SanitizeDBError(err)
 	}
 	if s.onReload != nil {
@@ -624,11 +723,11 @@ func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscripti
 
 func (s *PushService) UpdateUserSubscription(userID, subID uint, dto UserPushSubscriptionDTO) (UserPushSubscriptionDTO, error) {
 	dto.ID = subID
-	sub, schedules, sourceRules, err := s.buildSubscriptionModel(userID, dto)
+	sub, channelIDs, schedules, sourceRules, err := s.buildSubscriptionModel(userID, dto)
 	if err != nil {
 		return UserPushSubscriptionDTO{}, err
 	}
-	if err := s.pushRepo.UpdateSubscription(userID, sub, schedules, sourceRules); err != nil {
+	if err := s.pushRepo.UpdateSubscription(userID, sub, channelIDs, schedules, sourceRules); err != nil {
 		return UserPushSubscriptionDTO{}, common.SanitizeDBError(err)
 	}
 	if s.onReload != nil {
@@ -684,11 +783,21 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 			PushModuleID:  req.PushModuleID,
 			MaxItems:      20,
 			LookbackHours: 48,
+			ShowTags:      true,
+			ShowSummary:   true,
+			ShowAuthor:    true,
 			DigestTitle:   "Daily Digest",
 		}
 	}
-	if strings.TrimSpace(req.PushModuleID) != "" {
-		sub.PushModuleID = strings.TrimSpace(req.PushModuleID)
+	if chIDs := normalizePushModuleIDs(req); len(chIDs) > 0 {
+		sub.PushModuleID = chIDs[0]
+		sub.Channels = make([]model.UserPushChannel, 0, len(chIDs))
+		for _, cid := range chIDs {
+			sub.Channels = append(sub.Channels, model.UserPushChannel{
+				SubscriptionID: sub.ID,
+				PushModuleID:   cid,
+			})
+		}
 	}
 	if strings.TrimSpace(req.Target) != "" {
 		sub.Target = strings.TrimSpace(req.Target)
@@ -705,6 +814,15 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 	if strings.TrimSpace(req.ThemeID) != "" {
 		tid := strings.TrimSpace(req.ThemeID)
 		sub.ThemeID = &tid
+	}
+	if req.ShowTags != nil {
+		sub.ShowTags = *req.ShowTags
+	}
+	if req.ShowSummary != nil {
+		sub.ShowSummary = *req.ShowSummary
+	}
+	if req.ShowAuthor != nil {
+		sub.ShowAuthor = *req.ShowAuthor
 	}
 	sub.UseAITitle = req.UseAITitle
 	sub.UseTranslatedTitle = req.UseTranslatedTitle
@@ -738,8 +856,16 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 			}
 			sub.Sources = append(sub.Sources, model.UserPushSource{
 				ScraperModuleID:       r.ScraperModuleID,
+				OverrideGlobal:        r.OverrideGlobal,
 				MaxItemsOverride:      r.MaxItemsOverride,
 				LookbackHoursOverride: r.LookbackHoursOverride,
+				ShowTags:              r.ShowTags,
+				ShowSummary:           r.ShowSummary,
+				ShowAuthor:            r.ShowAuthor,
+				UseAITitle:            r.UseAITitle,
+				UseTranslatedTitle:    r.UseTranslatedTitle,
+				UseAISummary:          r.UseAISummary,
+				UseTranslatedSummary:  r.UseTranslatedSummary,
 				SummaryOnly:           r.SummaryOnly,
 				TagMatchMode:          r.TagMatchMode,
 				Tags:                  tags,
@@ -753,28 +879,9 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 }
 
 func (s *PushService) deliverSubscription(ctx context.Context, user *model.User, sub *model.UserPushSubscription) error {
-	contract, ok := s.reg.GetPusher(sub.PushModuleID)
-	if !ok {
-		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
-	}
-	modRec, err := s.modRepo.GetByID(sub.PushModuleID)
-	if err != nil || !modRec.Enabled {
-		return common.NewAPIError(http.StatusBadRequest, common.ErrModuleNotEnabled)
-	}
-	if meta := contract.Meta(); meta.Source == module.SourceExternal && meta.EntryDir != "" {
-		if !modRec.EnvReady || !runtime.DefaultManager().IsEnvReady(meta.Runtime, meta.EntryDir) {
-			if _, err := s.PrepareEnv(ctx, sub.PushModuleID); err != nil {
-				return err
-			}
-		}
-	}
-
-	target := strings.TrimSpace(sub.Target)
-	if target == "" && user.Email != nil {
-		target = strings.TrimSpace(*user.Email)
-	}
-	if target == "" {
-		return common.NewAPIError(http.StatusBadRequest, common.ErrUserEmailRequired)
+	channelIDs := subscriptionChannelIDs(*sub)
+	if len(channelIDs) == 0 {
+		return common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{"detail": "no push channels configured"})
 	}
 
 	defaultLookback := sub.LookbackHours
@@ -787,8 +894,15 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 	}
 
 	type articleEntry struct {
-		result      model.ScraperResult
-		summaryOnly bool
+		result          model.ScraperResult
+		summaryOnly     bool
+		showTags        bool
+		showSummary     bool
+		showAuthor      bool
+		useAITitle      bool
+		useTransTitle   bool
+		useAISummary    bool
+		useTransSummary bool
 	}
 	var merged []articleEntry
 	seenID := make(map[uint]bool)
@@ -806,7 +920,17 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			}
 			if !seenID[r.ID] {
 				seenID[r.ID] = true
-				merged = append(merged, articleEntry{result: r, summaryOnly: false})
+				merged = append(merged, articleEntry{
+					result:          r,
+					summaryOnly:     false,
+					showTags:        sub.ShowTags,
+					showSummary:     sub.ShowSummary,
+					showAuthor:      sub.ShowAuthor,
+					useAITitle:      sub.UseAITitle,
+					useTransTitle:   sub.UseTranslatedTitle,
+					useAISummary:    sub.UseAISummary,
+					useTransSummary: sub.UseTranslatedSummary,
+				})
 			}
 		}
 	} else {
@@ -814,13 +938,29 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			if !isAdmin && !allowedSet[src.ScraperModuleID] {
 				continue
 			}
-			lb := src.LookbackHoursOverride
-			if lb <= 0 {
-				lb = defaultLookback
-			}
-			lim := src.MaxItemsOverride
-			if lim <= 0 {
-				lim = defaultMaxItems
+			lb := defaultLookback
+			lim := defaultMaxItems
+			showTags := sub.ShowTags
+			showSummary := sub.ShowSummary
+			showAuthor := sub.ShowAuthor
+			useAITitle := sub.UseAITitle
+			useTransTitle := sub.UseTranslatedTitle
+			useAISummary := sub.UseAISummary
+			useTransSummary := sub.UseTranslatedSummary
+			if src.OverrideGlobal {
+				if src.LookbackHoursOverride > 0 {
+					lb = src.LookbackHoursOverride
+				}
+				if src.MaxItemsOverride > 0 {
+					lim = src.MaxItemsOverride
+				}
+				showTags = src.ShowTags
+				showSummary = src.ShowSummary
+				showAuthor = src.ShowAuthor
+				useAITitle = src.UseAITitle
+				useTransTitle = src.UseTranslatedTitle
+				useAISummary = src.UseAISummary
+				useTransSummary = src.UseTranslatedSummary
 			}
 			tagIDs := make([]uint, 0, len(src.Tags))
 			for _, t := range src.Tags {
@@ -834,7 +974,17 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			for _, r := range rows {
 				if !seenID[r.ID] {
 					seenID[r.ID] = true
-					merged = append(merged, articleEntry{result: r, summaryOnly: src.SummaryOnly})
+					merged = append(merged, articleEntry{
+						result:          r,
+						summaryOnly:     src.SummaryOnly,
+						showTags:        showTags,
+						showSummary:     showSummary,
+						showAuthor:      showAuthor,
+						useAITitle:      useAITitle,
+						useTransTitle:   useTransTitle,
+						useAISummary:    useAISummary,
+						useTransSummary: useTransSummary,
+					})
 				}
 			}
 		}
@@ -852,13 +1002,20 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 
 	articles := make([]mailer.DigestArticle, 0, len(merged))
 	for _, entry := range merged {
-		articles = append(articles, toDigestArticleWithDisplay(entry.result, entry.summaryOnly, sub.UseAITitle, sub.UseTranslatedTitle, sub.UseAISummary, sub.UseTranslatedSummary))
+		articles = append(articles, toDigestArticleWithDisplay(
+			entry.result,
+			entry.summaryOnly,
+			entry.showTags,
+			entry.showSummary,
+			entry.showAuthor,
+			entry.useAITitle,
+			entry.useTransTitle,
+			entry.useAISummary,
+			entry.useTransSummary,
+		))
 	}
 
-	rows, _ := s.modRepo.GetConfigRows(sub.PushModuleID)
 	sysMap, _ := s.cfgRepo.GetMap()
-	acc := repository.NewDBConfigAccessor(contract.ConfigSchema(), rows, sysMap)
-
 	title := strings.TrimSpace(sub.DigestTitle)
 	if title == "" {
 		title = "Daily Digest"
@@ -878,53 +1035,118 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 		}
 	}
 
-	payload := module.PushPayload{
-		Title:     title,
-		Recipient: target,
-		ThemeID:   themeID,
-		Articles:  articles,
-		Rendered:  rendered,
-	}
-
-	if s.proxySvc != nil {
-		ctx = s.proxySvc.ResolveContextForModule(ctx, modRec)
-	}
-
 	uid := user.ID
-	if err := contract.Push(ctx, "user_digest", acc, payload); err != nil {
+	successCount := 0
+	var firstErr error
+	var deliveryErrors []string
+
+	for _, chID := range channelIDs {
+		contract, ok := s.reg.GetPusher(chID)
+		if !ok {
+			if len(channelIDs) == 1 {
+				return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+			}
+			deliveryErrors = append(deliveryErrors, fmt.Sprintf("%s: module not found", chID))
+			continue
+		}
+		modRec, err := s.modRepo.GetByID(chID)
+		if err != nil || !modRec.Enabled {
+			if len(channelIDs) == 1 {
+				return common.NewAPIError(http.StatusBadRequest, common.ErrModuleNotEnabled)
+			}
+			deliveryErrors = append(deliveryErrors, fmt.Sprintf("%s: module not enabled", chID))
+			continue
+		}
+		if meta := contract.Meta(); meta.Source == module.SourceExternal && meta.EntryDir != "" {
+			if !modRec.EnvReady || !runtime.DefaultManager().IsEnvReady(meta.Runtime, meta.EntryDir) {
+				if _, prepErr := s.PrepareEnv(ctx, chID); prepErr != nil {
+					if firstErr == nil {
+						firstErr = prepErr
+					}
+					deliveryErrors = append(deliveryErrors, fmt.Sprintf("%s: %s", chID, prepErr.Error()))
+					continue
+				}
+			}
+		}
+
+		chTarget := strings.TrimSpace(sub.Target)
+		if chID == "smtp_pusher" {
+			if chTarget == "" && user.Email != nil {
+				chTarget = strings.TrimSpace(*user.Email)
+			}
+			if chTarget == "" {
+				if len(channelIDs) == 1 {
+					return common.NewAPIError(http.StatusBadRequest, common.ErrUserEmailRequired)
+				}
+				deliveryErrors = append(deliveryErrors, fmt.Sprintf("%s: recipient email is required", chID))
+				continue
+			}
+		}
+
+		rows, _ := s.modRepo.GetConfigRows(chID)
+		acc := repository.NewDBConfigAccessor(contract.ConfigSchema(), rows, sysMap)
+		payload := module.PushPayload{
+			Title:     title,
+			Recipient: chTarget,
+			ThemeID:   themeID,
+			Articles:  articles,
+			Rendered:  rendered,
+		}
+		pushCtx := ctx
+		if s.proxySvc != nil {
+			pushCtx = s.proxySvc.ResolveContextForModule(ctx, modRec)
+		}
+
+		logRecipient := chTarget
+		if logRecipient == "" {
+			logRecipient = chID
+		}
+		if err := contract.Push(pushCtx, "user_digest", acc, payload); err != nil {
+			_ = s.pushRepo.CreateDeliveryLog(&model.PushDeliveryLog{
+				UserID:       &uid,
+				PushModuleID: chID,
+				Recipient:    logRecipient,
+				Status:       "failed",
+				ItemCount:    len(articles),
+				ErrorCode:    common.ErrPushDeliveryFailed,
+				Details:      err.Error(),
+			})
+			if s.bus != nil {
+				s.bus.Emit(model.EventLevelWarning, model.EventCategoryPush, "event.push.failed", map[string]any{
+					"module":    chID,
+					"recipient": logRecipient,
+				}, map[string]any{"error": err.Error()}, "user", user.Username)
+			}
+			deliveryErrors = append(deliveryErrors, fmt.Sprintf("%s: %s", chID, err.Error()))
+			continue
+		}
+
+		successCount++
 		_ = s.pushRepo.CreateDeliveryLog(&model.PushDeliveryLog{
 			UserID:       &uid,
-			PushModuleID: sub.PushModuleID,
-			Recipient:    target,
-			Status:       "failed",
+			PushModuleID: chID,
+			Recipient:    logRecipient,
+			Status:       "success",
 			ItemCount:    len(articles),
-			ErrorCode:    common.ErrPushDeliveryFailed,
-			Details:      err.Error(),
 		})
 		if s.bus != nil {
-			s.bus.Emit(model.EventLevelWarning, model.EventCategoryPush, "event.push.failed", map[string]any{
-				"module":    sub.PushModuleID,
-				"recipient": target,
-			}, map[string]any{"error": err.Error()}, "user", user.Username)
+			s.bus.Emit(model.EventLevelNormal, model.EventCategoryPush, "event.push.delivered", map[string]any{
+				"module":    chID,
+				"recipient": logRecipient,
+			}, map[string]any{"item_count": len(articles)}, "user", user.Username)
 		}
-		return common.NewAPIError(http.StatusBadGateway, common.ErrPushDeliveryFailed, map[string]any{"detail": err.Error()})
 	}
 
-	if sub.ID > 0 {
+	if successCount > 0 && sub.ID > 0 {
 		_ = s.pushRepo.MarkPushed(sub.ID)
 	}
-	_ = s.pushRepo.CreateDeliveryLog(&model.PushDeliveryLog{
-		UserID:       &uid,
-		PushModuleID: sub.PushModuleID,
-		Recipient:    target,
-		Status:       "success",
-		ItemCount:    len(articles),
-	})
-	if s.bus != nil {
-		s.bus.Emit(model.EventLevelNormal, model.EventCategoryPush, "event.push.delivered", map[string]any{
-			"module":    sub.PushModuleID,
-			"recipient": target,
-		}, map[string]any{"item_count": len(articles)}, "user", user.Username)
+	if len(deliveryErrors) > 0 {
+		if firstErr != nil && successCount == 0 && len(channelIDs) == 1 {
+			return firstErr
+		}
+		return common.NewAPIError(http.StatusBadGateway, common.ErrPushDeliveryFailed, map[string]any{
+			"detail": strings.Join(deliveryErrors, "; "),
+		})
 	}
 	return nil
 }
@@ -946,26 +1168,29 @@ func (s *PushService) ListUserDeliveryLogs(userID uint, limit int) ([]model.Push
 }
 
 func toDigestArticle(r model.ScraperResult, summaryOnly bool) mailer.DigestArticle {
-	return toDigestArticleWithDisplay(r, summaryOnly, false, false, false, false)
+	return toDigestArticleWithDisplay(r, summaryOnly, true, true, true, false, false, false, false)
 }
 
-func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, useAITitle, useTransTitle, useAISummary, useTransSummary bool) mailer.DigestArticle {
-	tags := make([]string, 0, len(r.ResultTags)*2)
-	seenTag := make(map[string]bool)
-	appendTagUnique := func(v string) {
-		v = strings.TrimSpace(v)
-		if v == "" || seenTag[v] {
-			return
+func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, showTags, showSummary, showAuthor, useAITitle, useTransTitle, useAISummary, useTransSummary bool) mailer.DigestArticle {
+	var tags []string
+	if showTags {
+		tags = make([]string, 0, len(r.ResultTags)*2)
+		seenTag := make(map[string]bool)
+		appendTagUnique := func(v string) {
+			v = strings.TrimSpace(v)
+			if v == "" || seenTag[v] {
+				return
+			}
+			seenTag[v] = true
+			tags = append(tags, v)
 		}
-		seenTag[v] = true
-		tags = append(tags, v)
-	}
-	for _, rt := range r.ResultTags {
-		if rt.Tag != nil && rt.Tag.Name != "" {
-			appendTagUnique(rt.Tag.Name)
-		}
-		for _, kw := range repository.ExtractResultTagKeywords(rt) {
-			appendTagUnique(kw)
+		for _, rt := range r.ResultTags {
+			if rt.Tag != nil && rt.Tag.Name != "" {
+				appendTagUnique(rt.Tag.Name)
+			}
+			for _, kw := range repository.ExtractResultTagKeywords(rt) {
+				appendTagUnique(kw)
+			}
 		}
 	}
 	resolved := ResolveArticleDisplay(r, useAITitle, useTransTitle, useAISummary, useTransSummary)
@@ -973,12 +1198,20 @@ func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, useAITitle, 
 	if summaryOnly {
 		content = ""
 	}
+	summary := resolved.Summary
+	if !showSummary && !resolved.ShowSummaryBeforeContent && !summaryOnly {
+		summary = ""
+	}
+	author := ""
+	if showAuthor {
+		author = r.Author
+	}
 	return mailer.DigestArticle{
 		Title:                    resolved.Title,
-		Summary:                  resolved.Summary,
+		Summary:                  summary,
 		Content:                  content,
 		SourceName:               r.Source,
-		Author:                   r.Author,
+		Author:                   author,
 		ExternalURL:              r.FromURL,
 		PublishedAt:              r.DatetimeReleased.Format("2006-01-02 15:04"),
 		SummaryOnly:              summaryOnly,

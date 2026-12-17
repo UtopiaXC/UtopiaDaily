@@ -87,17 +87,33 @@ func (ctl *StoreController) RefreshRepository(c *gin.Context) {
 	common.RespondSuccess(c, idx)
 }
 
-func (ctl *StoreController) ListCatalog(c *gin.Context) {
-	rawKind := strings.TrimSpace(c.Query("kind"))
+func parseStoreKindsParam(rawKind string) []string {
 	var kinds []string
-	if rawKind != "" {
+	if strings.TrimSpace(rawKind) != "" {
 		for _, k := range strings.Split(rawKind, ",") {
 			if trimmed := strings.TrimSpace(k); trimmed != "" {
 				kinds = append(kinds, trimmed)
 			}
 		}
 	}
-	res, err := ctl.storeSvc.ListCatalog(c.Request.Context(), kinds)
+	return kinds
+}
+
+func (ctl *StoreController) ListCatalog(c *gin.Context) {
+	kinds := parseStoreKindsParam(c.Query("kind"))
+	forceRefresh := c.Query("refresh") == "1" || strings.EqualFold(c.Query("refresh"), "true")
+	res, err := ctl.storeSvc.ListCatalogWithOptions(c.Request.Context(), kinds, forceRefresh)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}
+
+func (ctl *StoreController) CheckUpdates(c *gin.Context) {
+	kinds := parseStoreKindsParam(c.Query("kind"))
+	forceRefresh := c.Query("refresh") == "1" || strings.EqualFold(c.Query("refresh"), "true")
+	res, err := ctl.storeSvc.CheckUpdates(c.Request.Context(), kinds, forceRefresh)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return

@@ -27,13 +27,24 @@ func TestOfficialStoreIndexAndOnlineInstall(t *testing.T) {
 	}
 
 	var rssItem, modernTheme *StoreItem
+	updatedV2 := map[string]bool{
+		"bangumi_anime":               true,
+		"bilibili_ranking_and_update": true,
+		"feed":                        true,
+		"modern":                      true,
+	}
 	for i := range idx.Items {
 		it := &idx.Items[i]
-		if it.Version != "0.0.1" {
-			t.Fatalf("expected item %s version 0.0.1, got %s", it.ID, it.Version)
+		expectedVer := "0.0.1"
+		if updatedV2[it.ID] {
+			expectedVer = "0.0.2"
 		}
-		if !strings.HasPrefix(it.DownloadURL, OfficialStoreRawBase) {
-			t.Fatalf("expected item %s download URL under %s, got %s", it.ID, OfficialStoreRawBase, it.DownloadURL)
+		if it.Version != expectedVer {
+			t.Fatalf("expected item %s version %s, got %s", it.ID, expectedVer, it.Version)
+		}
+		expectedArchive := OfficialStoreRawBase + "packages/" + it.ID + "-" + expectedVer + ".zip"
+		if it.DownloadURL != expectedArchive {
+			t.Fatalf("expected item %s download URL %s, got %s", it.ID, expectedArchive, it.DownloadURL)
 		}
 		if it.ID == "rss_feed" {
 			rssItem = it

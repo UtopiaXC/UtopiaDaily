@@ -57,7 +57,6 @@
   "common.reset": "Reset",
   "common.copy": "Copy",
   "common.copied": "Copied",
-
   "menu.overview": "Overview",
   "menu.system_config": "System Settings",
   "menu.user_manager": "Users & Roles",
@@ -72,7 +71,6 @@
   "menu.mcp": "MCP Server",
   "menu.group.admin": "System & Modules",
   "menu.group.personal": "Personal Workspace",
-
   "setup.title": "System Setup",
   "setup.subtitle": "Configure initial site, mail, and administrator access",
   "setup.step_site": "Site",
@@ -94,7 +92,6 @@
   "setup.next": "Next",
   "setup.finish": "Complete Setup",
   "setup.success": "Administrator account created",
-
   "auth.login.title": "Sign In",
   "auth.login.account": "Username or Email",
   "auth.login.password": "Password",
@@ -105,7 +102,6 @@
   "auth.login.forgot_link": "Forgot password",
   "auth.login.back_to_login": "Back to sign in",
   "auth.login.input_required": "Enter account and password",
-
   "auth.register.title": "Create Account",
   "auth.register.username": "Username",
   "auth.register.username_hint": "3 to 32 letters, digits, underscores, or hyphens",
@@ -117,29 +113,24 @@
   "auth.register.submit": "Register",
   "auth.register.success": "Activation email sent",
   "auth.register.disabled": "Registration is disabled",
-
   "auth.forgot.title": "Reset Password",
   "auth.forgot.email": "Account Email",
   "auth.forgot.submit": "Send Reset Link",
   "auth.forgot.sent": "Reset link sent if account exists",
-
   "auth.reset.title": "Set New Password",
   "auth.reset.new_password": "New Password",
   "auth.reset.confirm_password": "Confirm Password",
   "auth.reset.submit": "Reset Password",
   "auth.reset.success": "Password updated",
-
   "auth.activate.title": "Account Activation",
   "auth.activate.verifying": "Activating account...",
   "auth.activate.success": "Account activated",
-
   "auth.pow.label": "Verify",
   "auth.pow.idle": "Click to complete verification",
   "auth.pow.solving": "Verifying...",
   "auth.pow.verified": "Verified",
   "auth.pow.failed": "Verification failed",
   "auth.pow.required": "Complete verification first",
-
   "auth.profile.title": "Account Profile",
   "auth.profile.username": "Username",
   "auth.profile.nickname": "Display Name",
@@ -155,7 +146,6 @@
   "auth.profile.password_changed": "Password updated",
   "auth.profile.logout_all": "Revoke All Sessions",
   "auth.profile.sessions_revoked": "All sessions revoked",
-
   "error.AUTH_INVALID_CREDENTIALS": "Invalid account or password",
   "error.AUTH_USER_NOT_FOUND": "User not found",
   "error.AUTH_USER_BANNED": "Account banned",
@@ -233,14 +223,12 @@
   "error.ONNX_ENV_FAILED": "ONNX runtime environment setup failed",
   "error.OLLAMA_REQUEST_FAILED": "Ollama request failed",
   "error.BILIBILI_QR_FAILED": "Bilibili QR login failed",
-
   "dashboard.api_status": "API Service",
   "dashboard.db_status": "Database",
   "dashboard.active_modules": "Active Modules",
   "dashboard.scraped_articles": "Collected Articles",
   "dashboard.classification_slot": "Classification Engine",
   "dashboard.slot_reserved": "Slot Reserved",
-
   "events.title": "System Events",
   "events.level": "Level",
   "events.category": "Category",
@@ -255,19 +243,16 @@
   "events.all_levels": "All Levels",
   "events.all_categories": "All Categories",
   "events.no_details": "No extra metadata",
-
   "event.level.NORMAL": "Normal",
   "event.level.WARNING": "Warning",
   "event.level.CRITICAL": "Critical",
   "event.level.FATAL": "Fatal",
-
   "event.category.SYSTEM": "System",
   "event.category.USER": "User",
   "event.category.MODULE": "Module",
   "event.category.TASK": "Task",
   "event.category.SECURITY": "Security",
   "event.category.PUSH": "Push",
-
   "event.system.started": "System started",
   "event.system.setup_completed": "Initial administrator {username} created",
   "event.auth.login_success": "User {username} signed in",
@@ -297,13 +282,11 @@
   "event.push.failed": "Push failed via {module} to {recipient}",
   "event.classification.onnx_env_ready": "ONNX classification environment prepared",
   "event.classification.model_downloaded": "ONNX model {model} downloaded",
-
   "config.tab.system": "General",
   "config.tab.security": "Security",
   "config.tab.smtp": "SMTP Mail",
   "config.tab.classification": "Classification",
   "config.tab.frontend": "Newspaper",
-
   "config.group.basic": "Site & Core",
   "config.group.logging": "Logging",
   "config.group.event": "Event Retention",
@@ -316,7 +299,6 @@
   "config.group.engine": "Classification Engine",
   "config.group.slot": "Classification Interface",
   "config.group.newspaper": "Front Page Display",
-
   "config.system_version.desc": "System Version",
   "config.system_version.hint": "Current build version",
   "config.server_name.desc": "Site Name",
@@ -337,11 +319,6 @@
   "config.event.max_count.hint": "Older event records beyond this limit are pruned",
   "config.event.max_days.desc": "Event Retention Days",
   "config.event.max_days.hint": "Events older than this number of days are removed",
-
-  "config.security.newspaper_visibility.desc": "Newspaper Visibility",
-  "config.security.newspaper_visibility.hint": "When restricted to registered users, unauthenticated visitors redirect to login and roles require newspaper.view",
-  "config.security.newspaper_visibility.public": "Public",
-  "config.security.newspaper_visibility.registered": "Registered Users Only",
   "config.security.allow_registration.desc": "Allow Public Registration",
   "config.security.allow_registration.hint": "Requires SMTP enabled to send activation emails",
   "config.security.default_role.desc": "Default Registered Role ID",
@@ -354,7 +331,6 @@
   "config.security.jwt_refresh_days.hint": "Session persistence duration when keep-signed-in is checked",
   "config.security.max_login_attempts.desc": "Max Failed Attempts",
   "config.security.max_login_attempts.hint": "Triggers temporary account lockout after threshold",
-
   "config.smtp.enabled.desc": "Enable SMTP",
   "config.smtp.enabled.hint": "Used for registration, password reset, and email digests",
   "config.smtp.host.desc": "SMTP Host",
@@ -375,14 +351,12 @@
   "config.smtp.test_recipient": "Test Recipient Email",
   "config.smtp.test_send": "Send Test Email",
   "config.smtp.test_success": "Test email delivered",
-
   "config.push_policy.max_tasks.desc": "Max Tasks per User",
   "config.push_policy.max_tasks.hint": "Maximum number of personal push subscriptions each user can create",
   "config.push_policy.max_schedules.desc": "Max Schedules per Task",
   "config.push_policy.max_schedules.hint": "Maximum number of scheduled delivery time slots per push task",
   "config.push_policy.min_interval.desc": "Minimum Schedule Interval Minutes",
   "config.push_policy.min_interval.hint": "Minimum minutes required between overlapping scheduled delivery times on the same task",
-
   "config.mcp.enabled.desc": "Enable MCP Server",
   "config.mcp.enabled.hint": "Allow AI assistants to query your news archive over MCP Streamable HTTP",
   "config.mcp.require_auth.desc": "Require Bearer Token",
@@ -391,7 +365,6 @@
   "config.mcp.max_results.hint": "Upper bound on article records returned per MCP tool invocation",
   "config.mcp.allow_content.desc": "Expose Article Content",
   "config.mcp.allow_content.hint": "Include full article text and excerpts in addition to title, summary, and tags",
-
   "config.classification.provider.desc": "Default Engine",
   "config.classification.provider.hint": "Global fallback classification engine queued for newly scraped articles",
   "config.classification.provider.none": "Disabled",
@@ -424,7 +397,6 @@
   "config.classification.provider_label": "Active Provider",
   "config.classification.groups_label": "Tag Groups",
   "config.classification.tags_label": "Stored Tags",
-
   "config.ai.model.group.balanced": "Balanced",
   "config.ai.model.group.chinese_optimized": "Chinese Optimized",
   "config.ai.model.group.english_spanish_optimized": "English/Spanish Optimized",
@@ -444,14 +416,13 @@
   "config.ai.model.desc.clip_vit_b_32": "Cross-modal vision and text alignment base model.",
   "config.ai.model.desc.bge_m3": "Multilingual long-context embedding model best suited for higher memory hosts.",
   "config.ai.model.desc.german_bert": "Embedding model tuned for German articles.",
-
   "config.frontend.title.desc": "Masthead Title",
   "config.frontend.title.hint": "Main heading on the public newspaper page",
   "config.frontend.subtitle.desc": "Masthead Subtitle",
   "config.frontend.subtitle.hint": "Secondary tagline under the date line",
-  "config.frontend.lookback_days.desc": "Lookback Days",
+  "config.frontend.lookback_days.desc": "Lookback Limit (Days)",
   "config.frontend.lookback_days.hint": "Display items published within this many days",
-  "config.frontend.max_items.desc": "Max Display Items",
+  "config.frontend.max_items.desc": "Max Items",
   "config.frontend.max_items.hint": "Maximum articles returned to the newspaper view",
   "config.frontend.theme.desc": "Default Page Theme",
   "config.frontend.theme.hint": "Visual layout theme applied when opening the newspaper page",
@@ -472,7 +443,6 @@
   "config.frontend.show_source_filter.hint": "Allow readers to filter headlines by source in the header",
   "config.frontend.allow_theme_switch.desc": "Allow Reader Theme Switch",
   "config.frontend.allow_theme_switch.hint": "Provide theme switcher pills in the newspaper header",
-
   "permission_group.system": "System",
   "permission_group.user_manager": "User Management",
   "permission_group.schedule": "Scheduler",
@@ -485,7 +455,6 @@
   "permission_group.classification": "Classification",
   "permission_group.store": "Extension Store",
   "permission_group.mcp": "MCP Server",
-
   "permission.system.status.view": "View Dashboard Overview & Events",
   "permission.system.config.view": "View System Settings",
   "permission.system.config.edit": "Modify System Settings",
@@ -509,7 +478,6 @@
   "permission.store.manage": "Manage Store Sources & Install or Uninstall Packages",
   "permission.mcp.view": "View MCP Server Settings & Integration Guide",
   "permission.mcp.edit": "Configure MCP Server & Manage Access Tokens",
-
   "role.admin.desc": "Full system access",
   "role.user.desc": "Standard reader and personal push settings",
   "role.guest.desc": "Unauthenticated visitor role with newspaper view access by default",
@@ -517,7 +485,6 @@
   "setup.activation_token_hint": "To prevent unauthorized initialization, enter the setup token printed in the server console or saved in config.yaml",
   "setup.activation_token_placeholder": "Enter token from console or config.yaml",
   "error.SETUP_TOKEN_INVALID": "Invalid activation token. Check the server console or config.yaml",
-
   "users.tab.users": "Users",
   "users.tab.roles": "Roles",
   "users.create_user": "Create User",
@@ -543,7 +510,6 @@
   "users.status.frozen": "Locked",
   "users.status.banned": "Banned",
   "users.status.disabled": "Disabled",
-
   "roles.create_role": "Create Role",
   "roles.edit_role": "Edit Role",
   "roles.allowed_modules": "Allowed Data Source Modules",
@@ -560,7 +526,6 @@
   "roles.permissions": "Permissions",
   "roles.system_badge": "System",
   "roles.admin_locked": "Administrator role permissions are locked",
-
   "scraper.modules": "Scraper Modules",
   "scraper.reload_modules": "Reload",
   "scraper.select_module": "Select a module to configure",
@@ -612,10 +577,8 @@
   "scraper.cls.use_system_limit": "Use system setting, enter 0 for full text",
   "scraper.cls.use_system_strategy": "Use System Strategy",
   "scraper.cls.save": "Save Classification Override",
-
   "module.test.passed": "Check passed",
   "module.test.failed": "Check failed",
-
   "push.modules": "Push Modules",
   "push.tab.channels": "Channels",
   "push.tab.themes": "Push Themes",
@@ -633,7 +596,6 @@
   "push.status.failed": "Failed",
   "push.send_test": "Send Test Digest",
   "push.test_target_placeholder": "Optional test recipient",
-
   "schedule.title": "Scheduled Tasks",
   "schedule.module": "Module",
   "schedule.task": "Task",
@@ -648,7 +610,6 @@
   "schedule.status.success": "Success",
   "schedule.status.failed": "Failed",
   "schedule.save_all": "Save Schedule Changes",
-
   "user_push.title": "Personal Push Tasks",
   "user_push.subtitle": "Schedule custom news digests with your preferred channel and style",
   "user_push.tasks": "My Push Tasks",
@@ -662,14 +623,14 @@
   "user_push.select_task": "Select a task or create a new one",
   "user_push.add_rule": "Add Subscription",
   "user_push.edit_rule": "Edit Subscription",
-  "user_push.channel": "Push Channel",
+  "user_push.channel": "Push Channels",
   "user_push.target": "Recipient Address",
   "user_push.target_hint": "Defaults to your profile email if empty",
   "user_push.cron": "Delivery Schedule",
   "user_push.cron_hint": "Standard 5-field cron format",
   "user_push.digest_title": "Digest Title",
-  "user_push.max_items": "Max Articles",
-  "user_push.lookback_hours": "Lookback Hours",
+  "user_push.max_items": "Max Items",
+  "user_push.lookback_hours": "Lookback Limit (Hours)",
   "user_push.sources": "Source Filters",
   "user_push.sources_hint": "Leave unchecked to include all enabled sources",
   "user_push.last_pushed": "Last Pushed",
@@ -690,14 +651,13 @@
   "user_push.cls_disabled": "Tagging Off",
   "user_push.cls_disabled_hint": "Automatic classification is disabled for this scraper, so tag filtering is unavailable",
   "user_push.source_detail": "Source Rules",
-  "user_push.source_max_items": "Source Max Articles",
-  "user_push.source_lookback": "Source Lookback Hours",
+  "user_push.source_max_items": "Max Items",
+  "user_push.source_lookback": "Lookback Limit (Hours)",
   "user_push.summary_only": "Summary Only",
   "user_push.tag_filter": "Linked Tag Filter",
   "user_push.tag_filter_hint": "Leave all tags unselected to include every article from this source",
   "user_push.tag_match_any": "Match Any Tag",
   "user_push.tag_match_all": "Match All Tags",
-
   "classification.title": "Classification Engine",
   "classification.tab.engine": "Engine & Models",
   "classification.tab.profiles": "Tag Profiles",
@@ -835,7 +795,6 @@
   "classification.job_cancelled": "Cancelled {target}",
   "classification.job_failed": "{target} failed",
   "classification.job_calculating": "Calculating...",
-
   "data.title": "Collected Articles & Tags",
   "data.search_placeholder": "Search title, content, author, or Level-2/3 tags...",
   "data.all_modules": "All Modules",
@@ -862,7 +821,6 @@
   "data.empty": "No matching articles found",
   "data.remove_tag": "Remove tag",
   "data.clear_selection": "Clear",
-
   "frontend_cfg.title": "Newspaper Page Settings",
   "frontend_cfg.themes_title": "Newspaper Themes",
   "theme.reload": "Reload Themes",
@@ -910,8 +868,8 @@
   "frontend_cfg.modules_desc": "Control which scrapers appear on the public newspaper and optionally override lookback days or item limits per module",
   "frontend_cfg.col_module": "Scraper Module",
   "frontend_cfg.col_visible": "Visible",
-  "frontend_cfg.col_lookback": "Lookback Override",
-  "frontend_cfg.col_max_items": "Max Items Override",
+  "frontend_cfg.col_lookback": "Lookback Limit (Days)",
+  "frontend_cfg.col_max_items": "Max Items",
   "frontend_cfg.use_global": "Use Global",
   "frontend_cfg.save_general": "Save Display Settings",
   "frontend_cfg.save_modules": "Save Source Settings",
@@ -921,7 +879,6 @@
   "frontend_cfg.enabled_count": "Enabled Themes",
   "frontend_cfg.source_detail": "Display Rules & Tags",
   "frontend_cfg.source_summary_only": "Summary Only",
-
   "newspaper.loading": "Loading articles...",
   "newspaper.empty": "No recent articles found",
   "newspaper.source_prefix": "Source",
@@ -943,7 +900,6 @@
   "newspaper.retry": "Retry",
   "newspaper.load_error": "Failed to load newspaper",
   "newspaper.theme_label": "Theme",
-
   "mcp.title": "News Archive MCP Server",
   "mcp.subtitle": "Expose structured news search, source discovery, and tag filtering to OpenClaw and other MCP clients",
   "mcp.status_active": "Active",
@@ -998,10 +954,10 @@
   "config.frontend.use_translated_summary.hint": "Use the translated AI summary when translation has been generated",
   "user_push.ai_display_title": "AI Title & Summary Display",
   "user_push.ai_display_hint": "Choose whether to substitute original article titles and display an AI summary block before the main body",
-  "user_push.use_ai_title": "Use AI Title for Display Title",
-  "user_push.use_translated_title": "Use Translated Language for Title",
+  "user_push.use_ai_title": "Replace Title with AI Title",
+  "user_push.use_translated_title": "Prefer Translated Title",
   "user_push.use_ai_summary": "Show AI Summary Before Content",
-  "user_push.use_translated_summary": "Use Translated Language for Content",
+  "user_push.use_translated_summary": "Prefer Translated Summary",
   "newspaper.ai_summary_badge": "AI Summary",
   "classification.llm_chain.title": "Active LLM Model List",
   "classification.llm_chain.hint": "Executed from top to bottom; if the primary model fails or times out, tasks retry and fall back to the next enabled model",
@@ -1057,7 +1013,6 @@
   "data.ai_summary_label": "AI Summary",
   "data.translated_title_label": "Translated Title",
   "data.translated_summary_label": "Translated Summary",
-
   "user_settings.tab.profile": "Profile",
   "user_settings.tab.security": "Security",
   "user_settings.security.force_banner": "Two-factor authentication is enforced globally. Bind TOTP or a Passkey before accessing other pages.",
@@ -1075,7 +1030,6 @@
   "user_settings.security.disable_btn": "Disable 2FA",
   "user_settings.security.enabled_success": "Two-factor authentication enabled",
   "user_settings.security.disabled_success": "Two-factor authentication disabled",
-
   "user_settings.passkey.title": "Passkeys WebAuthn",
   "user_settings.passkey.desc": "Sign in passwordlessly with device biometrics, Windows Hello, or a hardware security key.",
   "user_settings.passkey.unsupported": "WebAuthn Passkeys are not supported in this browser context. Use HTTPS or localhost with a modern browser.",
@@ -1087,13 +1041,10 @@
   "user_settings.passkey.added_success": "Passkey added successfully",
   "user_settings.passkey.deleted_success": "Passkey removed",
   "user_settings.passkey.cancelled": "Passkey prompt cancelled",
-
   "auth.passkey.or": "or",
   "auth.passkey.login_btn": "Sign in with Passkey",
-
   "event.auth.passkey_added": "User {username} registered passkey {name}",
   "event.auth.passkey_removed": "User {username} removed passkey {name}",
-
   "auth.2fa.title": "Two-Factor Verification",
   "auth.2fa.prompt": "Enter the 6-digit code from your authenticator app to finish signing in.",
   "auth.2fa.code_label": "Verification Code",
@@ -1104,11 +1055,9 @@
   "auth.2fa.passkey_prompt": "Verify your identity with a registered Passkey to finish signing in.",
   "auth.2fa.passkey_btn": "Verify with Passkey",
   "auth.2fa.passkey_unsupported": "WebAuthn Passkeys are not supported in this browser",
-
   "event.auth.2fa_failed": "Two-factor verification failed for {username}",
   "event.auth.2fa_enabled": "User {username} enabled two-factor authentication",
   "event.auth.2fa_disabled": "User {username} disabled two-factor authentication",
-
   "config.group.network_proxy": "Global Network Proxy",
   "config.proxy.enabled.desc": "Enable Global Proxy",
   "config.proxy.enabled.hint": "Route extension store downloads and scraper/push plugin subprocesses through the configured proxy",
@@ -1116,17 +1065,14 @@
   "config.proxy.url.hint": "Supports http, https, socks5, and socks5h schemes, such as http://127.0.0.1:7890 or socks5://127.0.0.1:1080",
   "config.proxy.no_proxy.desc": "Bypass Hosts",
   "config.proxy.no_proxy.hint": "Comma-separated hosts or domains that connect directly without proxy, such as localhost,127.0.0.1,::1",
-
   "config.security.force_2fa.desc": "Enforce Two-Factor Auth Globally",
   "config.security.force_2fa.hint": "Require all users without two-factor auth bound to configure TOTP after signing in",
   "config.security.mcp_rate_limit_rpm.desc": "Per-User MCP Rate Limit",
   "config.security.mcp_rate_limit_rpm.hint": "Maximum MCP requests per user per minute, or 0 for unlimited",
-
   "scraper.env_required_hint": "Initialize the runtime environment before running",
   "scraper.run_result_inserted": "Completed: fetched {fetched} items, inserted {inserted} new",
   "scraper.run_result_deduped": "Completed: fetched {fetched} items, all already existed",
   "scraper.run_result_empty": "Completed: source returned no items",
-
   "config.proxy.section_title": "Outbound Network Proxies",
   "config.proxy.section_hint": "Manage named outbound proxy profiles centrally while each scraper or push module chooses whether to use one",
   "config.proxy.add_btn": "Add Proxy",
@@ -1145,20 +1091,17 @@
   "config.proxy.module_card_title": "Outbound Network Proxy",
   "config.proxy.module_card_hint": "Disabled by default so this module connects directly unless a specific proxy profile is chosen",
   "config.proxy.direct_option": "Direct Connection Without Proxy",
-
   "roles.mcp_quota_title": "MCP Access Quotas",
   "roles.mcp_rate_limit_rpm": "Max Requests Per Minute",
   "roles.mcp_rate_limit_hint": "Set 0 for unlimited rate, default 5 requests per minute for standard roles",
   "roles.mcp_max_results": "Max Returned Items Per Query",
   "roles.mcp_max_results_hint": "Requests asking for more items than this limit receive HTTP 429 immediately",
   "roles.mcp_unlimited": "Unlimited RPM",
-
   "mcp.rename_token": "Rename Token",
   "mcp.rename_placeholder": "Enter new token name",
   "mcp.show_token": "Show Full Token",
   "mcp.hide_token": "Hide Full Token",
   "mcp.token_unavailable_legacy": "Legacy token secret cannot be revealed",
-
   "schedule.tab.jobs": "Scheduled Jobs",
   "schedule.tab.history": "Execution History",
   "schedule.history.filter_module": "All Modules",
@@ -1172,7 +1115,6 @@
   "schedule.history.duration": "Duration ms",
   "schedule.history.started_at": "Started At",
   "schedule.history.empty": "No task execution records found",
-
   "dashboard.check_update": "Check Updates",
   "dashboard.checking_update": "Checking",
   "dashboard.include_prerelease": "Include Pre-release",
@@ -1181,7 +1123,6 @@
   "dashboard.prerelease_badge": "Pre-release",
   "dashboard.view_release": "View Release",
   "dashboard.check_update_failed": "Failed to check for updates",
-
   "event.classification.llm_fallback": "Classification model {from_model} failed, switched to fallback {to_model}",
   "classification.queue_batch_waiting": "Batch Waiting",
   "classification.queue_batching": "Batching",
@@ -1197,5 +1138,22 @@
   "classification.llm_wizard.batch_wait_full": "Wait Until Full Batch Size Reached",
   "classification.llm_wizard.batch_wait_seconds": "Wait Window Seconds",
   "classification.llm_wizard.batch_wait_preset_custom": "Custom Seconds",
-  "classification.llm_chain.batch_badge": "Batch {size}"
+  "classification.llm_chain.batch_badge": "Batch {size}",
+  "user_push.show_tags": "Show Classification Tags",
+  "user_push.show_summary": "Show Article Summary",
+  "user_push.show_author": "Show Author Attribution",
+  "user_push.channels_required": "Please select at least one push channel",
+  "user_push.channels_hint": "Select one or more channels; leave target empty to use your email for SMTP or each module's default destination",
+  "frontend_cfg.override_global": "Override Global Settings",
+  "frontend_cfg.override_global_hint": "When enabled, this source overrides the global display settings above",
+  "user_push.override_global": "Override Global Settings",
+  "user_push.override_global_hint": "When enabled, this source overrides the global display and limit settings above",
+  "scraper.bili_auto_followings": "Auto-Import Followings",
+  "scraper.bili_auto_followings_ok": "Imported {count} followed uploaders from Bilibili",
+  "scraper.bili_auto_followings_empty": "No followed uploaders found for this Bilibili account",
+  "scraper.bili_auto_followings_need_login": "Please scan the QR code or configure a valid Bilibili cookie first",
+  "scraper.bili_uid_lookup_failed": "Could not resolve username for UID {uid}; added with UID only",
+  "store.updates_available": "{count} extension update(s) available",
+  "store.updates_filter": "Updates",
+  "store.installed_version": "Installed"
 }

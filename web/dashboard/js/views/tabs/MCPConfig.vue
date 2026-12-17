@@ -5,7 +5,7 @@
                 <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('mcp.title') }}</h1>
                 <div class="relative group flex items-center">
                     <span class="material-icons text-slate-400 text-[16px] cursor-help hover:text-emerald-500">help_outline</span>
-                    <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-72 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal">
+                    <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-72 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal">
                         {{ t('mcp.subtitle') }}
                     </div>
                 </div>
@@ -26,7 +26,7 @@
             </div>
         </div>
 
-        <div class="p-5 flex-1 overflow-y-auto space-y-5">
+        <div class="p-0 sm:p-3 md:p-5 flex-1 overflow-y-auto space-y-5">
             <!-- Card 1: Server Settings & Endpoint -->
             <div class="ui-card">
                 <div class="ui-card-header flex-wrap gap-2">
@@ -93,24 +93,24 @@
                         </span>
                         <div class="relative group flex items-center">
                             <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                            <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
+                            <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-64 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
                                 {{ t('mcp.tokens_hint') }}
                             </div>
                         </div>
                     </div>
 
-                    <div v-if="canEdit" class="flex items-center gap-2">
+                    <div v-if="canEdit" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                         <input
                             v-model.trim="newTokenName"
                             type="text"
                             :placeholder="t('mcp.token_name_placeholder')"
                             @keyup.enter="createToken"
-                            class="ui-input text-xs py-1.5 w-48"
+                            class="ui-input text-xs py-1.5 flex-1 sm:w-48 min-w-[140px]"
                         >
                         <button
                             @click="createToken"
                             :disabled="creatingToken"
-                            class="ui-btn-primary text-xs py-1.5 px-3"
+                            class="ui-btn-primary text-xs py-1.5 px-3 shrink-0"
                         >
                             <span class="material-icons text-[15px]">add</span>
                             <span>{{ t('mcp.create_token') }}</span>
@@ -119,7 +119,7 @@
                 </div>
 
                 <div class="p-4">
-                    <div class="overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
+                    <div class="hidden md:block overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
                         <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
                             <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                 <tr>
@@ -210,6 +210,71 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <div class="md:hidden space-y-2.5">
+                        <div v-if="tokens.length === 0" class="py-6 text-center text-xs text-slate-400">
+                            {{ t('mcp.tokens_empty') }}
+                        </div>
+                        <div
+                            v-for="tok in tokens"
+                            :key="'mt-' + tok.id"
+                            class="p-3 rounded-lg border border-slate-200 dark:border-white/[0.09] space-y-2 text-xs"
+                        >
+                            <div class="flex items-start justify-between gap-2">
+                                <div v-if="renamingId === tok.id" class="flex flex-wrap items-center gap-1.5 flex-1">
+                                    <input
+                                        v-model.trim="renameDraft"
+                                        type="text"
+                                        :placeholder="t('mcp.rename_placeholder')"
+                                        @keyup.enter="submitRename(tok)"
+                                        class="ui-input text-xs py-1 px-2 flex-1 min-w-[120px]"
+                                    >
+                                    <button @click="submitRename(tok)" class="ui-btn-primary text-[11px] py-1 px-2">{{ t('common.save') }}</button>
+                                    <button @click="renamingId = 0" class="ui-btn-secondary text-[11px] py-1 px-2">{{ t('common.cancel') }}</button>
+                                </div>
+                                <span v-else class="font-semibold text-slate-900 dark:text-white break-words">{{ tok.name }}</span>
+                                <span
+                                    class="px-2 py-0.5 text-[10px] font-medium rounded border shrink-0"
+                                    :class="tok.is_enabled
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
+                                        : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-[#28282e] dark:text-slate-400 dark:border-white/[0.12]'"
+                                >
+                                    {{ tok.is_enabled ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-2 font-mono text-slate-600 dark:text-slate-300">
+                                <span class="break-all">{{ revealedIds[tok.id] && tok.raw_token ? tok.raw_token : (tok.token_prefix + '...') }}</span>
+                                <button
+                                    v-if="tok.raw_token"
+                                    @click="toggleReveal(tok.id)"
+                                    class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5"
+                                >
+                                    <span class="material-icons text-[15px]">{{ revealedIds[tok.id] ? 'visibility_off' : 'visibility' }}</span>
+                                </button>
+                                <button
+                                    v-if="tok.raw_token"
+                                    @click="copyText(tok.raw_token)"
+                                    class="text-slate-400 hover:text-[#18a058] p-0.5"
+                                >
+                                    <span class="material-icons text-[15px]">content_copy</span>
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-white/[0.06]">
+                                <span class="text-[11px] font-mono text-slate-400">{{ tok.last_used_at ? formatDate(tok.last_used_at) : t('mcp.never_used') }}</span>
+                                <div v-if="canEdit" class="flex items-center gap-1.5">
+                                    <button @click="startRename(tok)" class="ui-btn-secondary text-[11px] py-1 px-2">{{ t('common.edit') }}</button>
+                                    <button @click="toggleToken(tok)" class="ui-btn-secondary text-[11px] py-1 px-2">
+                                        {{ tok.is_enabled ? t('mcp.disable_token') : t('mcp.enable_token') }}
+                                    </button>
+                                    <button @click="deleteToken(tok)" class="text-rose-600 dark:text-rose-400 p-1">
+                                        <span class="material-icons text-[16px]">delete_outline</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

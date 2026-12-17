@@ -111,8 +111,7 @@ export default {
         version: __APP_VERSION__,
         default_locale: 'en_US',
         newspaper_title: 'Utopia Daily',
-        newspaper_subtitle: 'Daily News Digest',
-        newspaper_visibility: 'public'
+        newspaper_subtitle: 'Daily News Digest'
       },
       newsConfig: {
         title: '',

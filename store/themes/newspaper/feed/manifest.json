@@ -3,7 +3,7 @@
   "kind": "newspaper_theme",
   "name": "Timeline Feed",
   "description": "Compact chronological timeline feed layout",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "author": "UtopiaXC",
   "entry": "index.html",
   "owns_controls": true,

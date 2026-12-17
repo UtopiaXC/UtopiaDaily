@@ -40,10 +40,6 @@ func (ctl *NewspaperController) Latest(c *gin.Context) {
 			roleName = user.Role.Name
 		}
 	} else {
-		if ctl.cfgSvc != nil && ctl.cfgSvc.GetNewspaperVisibility() != "public" {
-			common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
-			return
-		}
 		if ctl.roleRepo != nil {
 			guestRole, err := ctl.roleRepo.FindByName("guest")
 			if err != nil || guestRole == nil {

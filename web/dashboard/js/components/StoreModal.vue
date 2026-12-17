@@ -7,6 +7,12 @@
                     <div class="flex items-center gap-2">
                         <span class="material-icons text-[#18a058] dark:text-[#63e2b7] text-[20px]">storefront</span>
                         <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t('store.title') }}</h3>
+                        <span
+                            v-if="updateCount > 0"
+                            class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold leading-none"
+                        >
+                            {{ updateCount }}
+                        </span>
                     </div>
 
                     <div class="flex items-center gap-2">
@@ -22,7 +28,7 @@
                         </button>
                         <button
                             type="button"
-                            @click="refreshAll"
+                            @click="refreshAll(true)"
                             :disabled="loading"
                             class="ui-btn-secondary text-xs py-1 px-2.5"
                         >
@@ -125,29 +131,48 @@
                             >
                         </div>
 
-                        <div v-if="kinds.length > 1" class="flex flex-wrap gap-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
                             <button
+                                v-if="updateCount > 0"
                                 type="button"
-                                @click="kindFilter = 'all'"
-                                class="px-2.5 py-1 rounded text-xs font-medium border"
-                                :class="kindFilter === 'all'
-                                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#63e2b7] dark:text-[#09130d] dark:border-[#63e2b7]'
-                                    : 'bg-white dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12]'"
+                                @click="updatesOnly = !updatesOnly"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium border transition-colors"
+                                :class="updatesOnly
+                                    ? 'bg-rose-500 text-white border-rose-500'
+                                    : 'bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-900/60'"
                             >
-                                {{ t('common.all') }}
+                                <span>{{ t('store.updates_filter') }}</span>
+                                <span
+                                    class="inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-bold leading-none"
+                                    :class="updatesOnly ? 'bg-white text-rose-600' : 'bg-rose-500 text-white'"
+                                >
+                                    {{ updateCount }}
+                                </span>
                             </button>
-                            <button
-                                v-for="k in kinds"
-                                :key="k"
-                                type="button"
-                                @click="kindFilter = k"
-                                class="px-2.5 py-1 rounded text-xs font-medium border"
-                                :class="kindFilter === k
-                                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#63e2b7] dark:text-[#09130d] dark:border-[#63e2b7]'
-                                    : 'bg-white dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12]'"
-                            >
-                                {{ t('store.kind.' + k, k) }}
-                            </button>
+                            <template v-if="kinds.length > 1">
+                                <button
+                                    type="button"
+                                    @click="kindFilter = 'all'"
+                                    class="px-2.5 py-1 rounded text-xs font-medium border"
+                                    :class="kindFilter === 'all'
+                                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#63e2b7] dark:text-[#09130d] dark:border-[#63e2b7]'
+                                        : 'bg-white dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12]'"
+                                >
+                                    {{ t('common.all') }}
+                                </button>
+                                <button
+                                    v-for="k in kinds"
+                                    :key="k"
+                                    type="button"
+                                    @click="kindFilter = k"
+                                    class="px-2.5 py-1 rounded text-xs font-medium border"
+                                    :class="kindFilter === k
+                                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#63e2b7] dark:text-[#09130d] dark:border-[#63e2b7]'
+                                        : 'bg-white dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12]'"
+                                >
+                                    {{ t('store.kind.' + k, k) }}
+                                </button>
+                            </template>
                         </div>
                     </div>
 
@@ -188,10 +213,15 @@
                                 <div class="space-y-2">
                                     <div class="flex items-start justify-between gap-2">
                                         <div class="min-w-0">
-                                            <h4 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ localizedItemName(item) }}</h4>
-                                            <div class="text-[11px] font-mono text-slate-400 truncate">{{ item.id }}</div>
+                                            <h4 class="text-sm font-semibold text-slate-900 dark:text-white break-words">{{ localizedItemName(item) }}</h4>
+                                            <div class="text-[11px] font-mono text-slate-400 break-all">{{ item.id }}</div>
                                         </div>
-                                        <span class="text-[11px] font-mono text-slate-500 flex-shrink-0">v{{ item.version }}</span>
+                                        <span class="text-[11px] font-mono text-slate-500 flex-shrink-0">
+                                            <template v-if="item.update_available && item.installed_version">
+                                                v{{ item.installed_version }} → <span class="text-rose-500 font-semibold">v{{ item.version }}</span>
+                                            </template>
+                                            <template v-else>v{{ item.version }}</template>
+                                        </span>
                                     </div>
 
                                     <div class="flex flex-wrap items-center gap-1.5">
@@ -203,6 +233,12 @@
                                             class="text-[10px] px-1.5 py-0.5 rounded border font-mono bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]"
                                         >
                                             {{ item.runtime }}
+                                        </span>
+                                        <span
+                                            v-if="item.installed && item.update_available"
+                                            class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900"
+                                        >
+                                            {{ t('store.updates_filter') }}
                                         </span>
                                         <span
                                             v-if="item.installed"
@@ -222,7 +258,7 @@
                                 </div>
 
                                 <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/80 dark:border-white/[0.09]">
-                                    <span class="text-[11px] text-slate-400 truncate">{{ item.author }} · {{ item.repository_name }}</span>
+                                    <span class="text-[11px] text-slate-400 break-words">{{ item.author }} · {{ item.repository_name }}</span>
 
                                     <div v-if="canManage" class="flex items-center gap-1.5 flex-shrink-0">
                                         <button
@@ -257,6 +293,7 @@
 
 <script>
 import http, { formatAPIError } from '../utils/http.js';
+import { fetchStoreUpdates, syncStoreCatalogUpdates } from '../utils/storeUpdates.js';
 
 export default {
     props: {
@@ -280,6 +317,7 @@ export default {
             busyKey: '',
             searchQuery: '',
             kindFilter: 'all',
+            updatesOnly: false,
             repositories: [],
             items: [],
             repoErrors: [],
@@ -322,9 +360,13 @@ export default {
             }
             return loc;
         },
+        updateCount() {
+            return (this.items || []).filter(item => item.update_available).length;
+        },
         filteredItems() {
             const q = this.searchQuery.trim().toLowerCase();
             return (this.items || []).filter(item => {
+                if (this.updatesOnly && !item.update_available) return false;
                 if (this.kindFilter !== 'all' && item.kind !== this.kindFilter) return false;
                 if (!q) return true;
                 const haystack = [
@@ -347,8 +389,9 @@ export default {
             if (val) {
                 this.managingSources = false;
                 this.kindFilter = 'all';
+                this.updatesOnly = false;
                 this.searchQuery = '';
-                this.refreshAll();
+                this.refreshAll(false);
             }
         }
     },
@@ -378,17 +421,24 @@ export default {
         localizedItemDesc(item) {
             return this.pickLocalized(item.description_i18n, item.description || '');
         },
-        async refreshAll() {
+        async refreshAll(force = false) {
             this.loading = true;
             try {
                 const kindParam = (this.kinds || []).join(',');
+                const params = {};
+                if (kindParam) params.kind = kindParam;
+                if (force) params.refresh = '1';
                 const [repoRes, catRes] = await Promise.all([
                     http.get('/api/dashboard/store/repositories'),
-                    http.get('/api/dashboard/store/catalog', { params: kindParam ? { kind: kindParam } : {} })
+                    http.get('/api/dashboard/store/catalog', { params })
                 ]);
                 this.repositories = repoRes.data || [];
                 this.items = catRes.data?.items || [];
                 this.repoErrors = catRes.data?.repo_errors || [];
+                syncStoreCatalogUpdates(this.kinds, this.items);
+                if (force) {
+                    fetchStoreUpdates(true);
+                }
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
@@ -487,7 +537,8 @@ export default {
                 if (typeof this.reloadI18n === 'function') {
                     await this.reloadI18n();
                 }
-                await this.refreshAll();
+                await this.refreshAll(true);
+                fetchStoreUpdates(true);
                 this.$emit('changed');
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
@@ -506,7 +557,8 @@ export default {
                 if (typeof this.reloadI18n === 'function') {
                     await this.reloadI18n();
                 }
-                await this.refreshAll();
+                await this.refreshAll(true);
+                fetchStoreUpdates(true);
                 this.$emit('changed');
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');

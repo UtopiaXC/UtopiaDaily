@@ -123,6 +123,28 @@ func (ctl *ScraperController) PollBilibiliQR(c *gin.Context) {
 	common.RespondSuccess(c, res)
 }
 
+func (ctl *ScraperController) LookupBilibiliUploader(c *gin.Context) {
+	info, err := ctl.scraperSvc.LookupBilibiliUploader(c.Request.Context(), c.Query("uid"))
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, info)
+}
+
+func (ctl *ScraperController) FetchBilibiliFollowings(c *gin.Context) {
+	var req struct {
+		Cookie string `json:"cookie"`
+	}
+	_ = c.ShouldBindJSON(&req)
+	items, err := ctl.scraperSvc.FetchBilibiliFollowings(c.Request.Context(), req.Cookie)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"followings": items})
+}
+
 func (ctl *ScraperController) GetModuleAccess(c *gin.Context) {
 	items, err := ctl.scraperSvc.GetModuleRoleAccess(c.Param("id"))
 	if err != nil {

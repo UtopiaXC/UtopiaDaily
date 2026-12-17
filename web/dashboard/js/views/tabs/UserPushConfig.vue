@@ -11,7 +11,7 @@
                 </span>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <button @click="logsModalOpen = true" class="ui-btn-secondary text-xs py-1.5 px-3">
                     <span class="material-icons text-[15px]">history</span>
                     <span>{{ t('user_push.recent_logs') }}</span>
@@ -46,7 +46,10 @@
 
         <div v-else class="flex-1 overflow-hidden flex flex-col md:flex-row">
             <!-- Left Task List -->
-            <div class="w-full md:w-72 lg:w-80 border-b md:border-b-0 md:border-r border-slate-200 dark:border-white/[0.09] p-3 space-y-1.5 overflow-y-auto flex-shrink-0">
+            <div
+                class="w-full md:w-72 lg:w-80 border-b md:border-b-0 md:border-r border-slate-200 dark:border-white/[0.09] p-3 space-y-1.5 overflow-y-auto flex-shrink-0"
+                :class="mobilePanel === 'detail' && hasActiveForm ? 'hidden md:block' : 'block'"
+            >
                 <div class="px-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     {{ t('user_push.tasks') }}
                 </div>
@@ -62,8 +65,8 @@
                         ? 'bg-emerald-50/70 dark:bg-[#63e2b7]/[0.12] border-emerald-200 dark:border-[#63e2b7]/30'
                         : 'hover:bg-slate-50 dark:hover:bg-[#28282e]/50 border-transparent'"
                 >
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-medium text-sm text-slate-900 dark:text-white truncate">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="font-medium text-sm text-slate-900 dark:text-white break-words min-w-0">
                             {{ sub.name || sub.digest_title || t('user_push.unnamed_task') }}
                         </span>
                         <span
@@ -75,9 +78,9 @@
                             {{ sub.enabled ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
                         </span>
                     </div>
-                    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                        <span class="truncate">{{ channelLabel(sub.push_module_id) }}</span>
-                        <span class="font-mono">{{ (sub.source_rules || []).length || 0 }} {{ t('user_push.unit_sources') }}</span>
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span class="break-words">{{ channelsLabel(sub) }}</span>
+                        <span class="font-mono shrink-0">{{ (sub.source_rules || []).length || 0 }} {{ t('user_push.unit_sources') }}</span>
                     </div>
                     <div v-if="sub.schedules && sub.schedules.length > 0" class="flex flex-wrap gap-1">
                         <span
@@ -92,7 +95,16 @@
             </div>
 
             <!-- Right Task Workspace -->
-            <div class="flex-1 overflow-y-auto p-5">
+            <div
+                class="flex-1 overflow-y-auto p-1 sm:p-4 md:p-5"
+                :class="mobilePanel === 'list' ? 'hidden md:block' : 'block'"
+            >
+                <div v-if="hasActiveForm" class="md:hidden mb-3">
+                    <button type="button" @click="mobilePanel = 'list'" class="ui-btn-secondary text-xs py-1.5 px-3">
+                        <span class="material-icons text-[16px]">arrow_back</span>
+                        <span>{{ t('user_push.tasks') }}</span>
+                    </button>
+                </div>
                 <form v-if="hasActiveForm" @submit.prevent="saveSubscription" class="max-w-3xl space-y-5">
                     <!-- Section 1: Basic & Delivery Style -->
                     <div class="ui-card">
@@ -124,9 +136,16 @@
                                 <input v-model="form.digest_title" type="text" class="ui-input">
                             </div>
 
-                            <div>
+                            <div class="sm:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ t('user_push.channel') }}</label>
-                                <CustomSelect v-model="form.push_module_id" :options="pushModuleOptions" />
+                                <n-select
+                                    multiple
+                                    :value="form.push_module_ids"
+                                    @update:value="onChannelsChange"
+                                    :options="pushModuleOptions"
+                                    :placeholder="t('user_push.channels_required')"
+                                />
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ t('user_push.channels_hint') }}</p>
                             </div>
 
                             <div>
@@ -139,7 +158,7 @@
                                     <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t('user_push.target') }}</label>
                                     <div class="relative group flex items-center">
                                         <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                        <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                        <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-60 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                             {{ t('user_push.target_hint') }}
                                         </div>
                                     </div>
@@ -152,14 +171,14 @@
                                 >
                             </div>
 
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ t('user_push.max_items') }}</label>
-                                    <input v-model.number="form.max_items" type="number" min="1" max="200" class="ui-input font-mono">
-                                </div>
+                            <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ t('user_push.lookback_hours') }}</label>
                                     <input v-model.number="form.lookback_hours" type="number" min="1" max="720" class="ui-input font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ t('user_push.max_items') }}</label>
+                                    <input v-model.number="form.max_items" type="number" min="1" max="200" class="ui-input font-mono">
                                 </div>
                             </div>
 
@@ -168,36 +187,40 @@
                                     <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t('user_push.ai_display_title') }}</span>
                                     <div class="relative group flex items-center">
                                         <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                        <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                        <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-64 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                             {{ t('user_push.ai_display_hint') }}
                                         </div>
                                     </div>
                                 </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 space-y-2">
-                                        <label class="inline-flex items-center gap-2 cursor-pointer">
-                                            <input type="checkbox" v-model="form.use_ai_title" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4">
-                                            <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_ai_title') }}</span>
-                                        </label>
-                                        <div v-if="form.use_ai_title" class="pl-6">
-                                            <label class="inline-flex items-center gap-2 cursor-pointer">
-                                                <input type="checkbox" v-model="form.use_translated_title" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-3.5 w-3.5">
-                                                <span class="text-xs text-slate-600 dark:text-slate-300">{{ t('user_push.use_translated_title') }}</span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="p-3 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 space-y-2">
-                                        <label class="inline-flex items-center gap-2 cursor-pointer">
-                                            <input type="checkbox" v-model="form.use_ai_summary" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4">
-                                            <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_ai_summary') }}</span>
-                                        </label>
-                                        <div v-if="form.use_ai_summary" class="pl-6">
-                                            <label class="inline-flex items-center gap-2 cursor-pointer">
-                                                <input type="checkbox" v-model="form.use_translated_summary" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-3.5 w-3.5">
-                                                <span class="text-xs text-slate-600 dark:text-slate-300">{{ t('user_push.use_translated_summary') }}</span>
-                                            </label>
-                                        </div>
-                                    </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                    <label class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="form.show_tags" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
+                                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.show_tags') }}</span>
+                                    </label>
+                                    <label class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="form.show_summary" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
+                                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.show_summary') }}</span>
+                                    </label>
+                                    <label class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="form.show_author" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
+                                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.show_author') }}</span>
+                                    </label>
+                                    <label class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="form.use_ai_title" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
+                                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_ai_title') }}</span>
+                                    </label>
+                                    <label class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="form.use_translated_title" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
+                                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_translated_title') }}</span>
+                                    </label>
+                                    <label class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="form.use_ai_summary" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
+                                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_ai_summary') }}</span>
+                                    </label>
+                                    <label class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="form.use_translated_summary" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
+                                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_translated_summary') }}</span>
+                                    </label>
                                 </div>
                             </div>
                         </div>
@@ -216,6 +239,7 @@
                         v-model="form.source_rules"
                         :scraper-modules="scraperModules"
                         :source-classification="sourceClassification"
+                        :global-defaults="globalDisplayDefaults"
                         :t="t"
                     />
 
@@ -264,7 +288,7 @@
                         </button>
                     </div>
                     <div class="overflow-y-auto flex-1">
-                        <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+                        <table class="hidden sm:table min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
                             <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                 <tr>
                                     <th class="px-4 py-2.5 text-left font-semibold">{{ t('push.time') }}</th>
@@ -296,6 +320,32 @@
                                 </tr>
                             </tbody>
                         </table>
+
+                        <div class="sm:hidden p-3 space-y-2.5">
+                            <div v-if="recentLogs.length === 0" class="py-8 text-center text-slate-400 text-xs">{{ t('push.logs_empty') }}</div>
+                            <div
+                                v-for="log in recentLogs"
+                                :key="'m-' + log.id"
+                                class="p-3 rounded-lg border border-slate-200 dark:border-white/[0.09] space-y-1.5 text-xs"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-medium text-slate-900 dark:text-white">{{ channelLabel(log.push_module_id) }}</span>
+                                    <span
+                                        class="px-2 py-0.5 text-[10px] font-medium rounded border"
+                                        :class="log.status === 'success'
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
+                                            : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'"
+                                    >
+                                        {{ t('push.status.' + log.status, log.status) }}
+                                    </span>
+                                </div>
+                                <div class="text-slate-600 dark:text-slate-300 break-all">{{ log.recipient }}</div>
+                                <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+                                    <span>{{ formatDate(log.created_at) }}</span>
+                                    <span>{{ log.item_count }} {{ t('push.items') }}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -320,10 +370,12 @@ import PushScheduleEditor from './userpush/PushScheduleEditor.vue';
 import PushSourceRulesEditor from './userpush/PushSourceRulesEditor.vue';
 
 function defaultForm(moduleId, userEmail) {
+    const channelIds = moduleId ? [moduleId] : [];
     return {
         id: 0,
         name: '',
         push_module_id: moduleId || '',
+        push_module_ids: channelIds,
         theme_id: '',
         enabled: true,
         target: userEmail || '',
@@ -331,6 +383,9 @@ function defaultForm(moduleId, userEmail) {
         digest_title: 'Daily Digest',
         max_items: 25,
         lookback_hours: 24,
+        show_tags: true,
+        show_summary: true,
+        show_author: true,
         use_ai_title: false,
         use_translated_title: false,
         use_ai_summary: false,
@@ -351,6 +406,7 @@ export default {
             deleteConfirm: false,
             logsModalOpen: false,
             isDraftNew: false,
+            mobilePanel: 'list',
             subscriptions: [],
             pushModules: [],
             pushThemes: [],
@@ -373,11 +429,13 @@ export default {
         },
         pushThemeOptions() {
             const opts = [{ value: '', label: this.t('user_push.theme_default') }];
-            const channelId = this.form.push_module_id;
+            const channelIds = Array.isArray(this.form.push_module_ids) && this.form.push_module_ids.length > 0
+                ? this.form.push_module_ids
+                : (this.form.push_module_id ? [this.form.push_module_id] : []);
             (this.pushThemes || []).forEach(th => {
                 if (!th.enabled) return;
-                if (Array.isArray(th.compatible_channels) && th.compatible_channels.length > 0 && channelId) {
-                    if (!th.compatible_channels.includes(channelId)) return;
+                if (Array.isArray(th.compatible_channels) && th.compatible_channels.length > 0 && channelIds.length > 0) {
+                    if (!channelIds.some(cid => th.compatible_channels.includes(cid))) return;
                 }
                 opts.push({
                     value: th.theme_id,
@@ -385,6 +443,19 @@ export default {
                 });
             });
             return opts;
+        },
+        globalDisplayDefaults() {
+            return {
+                max_items: this.form.max_items || 25,
+                lookback_hours: this.form.lookback_hours || 24,
+                show_tags: this.form.show_tags !== false,
+                show_summary: this.form.show_summary !== false,
+                show_author: this.form.show_author !== false,
+                use_ai_title: Boolean(this.form.use_ai_title),
+                use_translated_title: Boolean(this.form.use_translated_title),
+                use_ai_summary: Boolean(this.form.use_ai_summary),
+                use_translated_summary: Boolean(this.form.use_translated_summary)
+            };
         },
         hasActiveForm() {
             return this.isDraftNew || this.form.id > 0;
@@ -394,9 +465,20 @@ export default {
         this.fetchData();
     },
     methods: {
+        onChannelsChange(val) {
+            const list = Array.isArray(val) ? val : [];
+            this.form.push_module_ids = list;
+            this.form.push_module_id = list[0] || '';
+        },
         channelLabel(moduleId) {
             const mod = this.pushModules.find(m => m.module_id === moduleId);
             return mod ? this.t(mod.name, mod.module_id) : moduleId;
+        },
+        channelsLabel(sub) {
+            const ids = Array.isArray(sub?.push_module_ids) && sub.push_module_ids.length > 0
+                ? sub.push_module_ids
+                : (sub?.push_module_id ? [sub.push_module_id] : []);
+            return ids.map(id => this.channelLabel(id)).join(', ');
         },
         async fetchData() {
             this.loading = true;
@@ -415,9 +497,9 @@ export default {
 
                 if (this.subscriptions.length > 0) {
                     const matched = this.subscriptions.find(s => s.id === this.form.id) || this.subscriptions[0];
-                    this.selectTask(matched);
+                    this.populateFormFromSubscription(matched);
                 } else if (this.enabledPushModules.length > 0) {
-                    this.createNewTask();
+                    this.createNewTask(true);
                 }
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
@@ -425,21 +507,37 @@ export default {
                 this.loading = false;
             }
         },
-        selectTask(sub) {
+        populateFormFromSubscription(sub) {
             this.isDraftNew = false;
             const rules = Array.isArray(sub.source_rules) && sub.source_rules.length > 0
                 ? sub.source_rules.map(r => ({
                     scraper_module_id: r.scraper_module_id,
+                    override_global: Boolean(r.override_global),
                     max_items_override: r.max_items_override || 0,
                     lookback_hours_override: r.lookback_hours_override || 0,
+                    show_tags: r.show_tags !== false,
+                    show_summary: r.show_summary !== false,
+                    show_author: r.show_author !== false,
+                    use_ai_title: Boolean(r.use_ai_title),
+                    use_translated_title: Boolean(r.use_translated_title),
+                    use_ai_summary: Boolean(r.use_ai_summary),
+                    use_translated_summary: Boolean(r.use_translated_summary),
                     summary_only: Boolean(r.summary_only),
                     tag_match_mode: r.tag_match_mode === 'all' ? 'all' : 'any',
                     tag_ids: Array.isArray(r.tag_ids) ? [...r.tag_ids] : []
                 }))
                 : (Array.isArray(sub.source_ids) ? sub.source_ids.map(id => ({
                     scraper_module_id: id,
+                    override_global: false,
                     max_items_override: 0,
                     lookback_hours_override: 0,
+                    show_tags: true,
+                    show_summary: true,
+                    show_author: true,
+                    use_ai_title: false,
+                    use_translated_title: false,
+                    use_ai_summary: false,
+                    use_translated_summary: false,
                     summary_only: false,
                     tag_match_mode: 'any',
                     tag_ids: []
@@ -447,11 +545,15 @@ export default {
             const schedules = Array.isArray(sub.schedules) && sub.schedules.length > 0
                 ? sub.schedules.map(s => ({ time_of_day: s.time_of_day, frequency: s.frequency || 'daily' }))
                 : [{ time_of_day: '08:00', frequency: 'daily' }];
+            const channelIds = Array.isArray(sub.push_module_ids) && sub.push_module_ids.length > 0
+                ? [...sub.push_module_ids]
+                : (sub.push_module_id ? [sub.push_module_id] : []);
 
             this.form = {
                 id: sub.id,
                 name: sub.name || '',
-                push_module_id: sub.push_module_id,
+                push_module_id: channelIds[0] || '',
+                push_module_ids: channelIds,
                 theme_id: sub.theme_id || '',
                 enabled: Boolean(sub.enabled),
                 target: sub.target || '',
@@ -459,6 +561,9 @@ export default {
                 digest_title: sub.digest_title || 'Daily Digest',
                 max_items: sub.max_items || 25,
                 lookback_hours: sub.lookback_hours || 24,
+                show_tags: sub.show_tags !== false,
+                show_summary: sub.show_summary !== false,
+                show_author: sub.show_author !== false,
                 use_ai_title: Boolean(sub.use_ai_title),
                 use_translated_title: Boolean(sub.use_translated_title),
                 use_ai_summary: Boolean(sub.use_ai_summary),
@@ -466,16 +571,27 @@ export default {
                 source_rules: rules
             };
         },
-        createNewTask() {
+        selectTask(sub) {
+            this.populateFormFromSubscription(sub);
+            this.mobilePanel = 'detail';
+        },
+        createNewTask(initialLoad = false) {
             this.isDraftNew = true;
             const firstId = this.enabledPushModules[0]?.module_id || '';
             this.form = defaultForm(firstId, this.currentUser?.email || '');
+            if (!initialLoad) {
+                this.mobilePanel = 'detail';
+            }
         },
         buildPayload() {
+            const channelIds = Array.isArray(this.form.push_module_ids) && this.form.push_module_ids.length > 0
+                ? this.form.push_module_ids
+                : (this.form.push_module_id ? [this.form.push_module_id] : []);
             return {
                 id: this.form.id || 0,
                 name: this.form.name.trim(),
-                push_module_id: this.form.push_module_id,
+                push_module_id: channelIds[0] || '',
+                push_module_ids: channelIds,
                 theme_id: this.form.theme_id || '',
                 enabled: Boolean(this.form.enabled),
                 target: this.form.target.trim(),
@@ -483,6 +599,9 @@ export default {
                 digest_title: this.form.digest_title.trim(),
                 max_items: Number(this.form.max_items) || 25,
                 lookback_hours: Number(this.form.lookback_hours) || 24,
+                show_tags: this.form.show_tags !== false,
+                show_summary: this.form.show_summary !== false,
+                show_author: this.form.show_author !== false,
                 use_ai_title: Boolean(this.form.use_ai_title),
                 use_translated_title: Boolean(this.form.use_translated_title),
                 use_ai_summary: Boolean(this.form.use_ai_summary),
@@ -491,9 +610,13 @@ export default {
             };
         },
         async saveSubscription() {
+            const payload = this.buildPayload();
+            if (!payload.push_module_ids || payload.push_module_ids.length === 0) {
+                this.showToast(this.t('user_push.channels_required'), 'warning');
+                return;
+            }
             this.saving = true;
             try {
-                const payload = this.buildPayload();
                 const res = this.form.id > 0
                     ? await http.put(`/api/dashboard/user-push/${this.form.id}`, payload)
                     : await http.post('/api/dashboard/user-push', payload);
@@ -510,9 +633,14 @@ export default {
             }
         },
         async sendTest() {
+            const payload = this.buildPayload();
+            if (!payload.push_module_ids || payload.push_module_ids.length === 0) {
+                this.showToast(this.t('user_push.channels_required'), 'warning');
+                return;
+            }
             this.testing = true;
             try {
-                await http.post('/api/dashboard/user-push/test', this.buildPayload());
+                await http.post('/api/dashboard/user-push/test', payload);
                 this.showToast(this.t('user_push.test_sent'), 'success');
                 await this.fetchData();
             } catch (err) {
@@ -533,6 +661,7 @@ export default {
                 await http.delete(`/api/dashboard/user-push/${this.form.id}`);
                 this.form = defaultForm('', '');
                 this.isDraftNew = false;
+                this.mobilePanel = 'list';
                 this.showToast(this.t('common.saved_success'), 'success');
                 await this.fetchData();
             } catch (err) {

@@ -160,7 +160,14 @@ func (s *Scheduler) rebuildLocked() error {
 			}
 		}
 		for _, sub := range subs {
-			if !enabledPush[sub.PushModuleID] {
+			hasEnabledChannel := enabledPush[sub.PushModuleID]
+			for _, ch := range sub.Channels {
+				if enabledPush[ch.PushModuleID] {
+					hasEnabledChannel = true
+					break
+				}
+			}
+			if !hasEnabledChannel {
 				continue
 			}
 			subID := sub.ID

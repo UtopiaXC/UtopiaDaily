@@ -178,21 +178,6 @@ func SystemFieldRegistry() []SystemFieldSpec {
 			SortOrder:      27,
 		},
 		{
-			Key:            "newspaper_visibility",
-			Tab:            "security",
-			Group:          "access",
-			ValueType:      "select",
-			DefaultValue:   "public",
-			DescriptionKey: "config.security.newspaper_visibility.desc",
-			HintKey:        "config.security.newspaper_visibility.hint",
-			Options: []OptionItem{
-				{Value: "public", LabelKey: "config.security.newspaper_visibility.public"},
-				{Value: "registered", LabelKey: "config.security.newspaper_visibility.registered"},
-			},
-			IsEditable: true,
-			SortOrder:  29,
-		},
-		{
 			Key:            "allow_registration",
 			Tab:            "security",
 			Group:          "access",

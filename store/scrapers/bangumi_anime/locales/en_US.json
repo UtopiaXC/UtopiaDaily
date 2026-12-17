@@ -9,12 +9,10 @@
   "module.bangumi_anime.config.include_watching.hint": "Track latest aired episodes for watching anime",
   "module.bangumi_anime.config.include_wish.desc": "Include Wish List",
   "module.bangumi_anime.config.include_wish.hint": "Check newly aired episodes for anime in wish list",
-  "module.bangumi_anime.config.include_collect_airing.desc": "Include Airing Completed",
-  "module.bangumi_anime.config.include_collect_airing.hint": "Include recently airing items marked collected",
   "module.bangumi_anime.config.user_agent.desc": "Request User-Agent",
   "module.bangumi_anime.config.user_agent.hint": "Compliant User-Agent string recommended by Bangumi API",
   "module.bangumi_anime.task.fetch_calendar.name": "Fetch Daily Airing Calendar",
   "module.bangumi_anime.task.fetch_calendar.desc": "Fetch today and weekly anime schedule from Bangumi",
   "module.bangumi_anime.task.fetch_collections.name": "Check Tracking Updates",
-  "module.bangumi_anime.task.fetch_collections.desc": "Check newly aired episodes across your tracked Bangumi lists"
+  "module.bangumi_anime.task.fetch_collections.desc": "Fetch only episodes airing today from watching and wish lists"
 }

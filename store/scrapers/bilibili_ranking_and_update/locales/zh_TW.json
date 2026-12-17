@@ -10,5 +10,7 @@
   "module.bilibili_ranking_and_update.task.fetch_ranking.name": "擷取全站熱門排行",
   "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "擷取 Bilibili 全站綜合熱門影片榜單",
   "module.bilibili_ranking_and_update.task.fetch_update.name": "檢查 UP 主更新",
-  "module.bilibili_ranking_and_update.task.fetch_update.desc": "擷取已設定 UP 主的最新投稿影片"
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "擷取已設定 UP 主的最新投稿影片",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "最大回溯天數",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "每次檢查 UP 主更新時僅抓取最近 N 天內發布的影片（預設 1 天）"
 }

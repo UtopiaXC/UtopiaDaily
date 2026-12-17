@@ -10,5 +10,7 @@
   "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Trend-Ranking abrufen",
   "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Ruft die seitenweiten Bilibili-Trendvideos ab",
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Creator-Updates abrufen",
-  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Ruft die neuesten Videos der konfigurierten Creator ab"
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Ruft die neuesten Videos der konfigurierten Creator ab",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Max. Rückblick-Tage",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Ruft nur Videos der letzten N Tage beim Prüfen auf Creator-Updates ab (Standard: 1)"
 }

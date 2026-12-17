@@ -181,10 +181,17 @@ def fetch_ranking(opener, limit):
     return out
 
 
-def fetch_uploader_videos(opener, uid, mixin_key):
+def extract_uid(raw):
+    text = str(raw or "").strip()
+    if "|" in text:
+        text = text.split("|", 1)[0].strip()
+    return text
+
+
+def fetch_uploader_videos(opener, uid, mixin_key, cutoff_ts=0):
     qs = sign_wbi({
         "mid": uid,
-        "ps": "15",
+        "ps": "20",
         "tid": "0",
         "pn": "1",
         "keyword": "",
@@ -198,16 +205,21 @@ def fetch_uploader_videos(opener, uid, mixin_key):
     if res.get("code") != 0:
         raise RuntimeError(f"wbi search error {res.get('code')}: {res.get('message')}")
     vlist = (((res.get("data") or {}).get("list") or {}).get("vlist")) or []
-    return [
-        build_video_item(
+    out = []
+    for v in vlist:
+        if not v.get("bvid"):
+            continue
+        created = int(v.get("created") or 0)
+        if cutoff_ts > 0 and created < cutoff_ts:
+            continue
+        out.append(build_video_item(
             str(v.get("bvid") or ""), str(v.get("title") or ""), str(v.get("description") or ""),
-            str(v.get("author") or f"Bilibili UP {uid}"), v.get("pic"), v.get("created") or 0,
-        )
-        for v in vlist if v.get("bvid")
-    ]
+            str(v.get("author") or f"Bilibili UP {uid}"), v.get("pic"), created,
+        ))
+    return out
 
 
-def fetch_uploader_dynamics(opener, uid):
+def fetch_uploader_dynamics(opener, uid, cutoff_ts=0):
     q = urllib.parse.urlencode({
         "host_mid": uid,
         "offset": "",
@@ -226,6 +238,9 @@ def fetch_uploader_dynamics(opener, uid):
             continue
         mods = it.get("modules") or {}
         ma = mods.get("module_author") or {}
+        pub_ts = int(ma.get("pub_ts") or 0)
+        if cutoff_ts > 0 and pub_ts < cutoff_ts:
+            continue
         arc = ((mods.get("module_dynamic") or {}).get("major") or {}).get("archive") or {}
         bvid = str(arc.get("bvid") or "").strip()
         if not bvid:
@@ -233,14 +248,16 @@ def fetch_uploader_dynamics(opener, uid):
         author = str(ma.get("name") or f"Bilibili UP {uid}").strip()
         out.append(build_video_item(
             bvid, str(arc.get("title") or ""), str(arc.get("desc") or ""),
-            author, arc.get("cover"), ma.get("pub_ts") or 0,
+            author, arc.get("cover"), pub_ts,
         ))
     return out
 
 
-def fetch_updates(opener, uids, raw_cookie):
+def fetch_updates(opener, uids, raw_cookie, lookback_days=1):
     if not uids:
         return []
+    days = max(1, int(lookback_days or 1))
+    cutoff_ts = int(time.time()) - days * 86400
     warm_cookies(opener, raw_cookie)
     mixin_key = ""
     try:
@@ -253,11 +270,11 @@ def fetch_updates(opener, uids, raw_cookie):
         try:
             if mixin_key:
                 try:
-                    out.extend(fetch_uploader_videos(opener, uid, mixin_key))
+                    out.extend(fetch_uploader_videos(opener, uid, mixin_key, cutoff_ts))
                     continue
                 except Exception:
                     pass
-            out.extend(fetch_uploader_dynamics(opener, uid))
+            out.extend(fetch_uploader_dynamics(opener, uid, cutoff_ts))
         except Exception as e:
             errors.append(f"UID {uid}: {e}")
     if not out and errors:
@@ -275,21 +292,31 @@ def run():
         limit = int(str(cfg.get("ranking_limit") or "20"))
     except ValueError:
         limit = 20
-    uids = cfg.get("uploader_id") or []
-    if isinstance(uids, str):
-        uids = [u.strip() for u in uids.splitlines() if u.strip()]
-    uids = [str(u).strip() for u in uids if str(u).strip()]
+    try:
+        lookback_days = max(1, int(str(cfg.get("update_lookback_days") or "1")))
+    except ValueError:
+        lookback_days = 1
+    raw_uids = cfg.get("uploader_id") or []
+    if isinstance(raw_uids, str):
+        raw_uids = [u.strip() for u in raw_uids.splitlines() if u.strip()]
+    uids = []
+    seen_uids = set()
+    for entry in raw_uids:
+        uid = extract_uid(entry)
+        if uid and uid not in seen_uids:
+            seen_uids.add(uid)
+            uids.append(uid)
 
     if task_id == "test":
         fetch_ranking(opener, 1)
         if uids:
             warm_cookies(opener, raw_cookie)
-            fetch_uploader_dynamics(opener, uids[0])
+            fetch_uploader_dynamics(opener, uids[0], cutoff_ts=0)
         print(json.dumps({"status": "ok", "message": "Bilibili API verified"}))
         return
 
     if task_id == "fetch_update":
-        data = fetch_updates(opener, uids, raw_cookie)
+        data = fetch_updates(opener, uids, raw_cookie, lookback_days)
     else:
         data = fetch_ranking(opener, limit)
     print(json.dumps({"status": "ok", "data": data}, ensure_ascii=False))

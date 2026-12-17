@@ -9,12 +9,10 @@
   "module.bangumi_anime.config.include_watching.hint": "Отслеживает новые вышедшие серии аниме из списка просмотра",
   "module.bangumi_anime.config.include_wish.desc": "Включить список «В планах»",
   "module.bangumi_anime.config.include_wish.hint": "Проверяет новые серии для аниме из списка «В планах»",
-  "module.bangumi_anime.config.include_collect_airing.desc": "Включить выходящие из «Просмотрено»",
-  "module.bangumi_anime.config.include_collect_airing.hint": "Включает недавно выходящие серии тайтлов со статусом «Просмотрено»",
   "module.bangumi_anime.config.user_agent.desc": "Заголовок User-Agent",
   "module.bangumi_anime.config.user_agent.hint": "Корректная строка User-Agent согласно требованиям API Bangumi",
   "module.bangumi_anime.task.fetch_calendar.name": "Получить расписание выхода",
   "module.bangumi_anime.task.fetch_calendar.desc": "Загружает расписание аниме на сегодня и текущую неделю с Bangumi",
   "module.bangumi_anime.task.fetch_collections.name": "Проверить обновления списка",
-  "module.bangumi_anime.task.fetch_collections.desc": "Проверяет новые вышедшие серии по вашим отслеживаемым спискам Bangumi"
+  "module.bangumi_anime.task.fetch_collections.desc": "Получает только сегодняшние серии из списков «Смотрю» и «Запланировано»"
 }

@@ -16,7 +16,79 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <div class="md:hidden p-3 space-y-2 border-b border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/80">
+                <div class="grid grid-cols-2 gap-2">
+                    <select v-model="filters.level" @change="fetchEvents(1)" class="ui-input py-1.5 px-2 text-xs">
+                        <option value="">{{ t('events.all_levels') }}</option>
+                        <option value="NORMAL">{{ t('event.level.NORMAL') }}</option>
+                        <option value="WARNING">{{ t('event.level.WARNING') }}</option>
+                        <option value="CRITICAL">{{ t('event.level.CRITICAL') }}</option>
+                        <option value="FATAL">{{ t('event.level.FATAL') }}</option>
+                    </select>
+                    <select v-model="filters.category" @change="fetchEvents(1)" class="ui-input py-1.5 px-2 text-xs">
+                        <option value="">{{ t('events.all_categories') }}</option>
+                        <option v-for="cat in categories" :key="cat" :value="cat">
+                            {{ t('event.category.' + cat, cat) }}
+                        </option>
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <input
+                        v-model="filters.search"
+                        @keyup.enter="fetchEvents(1)"
+                        type="text"
+                        class="ui-input py-1.5 px-2.5 text-xs flex-1"
+                        :placeholder="t('events.search_placeholder')"
+                    >
+                    <input
+                        type="date"
+                        v-model="filters.date"
+                        @change="fetchEvents(1)"
+                        class="ui-input py-1.5 px-2 text-xs w-auto"
+                    >
+                    <button @click="resetFilters" class="ui-btn-secondary py-1 px-2.5 text-xs shrink-0">
+                        {{ t('common.reset') }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="md:hidden divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
+                <div v-if="loading" class="p-8 text-center">
+                    <div class="inline-block animate-spin rounded-full h-5 w-5 border-2 border-slate-200 dark:border-white/[0.12] border-t-slate-900 dark:border-t-emerald-400"></div>
+                    <p class="mt-2 text-slate-400 text-xs">{{ t('common.loading') }}</p>
+                </div>
+                <div v-else-if="events.length === 0" class="p-8 text-center text-slate-400">
+                    <span class="material-icons text-3xl mb-1 opacity-40 block">inbox</span>
+                    <p class="text-xs">{{ t('events.no_events') }}</p>
+                </div>
+                <div v-for="ev in events" :key="'mev-' + ev.id" class="p-3.5 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span :class="getLevelClass(ev.level)" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border">
+                                {{ t('event.level.' + ev.level, ev.level) }}
+                            </span>
+                            <span class="text-slate-600 dark:text-slate-300 text-xs font-medium">
+                                {{ t('event.category.' + ev.category, ev.category) }}
+                            </span>
+                        </div>
+                        <span class="text-[11px] font-mono text-slate-400 shrink-0">{{ formatDate(ev.created_at) }}</span>
+                    </div>
+                    <div class="font-medium text-slate-900 dark:text-slate-100 leading-snug text-xs break-words">
+                        {{ formatEventMessage(ev) }}
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <span class="text-[11px] text-slate-400 font-mono break-all">
+                            {{ ev.event_key }}
+                            <template v-if="ev.source_type || ev.source_id"> · {{ [ev.source_type, ev.source_id].filter(Boolean).join(':') }}</template>
+                        </span>
+                        <button @click="openDetails(ev)" class="text-[#18a058] dark:text-[#63e2b7] text-xs font-medium shrink-0">
+                            {{ t('events.details') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <table class="hidden md:table w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-50 dark:bg-[#18181c]/95 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-white/[0.09]">
                         <th class="p-3 font-semibold cursor-pointer hover:text-slate-800 dark:hover:text-slate-200 select-none w-32" @click="toggleSort('level')">

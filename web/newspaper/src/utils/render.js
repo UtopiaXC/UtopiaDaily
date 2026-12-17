@@ -193,7 +193,8 @@ export function stripMarkdownPlain(raw) {
 }
 
 export function shouldShowSummary(item, config) {
-  if (!config?.show_summary) return false
+  const allow = typeof item?.show_summary === 'boolean' ? item.show_summary : Boolean(config?.show_summary)
+  if (!allow) return false
   const sum = stripMarkdownPlain(item?.summary || '')
   const body = stripMarkdownPlain(item?.content || '')
   return Boolean(sum && body && sum !== body)

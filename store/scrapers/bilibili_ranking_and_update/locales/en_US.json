@@ -10,5 +10,7 @@
   "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Fetch Trending Ranking",
   "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Fetch Bilibili sitewide trending ranking videos",
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Fetch Uploader Updates",
-  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Fetch latest uploaded videos for configured uploaders"
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Fetch latest uploaded videos for configured uploaders",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Max Lookback Days",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Only fetch uploader videos published within the last N days (default: 1)"
 }

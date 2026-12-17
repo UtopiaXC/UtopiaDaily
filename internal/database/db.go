@@ -75,6 +75,9 @@ func Open(cfg *config.Config) (*gorm.DB, error) {
 
 func AutoMigrate(db *gorm.DB) error {
 	hadMCPQuotaCols := db.Migrator().HasTable(&model.Role{}) && db.Migrator().HasColumn(&model.Role{}, "mcp_rate_limit_rpm")
+	hadNewspaperOverrideCol := db.Migrator().HasTable(&model.NewspaperModuleConfig{}) && db.Migrator().HasColumn(&model.NewspaperModuleConfig{}, "override_global")
+	hadPushChannelsTable := db.Migrator().HasTable(&model.UserPushChannel{})
+	hadPushSourceOverrideCol := db.Migrator().HasTable(&model.UserPushSource{}) && db.Migrator().HasColumn(&model.UserPushSource{}, "override_global")
 	if db.Migrator().HasTable(&model.Tag{}) && !db.Migrator().HasColumn(&model.Tag{}, "group_id") {
 		_ = db.Migrator().DropTable(&model.ScraperResultTag{}, &model.TagKeyword{}, &model.Tag{})
 	}
@@ -113,6 +116,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.NewspaperModuleConfig{},
 		&model.NewspaperModuleTag{},
 		&model.UserPushSubscription{},
+		&model.UserPushChannel{},
 		&model.UserPushSchedule{},
 		&model.UserPushSource{},
 		&model.UserPushSourceTag{},
@@ -125,6 +129,50 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.MCPToken{},
 	); err != nil {
 		return err
+	}
+	// Backfill multi-select push channels from legacy single push_module_id column
+	if !hadPushChannelsTable && db.Migrator().HasTable(&model.UserPushSubscription{}) && db.Migrator().HasTable(&model.UserPushChannel{}) {
+		var subs []model.UserPushSubscription
+		if err := db.Find(&subs).Error; err == nil {
+			for _, sub := range subs {
+				if strings.TrimSpace(sub.PushModuleID) == "" {
+					continue
+				}
+				_ = db.Clauses(clause.OnConflict{DoNothing: true}).Create(&model.UserPushChannel{
+					SubscriptionID: sub.ID,
+					PushModuleID:   strings.TrimSpace(sub.PushModuleID),
+				}).Error
+			}
+		}
+	}
+	// Backfill override_global for existing per-source overrides in newspaper configs
+	if !hadNewspaperOverrideCol && db.Migrator().HasTable(&model.NewspaperModuleConfig{}) {
+		_ = db.Model(&model.NewspaperModuleConfig{}).
+			Where("lookback_days_override > 0 OR max_items_override > 0").
+			Update("override_global", true).Error
+	}
+	// Backfill override_global and parent display flags for existing per-source push overrides
+	if !hadPushSourceOverrideCol && db.Migrator().HasTable(&model.UserPushSource{}) {
+		var subs []model.UserPushSubscription
+		if err := db.Preload("Sources").Find(&subs).Error; err == nil {
+			for _, sub := range subs {
+				for _, src := range sub.Sources {
+					override := src.LookbackHoursOverride > 0 || src.MaxItemsOverride > 0
+					_ = db.Model(&model.UserPushSource{}).
+						Where("subscription_id = ? AND scraper_module_id = ?", sub.ID, src.ScraperModuleID).
+						Updates(map[string]any{
+							"override_global":        override,
+							"show_tags":              sub.ShowTags,
+							"show_summary":           sub.ShowSummary,
+							"show_author":            sub.ShowAuthor,
+							"use_ai_title":           sub.UseAITitle,
+							"use_translated_title":   sub.UseTranslatedTitle,
+							"use_ai_summary":         sub.UseAISummary,
+							"use_translated_summary": sub.UseTranslatedSummary,
+						}).Error
+				}
+			}
+		}
 	}
 	// Clean up any legacy module-level schedule jobs belonging to push channels
 	if db.Migrator().HasTable(&model.ScheduleJob{}) && db.Migrator().HasTable(&model.Module{}) {
@@ -423,6 +471,8 @@ func SeedDefaults(db *gorm.DB, cfg *config.Config) error {
 			}).Error
 		}
 	}
+
+	_ = db.Where("key = ?", "newspaper_visibility").Delete(&model.SystemConfig{}).Error
 
 	var storeRepoCount int64
 	if err := db.Model(&model.StoreRepository{}).Count(&storeRepoCount).Error; err == nil && storeRepoCount == 0 {

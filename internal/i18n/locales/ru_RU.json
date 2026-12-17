@@ -57,7 +57,6 @@
   "common.reset": "Сброс",
   "common.copy": "Копировать",
   "common.copied": "Скопировано",
-
   "menu.overview": "Обзор",
   "menu.system_config": "Настройки системы",
   "menu.user_manager": "Пользователи и роли",
@@ -72,7 +71,6 @@
   "menu.mcp": "Сервер MCP",
   "menu.group.admin": "Система и модули",
   "menu.group.personal": "Личное пространство",
-
   "setup.title": "Первоначальная настройка",
   "setup.subtitle": "Настройте сайт, почту и учётную запись администратора",
   "setup.step_site": "Сайт",
@@ -94,7 +92,6 @@
   "setup.next": "Далее",
   "setup.finish": "Завершить",
   "setup.success": "Учётная запись администратора создана",
-
   "auth.login.title": "Вход",
   "auth.login.account": "Логин или Email",
   "auth.login.password": "Пароль",
@@ -105,7 +102,6 @@
   "auth.login.forgot_link": "Забыли пароль",
   "auth.login.back_to_login": "Вернуться ко входу",
   "auth.login.input_required": "Введите аккаунт и пароль",
-
   "auth.register.title": "Регистрация",
   "auth.register.username": "Имя пользователя",
   "auth.register.username_hint": "От 3 до 32 букв, цифр, подчёркиваний или дефисов",
@@ -117,29 +113,24 @@
   "auth.register.submit": "Зарегистрироваться",
   "auth.register.success": "Письмо активации отправлено",
   "auth.register.disabled": "Регистрация отключена",
-
   "auth.forgot.title": "Сброс пароля",
   "auth.forgot.email": "Email аккаунта",
   "auth.forgot.submit": "Отправить ссылку",
   "auth.forgot.sent": "Ссылка отправлена при наличии аккаунта",
-
   "auth.reset.title": "Новый пароль",
   "auth.reset.new_password": "Новый пароль",
   "auth.reset.confirm_password": "Подтверждение пароля",
   "auth.reset.submit": "Сбросить пароль",
   "auth.reset.success": "Пароль обновлён",
-
   "auth.activate.title": "Активация аккаунта",
   "auth.activate.verifying": "Активация...",
   "auth.activate.success": "Аккаунт активирован",
-
   "auth.pow.label": "Проверка",
   "auth.pow.idle": "Нажмите для проверки",
   "auth.pow.solving": "Проверка...",
   "auth.pow.verified": "Проверено",
   "auth.pow.failed": "Ошибка проверки",
   "auth.pow.required": "Сначала пройдите проверку",
-
   "auth.profile.title": "Профиль",
   "auth.profile.username": "Логин",
   "auth.profile.nickname": "Имя",
@@ -155,7 +146,6 @@
   "auth.profile.password_changed": "Пароль обновлён",
   "auth.profile.logout_all": "Завершить все сеансы",
   "auth.profile.sessions_revoked": "Все сеансы завершены",
-
   "error.AUTH_INVALID_CREDENTIALS": "Неверный логин или пароль",
   "error.AUTH_USER_NOT_FOUND": "Пользователь не найден",
   "error.AUTH_USER_BANNED": "Аккаунт заблокирован",
@@ -233,14 +223,12 @@
   "error.ONNX_ENV_FAILED": "Ошибка настройки среды ONNX",
   "error.OLLAMA_REQUEST_FAILED": "Ошибка запроса к Ollama",
   "error.BILIBILI_QR_FAILED": "Ошибка входа по QR Bilibili",
-
   "dashboard.api_status": "Служба API",
   "dashboard.db_status": "База данных",
   "dashboard.active_modules": "Активные модули",
   "dashboard.scraped_articles": "Собрано статей",
   "dashboard.classification_slot": "Классификатор",
   "dashboard.slot_reserved": "Слот зарезервирован",
-
   "events.title": "Системные события",
   "events.level": "Уровень",
   "events.category": "Категория",
@@ -255,19 +243,16 @@
   "events.all_levels": "Все уровни",
   "events.all_categories": "Все категории",
   "events.no_details": "Дополнительные данные отсутствуют",
-
   "event.level.NORMAL": "Обычный",
   "event.level.WARNING": "Предупреждение",
   "event.level.CRITICAL": "Критический",
   "event.level.FATAL": "Фатальный",
-
   "event.category.SYSTEM": "Система",
   "event.category.USER": "Пользователь",
   "event.category.MODULE": "Модуль",
   "event.category.TASK": "Задача",
   "event.category.SECURITY": "Безопасность",
   "event.category.PUSH": "Рассылка",
-
   "event.system.started": "Система запущена",
   "event.system.setup_completed": "Создан начальный администратор {username}",
   "event.auth.login_success": "Вход пользователя {username}",
@@ -297,13 +282,11 @@
   "event.push.failed": "Ошибка рассылки через {module} для {recipient}",
   "event.classification.onnx_env_ready": "Среда классификации ONNX готова",
   "event.classification.model_downloaded": "Модель ONNX {model} загружена",
-
   "config.tab.system": "Общие",
   "config.tab.security": "Безопасность",
   "config.tab.smtp": "Почта SMTP",
   "config.tab.classification": "Классификация",
   "config.tab.frontend": "Газета",
-
   "config.group.basic": "Сайт и ядро",
   "config.group.logging": "Журналирование",
   "config.group.event": "Хранение событий",
@@ -316,7 +299,6 @@
   "config.group.engine": "Движок классификации",
   "config.group.slot": "Интерфейс классификации",
   "config.group.newspaper": "Отображение главной",
-
   "config.system_version.desc": "Версия системы",
   "config.system_version.hint": "Текущая версия сборки",
   "config.server_name.desc": "Название сайта",
@@ -337,11 +319,6 @@
   "config.event.max_count.hint": "Более старые записи сверх лимита удаляются",
   "config.event.max_days.desc": "Срок хранения дней",
   "config.event.max_days.hint": "События старше указанного числа дней удаляются",
-
-  "config.security.newspaper_visibility.desc": "Видимость газеты",
-  "config.security.newspaper_visibility.hint": "При ограничении гости перенаправляются на страницу входа",
-  "config.security.newspaper_visibility.public": "Публичная",
-  "config.security.newspaper_visibility.registered": "Только зарегистрированные",
   "config.security.allow_registration.desc": "Разрешить регистрацию",
   "config.security.allow_registration.hint": "Требует включённый SMTP для отправки писем активации",
   "config.security.default_role.desc": "ID роли по умолчанию",
@@ -354,7 +331,6 @@
   "config.security.jwt_refresh_days.hint": "Длительность сеанса при галочке запоминания",
   "config.security.max_login_attempts.desc": "Макс. неудачных попыток",
   "config.security.max_login_attempts.hint": "Временно блокирует аккаунт после порога",
-
   "config.smtp.enabled.desc": "Включить SMTP",
   "config.smtp.enabled.hint": "Используется для регистрации, сброса и почтовых дайджестов",
   "config.smtp.host.desc": "Хост SMTP",
@@ -375,14 +351,12 @@
   "config.smtp.test_recipient": "Тестовый получатель",
   "config.smtp.test_send": "Отправить тестовое письмо",
   "config.smtp.test_success": "Тестовое письмо доставлено",
-
   "config.push_policy.max_tasks.desc": "Макс. задач на пользователя",
   "config.push_policy.max_tasks.hint": "Лимит личных подписок на пользователя",
   "config.push_policy.max_schedules.desc": "Макс. слотов на задачу",
   "config.push_policy.max_schedules.hint": "Максимум временных точек на одну задачу",
   "config.push_policy.min_interval.desc": "Минимальный интервал мин",
   "config.push_policy.min_interval.hint": "Минимум минут между срабатываниями одной задачи",
-
   "config.mcp.enabled.desc": "Включить сервер MCP",
   "config.mcp.enabled.hint": "Разрешает ИИ-ассистентам обращаться к архиву по Streamable HTTP",
   "config.mcp.require_auth.desc": "Требовать Bearer-токен",
@@ -391,7 +365,6 @@
   "config.mcp.max_results.hint": "Ограничение записей за один вызов инструмента",
   "config.mcp.allow_content.desc": "Показывать текст статей",
   "config.mcp.allow_content.hint": "Включать полный текст в дополнение к заголовку и тегам",
-
   "config.classification.provider.desc": "Движок по умолчанию",
   "config.classification.provider.hint": "Глобальный движок для новых статей в очереди",
   "config.classification.provider.none": "Отключено",
@@ -424,7 +397,6 @@
   "config.classification.provider_label": "Активный провайдер",
   "config.classification.groups_label": "Группы тегов",
   "config.classification.tags_label": "Сохранённые теги",
-
   "config.ai.model.group.balanced": "Сбалансированные",
   "config.ai.model.group.chinese_optimized": "Оптимизированы для китайского",
   "config.ai.model.group.english_spanish_optimized": "Оптимизированы для EN/ES",
@@ -444,14 +416,13 @@
   "config.ai.model.desc.clip_vit_b_32": "Кросс-модальная модель выравнивания текста и изображений.",
   "config.ai.model.desc.bge_m3": "Мультиязычная модель длинного контекста для мощных серверов.",
   "config.ai.model.desc.german_bert": "Модель, настроенная для немецких статей.",
-
   "config.frontend.title.desc": "Заголовок шапки",
   "config.frontend.title.hint": "Главный заголовок на странице газеты",
   "config.frontend.subtitle.desc": "Подзаголовок",
   "config.frontend.subtitle.hint": "Подзаголовок под строкой даты",
-  "config.frontend.lookback_days.desc": "Дней в выборке",
+  "config.frontend.lookback_days.desc": "Глубина выборки (дни)",
   "config.frontend.lookback_days.hint": "Показывать статьи за указанное число дней",
-  "config.frontend.max_items.desc": "Макс. статей",
+  "config.frontend.max_items.desc": "Макс. записей",
   "config.frontend.max_items.hint": "Максимум статей при загрузке газеты",
   "config.frontend.theme.desc": "Тема по умолчанию",
   "config.frontend.theme.hint": "Тема оформления при открытии газеты",
@@ -472,7 +443,6 @@
   "config.frontend.show_source_filter.hint": "Разрешить читателям фильтровать новости по источнику",
   "config.frontend.allow_theme_switch.desc": "Выбор темы читателем",
   "config.frontend.allow_theme_switch.hint": "Отображать переключатель тем в шапке газеты",
-
   "permission_group.system": "Система",
   "permission_group.user_manager": "Пользователи",
   "permission_group.schedule": "Планировщик",
@@ -485,7 +455,6 @@
   "permission_group.classification": "Классификация",
   "permission_group.store": "Магазин расширений",
   "permission_group.mcp": "Сервер MCP",
-
   "permission.system.status.view": "Просмотр сводки и событий",
   "permission.system.config.view": "Просмотр настроек системы",
   "permission.system.config.edit": "Изменение настроек системы",
@@ -509,7 +478,6 @@
   "permission.store.manage": "Управление источниками и пакетами",
   "permission.mcp.view": "Просмотр настроек MCP и справки",
   "permission.mcp.edit": "Настройка MCP и управление токенами",
-
   "role.admin.desc": "Полный доступ к системе",
   "role.user.desc": "Обычный читатель и личные рассылки",
   "role.guest.desc": "Гость без авторизации, по умолчанию только просмотр газеты",
@@ -517,7 +485,6 @@
   "setup.activation_token_hint": "Введите токен из консоли сервера или config.yaml для защиты от несанкционированной настройки",
   "setup.activation_token_placeholder": "Токен из консоли или config.yaml",
   "error.SETUP_TOKEN_INVALID": "Неверный токен активации. Проверьте консоль или config.yaml",
-
   "users.tab.users": "Пользователи",
   "users.tab.roles": "Роли",
   "users.create_user": "Создать пользователя",
@@ -543,7 +510,6 @@
   "users.status.frozen": "Заблокирован",
   "users.status.banned": "Забанен",
   "users.status.disabled": "Отключён",
-
   "roles.create_role": "Создать роль",
   "roles.edit_role": "Изменить роль",
   "roles.allowed_modules": "Разрешённые модули источников",
@@ -560,7 +526,6 @@
   "roles.permissions": "Права доступа",
   "roles.system_badge": "Системная",
   "roles.admin_locked": "Права администратора заблокированы",
-
   "scraper.modules": "Модули сбора",
   "scraper.reload_modules": "Перезагрузить",
   "scraper.select_module": "Выберите модуль для настройки",
@@ -612,10 +577,8 @@
   "scraper.cls.use_system_limit": "Как в системе, 0 для полного текста",
   "scraper.cls.use_system_strategy": "Стратегия системы",
   "scraper.cls.save": "Сохранить правило",
-
   "module.test.passed": "Проверка пройдена",
   "module.test.failed": "Проверка не пройдена",
-
   "push.modules": "Модули рассылки",
   "push.tab.channels": "Каналы",
   "push.tab.themes": "Темы рассылки",
@@ -633,7 +596,6 @@
   "push.status.failed": "Ошибка",
   "push.send_test": "Отправить тест",
   "push.test_target_placeholder": "Тестовый получатель",
-
   "schedule.title": "Задачи расписания",
   "schedule.module": "Модуль",
   "schedule.task": "Задача",
@@ -648,7 +610,6 @@
   "schedule.status.success": "Успешно",
   "schedule.status.failed": "Ошибка",
   "schedule.save_all": "Сохранить расписание",
-
   "user_push.title": "Личные рассылки",
   "user_push.subtitle": "Настройте доставку дайджестов по выбранным каналам и стилям",
   "user_push.tasks": "Мои задачи",
@@ -662,14 +623,14 @@
   "user_push.select_task": "Выберите или создайте задачу",
   "user_push.add_rule": "Добавить подписку",
   "user_push.edit_rule": "Изменить подписку",
-  "user_push.channel": "Канал",
+  "user_push.channel": "Каналы доставки",
   "user_push.target": "Адрес получателя",
   "user_push.target_hint": "Если пусто, используется Email из профиля",
   "user_push.cron": "Расписание",
   "user_push.cron_hint": "Стандартный 5-польный Cron",
   "user_push.digest_title": "Заголовок дайджеста",
-  "user_push.max_items": "Макс. статей",
-  "user_push.lookback_hours": "Глубина часов",
+  "user_push.max_items": "Макс. записей",
+  "user_push.lookback_hours": "Глубина выборки (часы)",
   "user_push.sources": "Источники",
   "user_push.sources_hint": "Снимите все галочки, чтобы включить все источники",
   "user_push.last_pushed": "Последняя отправка",
@@ -690,14 +651,13 @@
   "user_push.cls_disabled": "Теги выкл.",
   "user_push.cls_disabled_hint": "Для источника отключена автоклассификация",
   "user_push.source_detail": "Правила источника",
-  "user_push.source_max_items": "Лимит статей источника",
-  "user_push.source_lookback": "Часы источника",
+  "user_push.source_max_items": "Макс. записей",
+  "user_push.source_lookback": "Глубина выборки (часы)",
   "user_push.summary_only": "Только краткая сводка",
   "user_push.tag_filter": "Фильтр по тегам",
   "user_push.tag_filter_hint": "Без выбора тегов включаются все статьи источника",
   "user_push.tag_match_any": "Любой из тегов",
   "user_push.tag_match_all": "Все теги",
-
   "classification.title": "Движок классификации",
   "classification.tab.engine": "Движок и модели",
   "classification.tab.profiles": "Профили тегов",
@@ -835,7 +795,6 @@
   "classification.job_cancelled": "{target} отменено",
   "classification.job_failed": "{target} ошибка",
   "classification.job_calculating": "Вычисление...",
-
   "data.title": "Собранные статьи и теги",
   "data.search_placeholder": "Поиск по заголовку, тексту, автору или тегам...",
   "data.all_modules": "Все модули",
@@ -862,7 +821,6 @@
   "data.empty": "Подходящие статьи не найдены",
   "data.remove_tag": "Удалить тег",
   "data.clear_selection": "Сбросить",
-
   "frontend_cfg.title": "Настройки страницы газеты",
   "frontend_cfg.themes_title": "Темы газеты",
   "theme.reload": "Обновить темы",
@@ -910,8 +868,8 @@
   "frontend_cfg.modules_desc": "Настройка видимости сборщиков и индивидуальных лимитов в газете",
   "frontend_cfg.col_module": "Модуль сбора",
   "frontend_cfg.col_visible": "Видимый",
-  "frontend_cfg.col_lookback": "Лимит дней",
-  "frontend_cfg.col_max_items": "Лимит статей",
+  "frontend_cfg.col_lookback": "Глубина выборки (дни)",
+  "frontend_cfg.col_max_items": "Макс. записей",
   "frontend_cfg.use_global": "Использовать общие",
   "frontend_cfg.save_general": "Сохранить вид",
   "frontend_cfg.save_modules": "Сохранить источники",
@@ -921,7 +879,6 @@
   "frontend_cfg.enabled_count": "Включено тем",
   "frontend_cfg.source_detail": "Правила показа и теги",
   "frontend_cfg.source_summary_only": "Только сводка",
-
   "newspaper.loading": "Загрузка статей...",
   "newspaper.empty": "Свежих статей нет",
   "newspaper.source_prefix": "Источник",
@@ -943,7 +900,6 @@
   "newspaper.retry": "Повторить",
   "newspaper.load_error": "Ошибка загрузки газеты",
   "newspaper.theme_label": "Тема",
-
   "mcp.title": "Сервер MCP новостного архива",
   "mcp.subtitle": "Предоставляет структурированный поиск новостей и фильтрацию OpenClaw и MCP-клиентам",
   "mcp.status_active": "Активен",
@@ -998,10 +954,10 @@
   "config.frontend.use_translated_summary.hint": "Использовать переведённую AI-сводку при наличии",
   "user_push.ai_display_title": "Показ AI-заголовка и сводки",
   "user_push.ai_display_hint": "Выберите замену исходных заголовков и вставку AI-сводки перед текстом",
-  "user_push.use_ai_title": "Использовать AI-заголовок",
-  "user_push.use_translated_title": "Использовать переведённый заголовок",
+  "user_push.use_ai_title": "Заменять заголовок на AI-заголовок",
+  "user_push.use_translated_title": "Предпочитать перевод заголовка",
   "user_push.use_ai_summary": "Показывать AI-сводку перед текстом",
-  "user_push.use_translated_summary": "Использовать переведённую сводку",
+  "user_push.use_translated_summary": "Предпочитать перевод сводки",
   "newspaper.ai_summary_badge": "AI-сводка",
   "classification.llm_chain.title": "Список активных моделей LLM",
   "classification.llm_chain.hint": "Выполняются сверху вниз с автоматическим резервным переключением",
@@ -1057,7 +1013,6 @@
   "data.ai_summary_label": "AI-сводка",
   "data.translated_title_label": "Перевод заголовка",
   "data.translated_summary_label": "Перевод сводки",
-
   "user_settings.tab.profile": "Профиль",
   "user_settings.tab.security": "Безопасность",
   "user_settings.security.force_banner": "Глобально включена обязательная 2FA. Привяжите TOTP или Passkey.",
@@ -1075,7 +1030,6 @@
   "user_settings.security.disable_btn": "Отключить 2FA",
   "user_settings.security.enabled_success": "2FA включена",
   "user_settings.security.disabled_success": "2FA отключена",
-
   "user_settings.passkey.title": "Ключи доступа WebAuthn",
   "user_settings.passkey.desc": "Беспарольный вход с помощью биометрии, Windows Hello или аппаратного ключа.",
   "user_settings.passkey.unsupported": "WebAuthn Passkey не поддерживается в текущем браузере.",
@@ -1087,13 +1041,10 @@
   "user_settings.passkey.added_success": "Passkey добавлен",
   "user_settings.passkey.deleted_success": "Passkey удалён",
   "user_settings.passkey.cancelled": "Операция Passkey отменена",
-
   "auth.passkey.or": "или",
   "auth.passkey.login_btn": "Войти с Passkey",
-
   "event.auth.passkey_added": "Пользователь {username} добавил Passkey {name}",
   "event.auth.passkey_removed": "Пользователь {username} удалил Passkey {name}",
-
   "auth.2fa.title": "Двухфакторная проверка",
   "auth.2fa.prompt": "Введите 6-значный код из приложения-аутентификатора.",
   "auth.2fa.code_label": "Код подтверждения",
@@ -1104,11 +1055,9 @@
   "auth.2fa.passkey_prompt": "Подтвердите вход зарегистрированным ключом Passkey.",
   "auth.2fa.passkey_btn": "Подтвердить с Passkey",
   "auth.2fa.passkey_unsupported": "WebAuthn Passkey не поддерживается этим браузером",
-
   "event.auth.2fa_failed": "Ошибка проверки 2FA для {username}",
   "event.auth.2fa_enabled": "Пользователь {username} включил 2FA",
   "event.auth.2fa_disabled": "Пользователь {username} отключил 2FA",
-
   "config.group.network_proxy": "Глобальный прокси",
   "config.proxy.enabled.desc": "Включить глобальный прокси",
   "config.proxy.enabled.hint": "Направляет загрузки магазина и плагины через настроенный прокси",
@@ -1116,17 +1065,14 @@
   "config.proxy.url.hint": "Поддержка http, https, socks5 и socks5h",
   "config.proxy.no_proxy.desc": "Исключения прокси",
   "config.proxy.no_proxy.hint": "Хосты через запятую без прокси",
-
   "config.security.force_2fa.desc": "Принудительная 2FA",
   "config.security.force_2fa.hint": "Требует обязательной настройки TOTP после входа для всех пользователей",
   "config.security.mcp_rate_limit_rpm.desc": "Лимит запросов MCP",
   "config.security.mcp_rate_limit_rpm.hint": "Максимум запросов MCP в минуту на пользователя, 0 без ограничений",
-
   "scraper.env_required_hint": "Сначала инициализируйте среду выполнения",
   "scraper.run_result_inserted": "Готово: получено {fetched}, добавлено новых {inserted}",
   "scraper.run_result_deduped": "Готово: получено {fetched}, все уже существуют",
   "scraper.run_result_empty": "Готово: источник не вернул записей",
-
   "config.proxy.section_title": "Исходящие сетевые прокси",
   "config.proxy.section_hint": "Централизованное управление прокси-профилями для модулей",
   "config.proxy.add_btn": "Добавить прокси",
@@ -1145,20 +1091,17 @@
   "config.proxy.module_card_title": "Исходящий сетевой прокси",
   "config.proxy.module_card_hint": "По умолчанию используется прямое соединение",
   "config.proxy.direct_option": "Прямое соединение без прокси",
-
   "roles.mcp_quota_title": "Квоты доступа MCP",
   "roles.mcp_rate_limit_rpm": "Макс. запросов в минуту",
   "roles.mcp_rate_limit_hint": "0 без лимита, по умолчанию 5 для обычных ролей",
   "roles.mcp_max_results": "Макс. статей за запрос",
   "roles.mcp_max_results_hint": "Запрос сверх лимита сразу вернёт HTTP 429",
   "roles.mcp_unlimited": "Без лимита RPM",
-
   "mcp.rename_token": "Переименовать токен",
   "mcp.rename_placeholder": "Новое имя токена",
   "mcp.show_token": "Показать полный токен",
   "mcp.hide_token": "Скрыть токен",
   "mcp.token_unavailable_legacy": "Старые токены нельзя раскрыть повторно",
-
   "schedule.tab.jobs": "Запланированные задачи",
   "schedule.tab.history": "История запусков",
   "schedule.history.filter_module": "Все модули",
@@ -1172,7 +1115,6 @@
   "schedule.history.duration": "Длительность мс",
   "schedule.history.started_at": "Начало",
   "schedule.history.empty": "Записей о запусках пока нет",
-
   "dashboard.check_update": "Проверить обновления",
   "dashboard.checking_update": "Проверка",
   "dashboard.include_prerelease": "Включая бета-версии",
@@ -1181,7 +1123,6 @@
   "dashboard.prerelease_badge": "Пре-релиз",
   "dashboard.view_release": "Открыть релиз",
   "dashboard.check_update_failed": "Не удалось проверить обновления",
-
   "event.classification.llm_fallback": "Модель {from_model} не ответила, переход на {to_model}",
   "classification.queue_batch_waiting": "Ожидание пакета",
   "classification.queue_batching": "Пакетная обработка",
@@ -1197,5 +1138,22 @@
   "classification.llm_wizard.batch_wait_full": "Ждать заполнения пакета",
   "classification.llm_wizard.batch_wait_seconds": "Ожидание в секундах",
   "classification.llm_wizard.batch_wait_preset_custom": "Своё время сек",
-  "classification.llm_chain.batch_badge": "Пакет {size}"
+  "classification.llm_chain.batch_badge": "Пакет {size}",
+  "user_push.show_tags": "Показывать теги",
+  "user_push.show_summary": "Показывать сводку",
+  "user_push.show_author": "Показывать автора",
+  "user_push.channels_required": "Выберите хотя бы один канал доставки",
+  "user_push.channels_hint": "Можно выбрать несколько каналов; если получатель не указан, для почты используется адрес профиля, для остальных — настройки модуля",
+  "frontend_cfg.override_global": "Переопределить общие настройки",
+  "frontend_cfg.override_global_hint": "При включении настройки этого источника переопределяют глобальные параметры выше",
+  "user_push.override_global": "Переопределить общие настройки",
+  "user_push.override_global_hint": "При включении настройки этого источника переопределяют глобальные параметры выше",
+  "scraper.bili_auto_followings": "Импорт подписок",
+  "scraper.bili_auto_followings_ok": "Импортировано {count} отслеживаемых авторов из Bilibili",
+  "scraper.bili_auto_followings_empty": "В этом аккаунте Bilibili нет подписок",
+  "scraper.bili_auto_followings_need_login": "Сначала войдите по QR-коду или укажите действующий Cookie Bilibili",
+  "scraper.bili_uid_lookup_failed": "Не удалось получить имя для UID {uid}, добавлен только UID",
+  "store.updates_available": "Доступно обновлений расширений: {count}",
+  "store.updates_filter": "Обновления",
+  "store.installed_version": "Установлено"
 }

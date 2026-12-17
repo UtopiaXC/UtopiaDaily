@@ -41,13 +41,13 @@
         "zh_CN": "获取 Bangumi 每日放送新番与个人追番列表最近更新",
         "zh_TW": "擷取 Bangumi 每日放送新番與個人追番清單最近更新"
       },
-      "version": "0.0.1",
+      "version": "0.0.2",
       "min_core_version": "0.2.0",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": true,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bangumi_anime-0.0.1.zip",
-      "sha256": "61c28929549d67b4ede38ef0ddcacc23654839303a3dd7d94b85e633bcd50562",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bangumi_anime-0.0.2.zip",
+      "sha256": "77a3c368f60e83f0cbd8acae67c1acba12df38025f3e95174f5725c4643a7d2a",
       "tags": [
         "anime",
         "bangumi",
@@ -88,13 +88,13 @@
         "zh_CN": "抓取 B 站全站热门排行榜及指定 UP 主最新投稿视频",
         "zh_TW": "擷取 Bilibili 全站熱門排行榜與指定 UP 主最新投稿影片"
       },
-      "version": "0.0.1",
+      "version": "0.0.2",
       "min_core_version": "0.2.0",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": true,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bilibili_ranking_and_update-0.0.1.zip",
-      "sha256": "f4c17b2441d0b8a958c9f7f6b7c9c4787eaea1d7ec104779fc653afcfb5c187e",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bilibili_ranking_and_update-0.0.2.zip",
+      "sha256": "eced9d4e6e5d0fca1f55b890a5c683f2ac21abfce06299a1ccb9cd9353ef1d58",
       "tags": [
         "video",
         "bilibili",
@@ -1023,13 +1023,13 @@
         "zh_CN": "紧凑高效的时间线信息流布局",
         "zh_TW": "緊湊高效的時間線資訊流版面"
       },
-      "version": "0.0.1",
+      "version": "0.0.2",
       "min_core_version": "0.2.0",
       "author": "UtopiaXC",
       "runtime": "",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feed-0.0.1.zip",
-      "sha256": "a6e65a67b55d47a4bab7ff11f6ea29fdda1237aacce4ad719af107700f2e6b29",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feed-0.0.2.zip",
+      "sha256": "c1d4605c1541a9013c1af2654a7eaee15a735c24ed885a6b51f631d1ed7b6bde",
       "tags": [
         "timeline",
         "compact"
@@ -1069,13 +1069,13 @@
         "zh_CN": "现代极简瀑布流卡片排版风格",
         "zh_TW": "現代極簡瀑布流卡片排版風格"
       },
-      "version": "0.0.1",
+      "version": "0.0.2",
       "min_core_version": "0.2.0",
       "author": "UtopiaXC",
       "runtime": "",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/modern-0.0.1.zip",
-      "sha256": "31150f5d25376f0589bf5b99fbe59547a64214fe606214e3b4a582faa590aa25",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/modern-0.0.2.zip",
+      "sha256": "d6619baa3d9689ae3b05431b5d3b3c36a425229905eba8bb39212e2db9cd3870",
       "tags": [
         "masonry",
         "minimal",

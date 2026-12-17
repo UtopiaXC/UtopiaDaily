@@ -77,7 +77,7 @@
                             <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('setup.base_url') }}</label>
                             <div class="relative group flex items-center">
                                 <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
-                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-60 max-w-[calc(100vw-3rem)] p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('setup.base_url_hint') }}
                                 </div>
                             </div>
@@ -138,7 +138,7 @@
                             <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('setup.admin_username') }}</label>
                             <div class="relative group flex items-center">
                                 <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
-                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-56 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-56 max-w-[calc(100vw-3rem)] p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('setup.admin_username_hint') }}
                                 </div>
                             </div>
@@ -160,7 +160,7 @@
                             <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('setup.admin_password') }}</label>
                             <div class="relative group flex items-center">
                                 <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
-                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-48 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-48 max-w-[calc(100vw-3rem)] p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('auth.register.password_hint') }}
                                 </div>
                             </div>
@@ -176,7 +176,7 @@
                             <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('setup.activation_token') }}</label>
                             <div class="relative group flex items-center">
                                 <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
-                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-60 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-60 max-w-[calc(100vw-3rem)] p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('setup.activation_token_hint') }}
                                 </div>
                             </div>
@@ -222,7 +222,7 @@
                         <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('auth.register.username') }}</label>
                         <div class="relative group flex items-center">
                             <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
-                            <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-56 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                            <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-56 max-w-[calc(100vw-3rem)] p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                 {{ t('auth.register.username_hint') }}
                             </div>
                         </div>
@@ -242,7 +242,7 @@
                         <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('auth.register.password') }}</label>
                         <div class="relative group flex items-center">
                             <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
-                            <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-48 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                            <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-48 max-w-[calc(100vw-3rem)] p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                 {{ t('auth.register.password_hint') }}
                             </div>
                         </div>
@@ -294,7 +294,7 @@
                         <label class="text-gray-700 dark:text-gray-300 text-sm font-medium">{{ t('auth.reset.new_password') }}</label>
                         <div class="relative group flex items-center">
                             <span class="material-icons text-gray-400 text-sm cursor-help hover:text-emerald-500">help_outline</span>
-                            <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-48 p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                            <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-48 max-w-[calc(100vw-3rem)] p-2 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                 {{ t('auth.register.password_hint') }}
                             </div>
                         </div>

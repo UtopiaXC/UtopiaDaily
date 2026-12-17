@@ -48,8 +48,8 @@
             </div>
         </div>
 
-        <div v-if="activeTab === 'jobs'" class="p-5 flex-1 overflow-y-auto">
-            <div class="overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
+        <div v-if="activeTab === 'jobs'" class="p-0 sm:p-4 md:p-5 flex-1 overflow-y-auto">
+            <div class="hidden md:block overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
                     <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <tr>
@@ -151,9 +151,87 @@
                     </tbody>
                 </table>
             </div>
+
+            <div class="md:hidden space-y-3">
+                <div v-if="loading && jobs.length === 0" class="py-10 text-center text-slate-400 text-xs">
+                    {{ t('common.loading') }}
+                </div>
+                <div v-else-if="jobs.length === 0" class="py-10 text-center text-slate-400 text-xs">
+                    {{ t('common.no_data') }}
+                </div>
+                <div
+                    v-for="job in jobs"
+                    :key="'mj-' + job.id"
+                    class="ui-card p-3.5 space-y-3"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-slate-900 dark:text-white break-words">
+                                {{ t(job.module_name, job.module_id) }}
+                            </div>
+                            <div class="text-xs font-medium text-slate-700 dark:text-slate-300 mt-0.5 break-words">
+                                {{ t(job.name_key, job.task_key) }}
+                            </div>
+                            <div v-if="hasTranslation(job.description_key)" class="text-[11px] text-slate-400 mt-0.5">
+                                {{ t(job.description_key) }}
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                            <input
+                                type="checkbox"
+                                v-model="job.enabled"
+                                :disabled="!canEdit"
+                                class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
+                            >
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                            {{ t('schedule.cron') }}
+                        </label>
+                        <input
+                            v-model="job.cron_expr"
+                            type="text"
+                            :disabled="!canEdit"
+                            class="ui-input w-full font-mono text-xs py-1.5 px-2.5"
+                        >
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span :class="statusBadgeClass(job.last_status)" class="px-2 py-0.5 text-[11px] font-medium rounded border">
+                                {{ t('schedule.status.' + (job.last_status || 'idle'), job.last_status || 'idle') }}
+                            </span>
+                            <button
+                                v-if="job.last_error"
+                                @click="openError(job)"
+                                class="text-rose-500 hover:text-rose-700 flex items-center"
+                            >
+                                <span class="material-icons text-[16px]">error_outline</span>
+                            </button>
+                            <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                {{ job.last_run_at ? formatDate(job.last_run_at) : t('schedule.never') }}
+                            </span>
+                        </div>
+
+                        <button
+                            v-if="canEdit"
+                            @click="runJob(job)"
+                            :disabled="runningId === job.id"
+                            class="ui-btn-secondary text-xs py-1 px-2.5"
+                        >
+                            <span class="material-icons text-[14px]" :class="{ 'animate-spin': runningId === job.id }">
+                                {{ runningId === job.id ? 'sync' : 'play_arrow' }}
+                            </span>
+                            <span>{{ runningId === job.id ? t('common.running') : t('schedule.run_now') }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div v-else class="p-5 flex-1 overflow-y-auto space-y-4">
+        <div v-else class="p-0 sm:p-4 md:p-5 flex-1 overflow-y-auto space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3 items-center">
                 <CustomSelect v-model="historyFilters.module_id" :options="historyModuleOptions" />
                 <CustomSelect v-model="historyFilters.task_key" :options="historyTaskOptions" />
@@ -165,7 +243,7 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
+            <div class="hidden md:block overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
                     <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <tr>
@@ -218,6 +296,40 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <div class="md:hidden space-y-2.5">
+                <div v-if="loadingHistory && historyItems.length === 0" class="py-10 text-center text-slate-400 text-xs">{{ t('common.loading') }}</div>
+                <div v-else-if="historyItems.length === 0" class="py-10 text-center text-slate-400 text-xs">{{ t('schedule.history.empty') }}</div>
+                <div
+                    v-for="log in historyItems"
+                    :key="'mh-' + log.id"
+                    class="ui-card p-3.5 space-y-2 text-xs"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900 dark:text-white break-words">{{ t(log.module_name_key, log.module_id) }}</div>
+                            <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ log.task_key }}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span :class="statusBadgeClass(log.status)" class="px-2 py-0.5 text-[11px] font-medium rounded border">
+                                {{ t('schedule.status.' + log.status, log.status) }}
+                            </span>
+                            <button
+                                v-if="log.error_message"
+                                @click="errorModal = { show: true, message: log.error_message }"
+                                class="text-rose-500 hover:text-rose-700 flex items-center"
+                            >
+                                <span class="material-icons text-[16px]">error_outline</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                        <span>{{ log.trigger_type === 'schedule' ? t('schedule.history.trigger_schedule') : t('schedule.history.trigger_manual') }}</span>
+                        <span>{{ t('schedule.history.fetched') }}: {{ log.fetched_count }} · {{ t('schedule.history.inserted') }}: {{ log.inserted_count }} · {{ log.duration_ms }}ms</span>
+                    </div>
+                    <div class="text-[11px] font-mono text-slate-400">{{ formatDate(log.started_at) }}</div>
+                </div>
             </div>
 
             <div v-if="historyTotalPages > 1" class="flex items-center justify-between text-xs text-slate-500 pt-1">

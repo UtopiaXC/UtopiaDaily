@@ -9,12 +9,10 @@
   "module.bangumi_anime.config.include_watching.hint": "追踪状态为在看的动画剧集最新播出的话数",
   "module.bangumi_anime.config.include_wish.desc": "包含想看番剧",
   "module.bangumi_anime.config.include_wish.hint": "关注想看清单中近期更新播出的动画",
-  "module.bangumi_anime.config.include_collect_airing.desc": "包含连载中已看清单",
-  "module.bangumi_anime.config.include_collect_airing.hint": "跟踪已标记看过但仍在播出或最近有新集更新的作品",
   "module.bangumi_anime.config.user_agent.desc": "请求 User-Agent",
   "module.bangumi_anime.config.user_agent.hint": "Bangumi API 要求的合规客户端标识字符串",
   "module.bangumi_anime.task.fetch_calendar.name": "获取每日放送新番表",
   "module.bangumi_anime.task.fetch_calendar.desc": "拉取 Bangumi 今日及本周放送动画列表",
   "module.bangumi_anime.task.fetch_collections.name": "检查追番更新提醒",
-  "module.bangumi_anime.task.fetch_collections.desc": "拉取个人追番列表中正在播出与最新更新的剧集"
+  "module.bangumi_anime.task.fetch_collections.desc": "只拉取个人在看与想看清单中今日更新播出的剧集"
 }

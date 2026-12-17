@@ -199,6 +199,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				scraperView.GET("/proxies", deps.Scraper.ListProxyOptions)
 				scraperView.GET("/modules/:id", deps.Scraper.Detail)
 				scraperView.GET("/modules/:id/access", deps.Scraper.GetModuleAccess)
+				scraperView.GET("/bilibili/uploader", deps.Scraper.LookupBilibiliUploader)
 			}
 
 			scraperEdit := dash.Group("/scraper")
@@ -215,6 +216,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				scraperEdit.POST("/modules/:id/tasks/:task/run", deps.Scraper.RunTask)
 				scraperEdit.POST("/bilibili/qrcode/generate", deps.Scraper.GenerateBilibiliQR)
 				scraperEdit.GET("/bilibili/qrcode/poll", deps.Scraper.PollBilibiliQR)
+				scraperEdit.POST("/bilibili/followings", deps.Scraper.FetchBilibiliFollowings)
 			}
 
 			pushView := dash.Group("/push")
@@ -344,6 +346,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				{
 					storeView.GET("/repositories", deps.Store.ListRepositories)
 					storeView.GET("/catalog", deps.Store.ListCatalog)
+					storeView.GET("/updates", deps.Store.CheckUpdates)
 					storeView.GET("/installations", deps.Store.ListInstallations)
 				}
 

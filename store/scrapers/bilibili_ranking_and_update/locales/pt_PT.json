@@ -10,5 +10,7 @@
   "module.bilibili_ranking_and_update.task.fetch_ranking.name": "Obter classificação de tendências",
   "module.bilibili_ranking_and_update.task.fetch_ranking.desc": "Obtém os vídeos em tendência em todo o Bilibili",
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Obter novidades de criadores",
-  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Obtém os vídeos mais recentes dos criadores configurados"
+  "module.bilibili_ranking_and_update.task.fetch_update.desc": "Obtém os vídeos mais recentes dos criadores configurados",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Dias máximos de histórico",
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Obtém apenas vídeos publicados nos últimos N dias (predefinição: 1)"
 }

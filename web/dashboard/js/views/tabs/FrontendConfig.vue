@@ -23,7 +23,7 @@
             <p class="text-xs">{{ t('common.loading') }}</p>
         </div>
 
-        <div v-else class="p-5 space-y-5 overflow-y-auto flex-1">
+        <div v-else class="p-0 sm:p-2 md:p-4 space-y-5 overflow-y-auto flex-1">
             <!-- Newspaper Theme Summary Card -->
             <div class="ui-card">
                 <div class="ui-card-header flex-wrap gap-2">
@@ -34,14 +34,12 @@
                         </span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button
+                        <StoreButton
                             v-if="canViewStore"
+                            :kinds="['newspaper_theme']"
+                            :t="t"
                             @click="storeOpen = true"
-                            class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
-                        >
-                            <span class="material-icons text-[15px]">storefront</span>
-                            <span>{{ t('store.button') }}</span>
-                        </button>
+                        />
                         <button
                             @click="studioOpen = true"
                             class="ui-btn-primary text-xs py-1.5 px-3"
@@ -98,7 +96,7 @@
                             </label>
                             <div v-if="conf.hint" class="relative group flex items-center">
                                 <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-60 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t(conf.hint) }}
                                 </div>
                             </div>
@@ -171,7 +169,7 @@
                                 >
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="text-sm font-medium text-slate-900 dark:text-white truncate">
+                                        <span class="text-sm font-medium text-slate-900 dark:text-white break-words">
                                             {{ t(mod.module_name, mod.module_id) }}
                                         </span>
                                         <span
@@ -225,46 +223,97 @@
                             v-if="expandedSources[mod.module_id]"
                             class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-200/80 dark:border-white/[0.09] space-y-3 bg-white/70 dark:bg-[#222227]"
                         >
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                                        {{ t('frontend_cfg.col_lookback') }}
-                                    </label>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-white/[0.06]">
+                                <label class="inline-flex items-start sm:items-center gap-2 cursor-pointer">
                                     <input
-                                        v-model="mod.lookback_days_override"
-                                        type="number"
-                                        min="0"
+                                        type="checkbox"
+                                        v-model="mod.override_global"
+                                        @change="onToggleOverride(mod)"
                                         :disabled="!canEdit"
-                                        :placeholder="t('frontend_cfg.use_global')"
-                                        class="ui-input py-1.5 text-xs font-mono"
+                                        class="mt-0.5 sm:mt-0 rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0"
                                     >
-                                </div>
+                                    <div>
+                                        <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                            {{ t('frontend_cfg.override_global') }}
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                                            {{ t('frontend_cfg.override_global_hint') }}
+                                        </div>
+                                    </div>
+                                </label>
 
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                                        {{ t('frontend_cfg.col_max_items') }}
-                                    </label>
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
                                     <input
-                                        v-model="mod.max_items_override"
-                                        type="number"
-                                        min="0"
+                                        type="checkbox"
+                                        v-model="mod.summary_only"
                                         :disabled="!canEdit"
-                                        :placeholder="t('frontend_cfg.use_global')"
-                                        class="ui-input py-1.5 text-xs font-mono"
+                                        class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                                     >
-                                </div>
+                                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                        {{ t('frontend_cfg.source_summary_only') }}
+                                    </span>
+                                </label>
+                            </div>
 
-                                <div class="pb-1">
-                                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <div v-if="mod.override_global" class="space-y-3 rounded-lg border border-emerald-200/70 dark:border-[#63e2b7]/20 bg-emerald-50/30 dark:bg-emerald-950/10 p-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                            {{ t('frontend_cfg.col_lookback') }}
+                                        </label>
                                         <input
-                                            type="checkbox"
-                                            v-model="mod.summary_only"
+                                            v-model="mod.lookback_days_override"
+                                            type="number"
+                                            min="0"
                                             :disabled="!canEdit"
-                                            class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
+                                            :placeholder="t('frontend_cfg.use_global')"
+                                            class="ui-input py-1.5 text-xs font-mono"
                                         >
-                                        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
-                                            {{ t('frontend_cfg.source_summary_only') }}
-                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                            {{ t('frontend_cfg.col_max_items') }}
+                                        </label>
+                                        <input
+                                            v-model="mod.max_items_override"
+                                            type="number"
+                                            min="0"
+                                            :disabled="!canEdit"
+                                            :placeholder="t('frontend_cfg.use_global')"
+                                            class="ui-input py-1.5 text-xs font-mono"
+                                        >
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" v-model="mod.show_tags" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
+                                        <span>{{ t('config.frontend.show_tags.desc') }}</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" v-model="mod.show_summary" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
+                                        <span>{{ t('config.frontend.show_summary.desc') }}</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" v-model="mod.show_author" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
+                                        <span>{{ t('config.frontend.show_author.desc') }}</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" v-model="mod.use_ai_title" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
+                                        <span>{{ t('config.frontend.use_ai_title.desc') }}</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" v-model="mod.use_translated_title" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
+                                        <span>{{ t('config.frontend.use_translated_title.desc') }}</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" v-model="mod.use_ai_summary" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
+                                        <span>{{ t('config.frontend.use_ai_summary.desc') }}</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" v-model="mod.use_translated_summary" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
+                                        <span>{{ t('config.frontend.use_translated_summary.desc') }}</span>
                                     </label>
                                 </div>
                             </div>
@@ -312,11 +361,12 @@ import http, { formatAPIError } from '../../utils/http.js';
 import CustomSelect from '../../components/CustomSelect.vue';
 import NewspaperThemeModal from '../../components/NewspaperThemeModal.vue';
 import StoreModal from '../../components/StoreModal.vue';
+import StoreButton from '../../components/StoreButton.vue';
 import SourceClassificationTagFilter from '../../components/SourceClassificationTagFilter.vue';
 import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 
 export default {
-    components: { CustomSelect, NewspaperThemeModal, StoreModal, SourceClassificationTagFilter, AutoSaveStatus },
+    components: { CustomSelect, NewspaperThemeModal, StoreModal, StoreButton, SourceClassificationTagFilter, AutoSaveStatus },
     props: ['t', 'currentUser', 'currentLocale'],
     inject: {
         showToast: { from: 'showToast' },
@@ -418,8 +468,16 @@ export default {
                 this.sourceClassification = Array.isArray(modPayload.source_classification) ? modPayload.source_classification : [];
                 this.moduleConfigs = modList.map(m => ({
                     ...m,
+                    override_global: Boolean(m.override_global),
                     lookback_days_override: m.lookback_days_override > 0 ? m.lookback_days_override : '',
                     max_items_override: m.max_items_override > 0 ? m.max_items_override : '',
+                    show_tags: m.show_tags !== false,
+                    show_summary: Boolean(m.show_summary),
+                    show_author: m.show_author !== false,
+                    use_ai_title: Boolean(m.use_ai_title),
+                    use_translated_title: Boolean(m.use_translated_title),
+                    use_ai_summary: Boolean(m.use_ai_summary),
+                    use_translated_summary: Boolean(m.use_translated_summary),
                     summary_only: Boolean(m.summary_only),
                     tag_match_mode: m.tag_match_mode || 'any',
                     tag_ids: Array.isArray(m.tag_ids) ? m.tag_ids : []
@@ -451,6 +509,32 @@ export default {
                 this.savingGeneral = false;
             }
         },
+        globalConfigBool(key, defVal) {
+            const c = (this.configs || []).find(item => item.key === key);
+            if (!c || c.value === undefined || c.value === '') return defVal;
+            return String(c.value).toLowerCase() === 'true';
+        },
+        globalConfigInt(key, defVal) {
+            const c = (this.configs || []).find(item => item.key === key);
+            const n = parseInt(c?.value, 10);
+            return Number.isFinite(n) && n > 0 ? n : defVal;
+        },
+        onToggleOverride(mod) {
+            if (!mod.override_global) return;
+            if (!mod.lookback_days_override) {
+                mod.lookback_days_override = this.globalConfigInt('newspaper_lookback_days', 3);
+            }
+            if (!mod.max_items_override) {
+                mod.max_items_override = this.globalConfigInt('newspaper_max_items', 100);
+            }
+            mod.show_tags = this.globalConfigBool('newspaper_show_tags', true);
+            mod.show_summary = this.globalConfigBool('newspaper_show_summary', false);
+            mod.show_author = this.globalConfigBool('newspaper_show_author', true);
+            mod.use_ai_title = this.globalConfigBool('newspaper_use_ai_title', false);
+            mod.use_translated_title = this.globalConfigBool('newspaper_use_translated_title', false);
+            mod.use_ai_summary = this.globalConfigBool('newspaper_use_ai_summary', false);
+            mod.use_translated_summary = this.globalConfigBool('newspaper_use_translated_summary', false);
+        },
         clsMeta(moduleId) {
             return (this.sourceClassification || []).find(m => m.module_id === moduleId) || null;
         },
@@ -464,8 +548,16 @@ export default {
             const items = this.moduleConfigs.map((m, idx) => ({
                 module_id: m.module_id,
                 visible: Boolean(m.visible),
+                override_global: Boolean(m.override_global),
                 lookback_days_override: Math.max(0, parseInt(m.lookback_days_override, 10) || 0),
                 max_items_override: Math.max(0, parseInt(m.max_items_override, 10) || 0),
+                show_tags: m.show_tags !== false,
+                show_summary: Boolean(m.show_summary),
+                show_author: m.show_author !== false,
+                use_ai_title: Boolean(m.use_ai_title),
+                use_translated_title: Boolean(m.use_translated_title),
+                use_ai_summary: Boolean(m.use_ai_summary),
+                use_translated_summary: Boolean(m.use_translated_summary),
                 summary_only: Boolean(m.summary_only),
                 tag_match_mode: m.tag_match_mode === 'all' ? 'all' : 'any',
                 tag_ids: Array.isArray(m.tag_ids) ? m.tag_ids : [],

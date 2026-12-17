@@ -107,7 +107,7 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
+                <table class="hidden md:table min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
                     <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <tr>
                             <th class="px-4 py-2.5 text-left font-semibold">{{ t('classification.queue_col_article') }}</th>
@@ -179,6 +179,53 @@
                         </tr>
                     </tbody>
                 </table>
+
+                <div class="md:hidden divide-y divide-slate-200 dark:divide-white/[0.08] bg-white dark:bg-[#18181c]">
+                    <div v-if="queueTasks.length === 0" class="px-4 py-8 text-center text-xs text-slate-400">
+                        {{ t('classification.no_tasks') }}
+                    </div>
+                    <div v-for="task in queueTasks" :key="'mq-' + task.id" class="p-3.5 space-y-2 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <button
+                                type="button"
+                                @click="$emit('open-detail', task.id)"
+                                class="text-left font-semibold text-sm text-slate-900 dark:text-white hover:text-[#18a058] break-words flex-1 min-w-0"
+                            >
+                                {{ plainText(task.article_title) || `#${task.result_id}` }}
+                            </button>
+                            <span class="text-[10px] px-2 py-0.5 rounded border font-medium shrink-0" :class="taskStatusClass(task.status)">
+                                {{ t('classification.queue_' + task.status, task.status) }}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            <span>{{ task.article_source || (task.module_name_key ? t(task.module_name_key, task.module_id) : task.module_id) }}</span>
+                            <span class="font-mono">{{ task.provider || '-' }}<template v-if="task.model_name"> / {{ task.model_name }}</template></span>
+                        </div>
+                        <div v-if="task.error_message" class="text-xs text-rose-600 dark:text-rose-400 break-all">{{ task.error_message }}</div>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <span class="text-[11px] font-mono text-slate-400">{{ formatDateTime(task.finished_at || task.started_at || task.created_at) }}</span>
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" @click="$emit('open-detail', task.id)" class="ui-btn-secondary text-xs py-1 px-2">
+                                    {{ t('classification.queue_details') }}
+                                </button>
+                                <button
+                                    v-if="canEdit && (task.status === 'pending' || task.status === 'batch_waiting')"
+                                    @click="$emit('cancel-task', task.id)"
+                                    class="ui-btn-secondary text-xs py-1 px-2 text-rose-600 dark:text-rose-400"
+                                >
+                                    {{ t('classification.queue_cancel') }}
+                                </button>
+                                <button
+                                    v-else-if="canEdit && (task.status === 'failed' || task.status === 'cancelled' || task.status === 'skipped')"
+                                    @click="$emit('retry-task', task.id)"
+                                    class="ui-btn-secondary text-xs py-1 px-2 text-[#18a058] dark:text-[#63e2b7]"
+                                >
+                                    {{ t('classification.queue_retry') }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div v-if="queueTotalPages > 1" class="px-4 py-3 border-t border-slate-200 dark:border-white/[0.09] flex items-center justify-between text-xs text-slate-500">

@@ -1,6 +1,12 @@
 package service
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/config"
+	"github.com/UtopiaXC/UtopiaDaily/internal/model"
+)
 
 func TestValidateAndBuildSchedules(t *testing.T) {
 	svc := &PushService{}
@@ -77,6 +83,80 @@ func TestValidateAndBuildSchedules(t *testing.T) {
 		}
 		if _, err := svc.validateAndBuildSchedules(in, quotas); err == nil {
 			t.Fatal("expected invalid time format error, got nil")
+		}
+	})
+}
+
+func TestMultiChannelAndPerSourceDisplayHelpers(t *testing.T) {
+	t.Run("normalizePushModuleIDs deduplicates and preserves order", func(t *testing.T) {
+		got := normalizePushModuleIDs(UserPushSubscriptionDTO{
+			PushModuleID:  "smtp_pusher",
+			PushModuleIDs: []string{" telegram_pusher ", "smtp_pusher", "telegram_pusher", ""},
+		})
+		if len(got) != 2 || got[0] != "telegram_pusher" || got[1] != "smtp_pusher" {
+			t.Fatalf("unexpected channels: %#v", got)
+		}
+
+		fallback := normalizePushModuleIDs(UserPushSubscriptionDTO{PushModuleID: "bark_pusher"})
+		if len(fallback) != 1 || fallback[0] != "bark_pusher" {
+			t.Fatalf("unexpected fallback: %#v", fallback)
+		}
+	})
+
+	t.Run("subscriptionChannelIDs reads channels and falls back cleanly", func(t *testing.T) {
+		got := subscriptionChannelIDs(model.UserPushSubscription{
+			PushModuleID: "smtp_pusher",
+			Channels: []model.UserPushChannel{
+				{PushModuleID: "smtp_pusher"},
+				{PushModuleID: "dingtalk_pusher"},
+			},
+		})
+		if len(got) != 2 || got[0] != "smtp_pusher" || got[1] != "dingtalk_pusher" {
+			t.Fatalf("unexpected subscription channels: %#v", got)
+		}
+	})
+
+	t.Run("toDigestArticleWithDisplay honors showTags, showSummary, showAuthor and independent translation flags", func(t *testing.T) {
+		now := time.Now().UTC()
+		res := model.ScraperResult{
+			Title:             "Original Title",
+			Summary:           "Original Summary",
+			Content:           "Full body text",
+			Author:            "Alice",
+			Source:            "FeedSource",
+			FromURL:           "https://example.com/1",
+			AITitle:           "AI Title",
+			AISummary:         "AI Summary",
+			TranslatedTitle:   "翻译标题",
+			TranslatedSummary: "翻译摘要",
+			DatetimeReleased:  now,
+			ResultTags: []model.ScraperResultTag{
+				{Tag: &model.Tag{Name: "Tech"}},
+			},
+		}
+
+		hidden := toDigestArticleWithDisplay(res, false, false, false, false, false, true, false, true)
+		if len(hidden.Tags) != 0 {
+			t.Fatalf("expected tags hidden, got %#v", hidden.Tags)
+		}
+		if hidden.Author != "" {
+			t.Fatalf("expected author hidden, got %q", hidden.Author)
+		}
+		if hidden.Title != "翻译标题" {
+			t.Fatalf("expected translated title independently selected, got %q", hidden.Title)
+		}
+
+		shown := toDigestArticleWithDisplay(res, false, true, true, true, true, false, true, false)
+		if len(shown.Tags) != 1 || shown.Tags[0] != "Tech" || shown.Author != "Alice" || shown.Title != "AI Title" || shown.Summary != "AI Summary" {
+			t.Fatalf("unexpected shown digest article: %#v", shown)
+		}
+	})
+
+	t.Run("newspaper_visibility is removed from system config schema", func(t *testing.T) {
+		for _, spec := range config.SystemFieldRegistry() {
+			if spec.Key == "newspaper_visibility" {
+				t.Fatal("newspaper_visibility should be removed from schema")
+			}
 		}
 	})
 }

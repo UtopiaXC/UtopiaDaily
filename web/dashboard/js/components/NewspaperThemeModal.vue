@@ -11,22 +11,19 @@
                         </h3>
                         <div class="relative group flex items-center">
                             <span class="material-icons text-slate-400 text-[16px] cursor-help hover:text-emerald-500">help_outline</span>
-                            <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal">
+                            <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-64 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal">
                                 {{ t('theme.studio_hint') }}
                             </div>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <button
+                        <StoreButton
                             v-if="canViewStore"
-                            type="button"
+                            :kinds="['newspaper_theme']"
+                            :t="t"
                             @click="$emit('open-store')"
-                            class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
-                        >
-                            <span class="material-icons text-[15px]">storefront</span>
-                            <span>{{ t('store.button') }}</span>
-                        </button>
+                        />
                         <button
                             v-if="canEdit"
                             type="button"
@@ -98,7 +95,7 @@
                         <!-- Top Toolbar -->
                         <div v-if="selectedTheme" class="px-4 py-2.5 border-b border-slate-200 dark:border-white/[0.09] flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#18181c]">
                             <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                                <span class="text-sm font-semibold text-slate-900 dark:text-white break-words">
                                     {{ t(selectedTheme.name, selectedTheme.theme_id) }}
                                 </span>
                                 <span class="text-[11px] font-mono text-slate-400">v{{ selectedTheme.version }}</span>
@@ -281,9 +278,10 @@
 <script>
 import http, { formatAPIError } from '../utils/http.js';
 import CustomSelect from './CustomSelect.vue';
+import StoreButton from './StoreButton.vue';
 
 export default {
-    components: { CustomSelect },
+    components: { CustomSelect, StoreButton },
     props: {
         show: Boolean,
         themes: { type: Array, default: () => [] },

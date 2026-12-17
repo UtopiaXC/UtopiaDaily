@@ -14,8 +14,16 @@ type NewspaperModuleConfigDTO struct {
 	ModuleName           string `json:"module_name"`
 	ModuleEnabled        bool   `json:"module_enabled"`
 	Visible              bool   `json:"visible"`
+	OverrideGlobal       bool   `json:"override_global"`
 	LookbackDaysOverride int    `json:"lookback_days_override"`
 	MaxItemsOverride     int    `json:"max_items_override"`
+	ShowTags             bool   `json:"show_tags"`
+	ShowSummary          bool   `json:"show_summary"`
+	ShowAuthor           bool   `json:"show_author"`
+	UseAITitle           bool   `json:"use_ai_title"`
+	UseTranslatedTitle   bool   `json:"use_translated_title"`
+	UseAISummary         bool   `json:"use_ai_summary"`
+	UseTranslatedSummary bool   `json:"use_translated_summary"`
 	SummaryOnly          bool   `json:"summary_only"`
 	TagMatchMode         string `json:"tag_match_mode"`
 	TagIDs               []uint `json:"tag_ids"`
@@ -25,8 +33,16 @@ type NewspaperModuleConfigDTO struct {
 type NewspaperModuleConfigInput struct {
 	ModuleID             string `json:"module_id"`
 	Visible              bool   `json:"visible"`
+	OverrideGlobal       bool   `json:"override_global"`
 	LookbackDaysOverride int    `json:"lookback_days_override"`
 	MaxItemsOverride     int    `json:"max_items_override"`
+	ShowTags             *bool  `json:"show_tags"`
+	ShowSummary          bool   `json:"show_summary"`
+	ShowAuthor           *bool  `json:"show_author"`
+	UseAITitle           bool   `json:"use_ai_title"`
+	UseTranslatedTitle   bool   `json:"use_translated_title"`
+	UseAISummary         bool   `json:"use_ai_summary"`
+	UseTranslatedSummary bool   `json:"use_translated_summary"`
 	SummaryOnly          bool   `json:"summary_only"`
 	TagMatchMode         string `json:"tag_match_mode"`
 	TagIDs               []uint `json:"tag_ids"`
@@ -70,13 +86,23 @@ func (r *NewspaperRepository) ListModuleConfigs() ([]NewspaperModuleConfigDTO, e
 			ModuleName:    m.NameKey,
 			ModuleEnabled: m.Enabled,
 			Visible:       true,
+			ShowTags:      true,
+			ShowAuthor:    true,
 			TagMatchMode:  "any",
 			TagIDs:        tagIDs,
 		}
 		if c, ok := cfgMap[m.ID]; ok {
 			dto.Visible = c.Visible
+			dto.OverrideGlobal = c.OverrideGlobal
 			dto.LookbackDaysOverride = c.LookbackDaysOverride
 			dto.MaxItemsOverride = c.MaxItemsOverride
+			dto.ShowTags = c.ShowTags
+			dto.ShowSummary = c.ShowSummary
+			dto.ShowAuthor = c.ShowAuthor
+			dto.UseAITitle = c.UseAITitle
+			dto.UseTranslatedTitle = c.UseTranslatedTitle
+			dto.UseAISummary = c.UseAISummary
+			dto.UseTranslatedSummary = c.UseTranslatedSummary
 			dto.SummaryOnly = c.SummaryOnly
 			if strings.ToLower(strings.TrimSpace(c.TagMatchMode)) == "all" {
 				dto.TagMatchMode = "all"
@@ -133,10 +159,26 @@ func (r *NewspaperRepository) SaveModuleConfigs(items []NewspaperModuleConfigInp
 			}
 			var existing model.NewspaperModuleConfig
 			err := tx.Where("module_id = ?", it.ModuleID).First(&existing).Error
+			showTags := true
+			if it.ShowTags != nil {
+				showTags = *it.ShowTags
+			}
+			showAuthor := true
+			if it.ShowAuthor != nil {
+				showAuthor = *it.ShowAuthor
+			}
 			values := map[string]any{
 				"visible":                it.Visible,
+				"override_global":        it.OverrideGlobal,
 				"lookback_days_override": lookback,
 				"max_items_override":     maxItems,
+				"show_tags":              showTags,
+				"show_summary":           it.ShowSummary,
+				"show_author":            showAuthor,
+				"use_ai_title":           it.UseAITitle,
+				"use_translated_title":   it.UseTranslatedTitle,
+				"use_ai_summary":         it.UseAISummary,
+				"use_translated_summary": it.UseTranslatedSummary,
 				"summary_only":           it.SummaryOnly,
 				"tag_match_mode":         mode,
 				"sort_order":             it.SortOrder,

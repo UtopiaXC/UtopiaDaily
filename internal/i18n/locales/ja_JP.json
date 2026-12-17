@@ -57,7 +57,6 @@
   "common.reset": "リセット",
   "common.copy": "コピー",
   "common.copied": "コピーしました",
-
   "menu.overview": "概要",
   "menu.system_config": "システム設定",
   "menu.user_manager": "ユーザーとロール",
@@ -72,7 +71,6 @@
   "menu.mcp": "MCP サーバー",
   "menu.group.admin": "システム・モジュール管理",
   "menu.group.personal": "パーソナル",
-
   "setup.title": "初期セットアップ",
   "setup.subtitle": "サイト基本情報、メール設定および初期管理者アカウントを構成します",
   "setup.step_site": "サイト",
@@ -94,7 +92,6 @@
   "setup.next": "次へ",
   "setup.finish": "セットアップ完了",
   "setup.success": "管理者アカウントを作成しました",
-
   "auth.login.title": "ログイン",
   "auth.login.account": "ユーザー名またはメールアドレス",
   "auth.login.password": "パスワード",
@@ -105,7 +102,6 @@
   "auth.login.forgot_link": "パスワードを忘れた場合",
   "auth.login.back_to_login": "ログイン画面に戻る",
   "auth.login.input_required": "アカウントとパスワードを入力してください",
-
   "auth.register.title": "アカウント登録",
   "auth.register.username": "ユーザー名",
   "auth.register.username_hint": "3〜32文字の半角英数字、アンダースコアまたはハイフン",
@@ -117,29 +113,24 @@
   "auth.register.submit": "登録",
   "auth.register.success": "確認メールを送信しました",
   "auth.register.disabled": "現在新規登録は停止中です",
-
   "auth.forgot.title": "パスワード再設定",
   "auth.forgot.email": "登録メールアドレス",
   "auth.forgot.submit": "再設定リンクを送信",
   "auth.forgot.sent": "アカウントが存在する場合、再設定リンクを送信しました",
-
   "auth.reset.title": "新しいパスワードの設定",
   "auth.reset.new_password": "新しいパスワード",
   "auth.reset.confirm_password": "パスワード確認",
   "auth.reset.submit": "パスワードを更新",
   "auth.reset.success": "パスワードを更新しました",
-
   "auth.activate.title": "アカウント有効化",
   "auth.activate.verifying": "アカウントを有効化中...",
   "auth.activate.success": "アカウントを有効化しました",
-
   "auth.pow.label": "セキュリティ検証",
   "auth.pow.idle": "クリックして検証を完了",
   "auth.pow.solving": "検証中...",
   "auth.pow.verified": "検証完了",
   "auth.pow.failed": "検証に失敗しました",
   "auth.pow.required": "先にセキュリティ検証を完了してください",
-
   "auth.profile.title": "プロフィール設定",
   "auth.profile.username": "ユーザー名",
   "auth.profile.nickname": "表示名",
@@ -155,7 +146,6 @@
   "auth.profile.password_changed": "パスワードを更新しました",
   "auth.profile.logout_all": "すべてのセッションを無効化",
   "auth.profile.sessions_revoked": "すべてのセッションを無効化しました",
-
   "error.AUTH_INVALID_CREDENTIALS": "アカウントまたはパスワードが正しくありません",
   "error.AUTH_USER_NOT_FOUND": "ユーザーが見つかりません",
   "error.AUTH_USER_BANNED": "このアカウントは停止されています",
@@ -233,14 +223,12 @@
   "error.ONNX_ENV_FAILED": "ONNX 実行環境の構築に失敗しました",
   "error.OLLAMA_REQUEST_FAILED": "Ollama へのリクエストに失敗しました",
   "error.BILIBILI_QR_FAILED": "Bilibili QR ログインに失敗しました",
-
   "dashboard.api_status": "API サービス",
   "dashboard.db_status": "データベース",
   "dashboard.active_modules": "稼働モジュール",
   "dashboard.scraped_articles": "収集済み記事",
   "dashboard.classification_slot": "分類エンジン",
   "dashboard.slot_reserved": "予約済みスロット",
-
   "events.title": "システムイベント",
   "events.level": "レベル",
   "events.category": "カテゴリ",
@@ -255,19 +243,16 @@
   "events.all_levels": "すべてのレベル",
   "events.all_categories": "すべてのカテゴリ",
   "events.no_details": "追加情報はありません",
-
   "event.level.NORMAL": "通常",
   "event.level.WARNING": "警告",
   "event.level.CRITICAL": "重大",
   "event.level.FATAL": "致命的",
-
   "event.category.SYSTEM": "システム",
   "event.category.USER": "ユーザー",
   "event.category.MODULE": "モジュール",
   "event.category.TASK": "タスク",
   "event.category.SECURITY": "セキュリティ",
   "event.category.PUSH": "配信",
-
   "event.system.started": "システムを起動しました",
   "event.system.setup_completed": "初期管理者 {username} を作成しました",
   "event.auth.login_success": "ユーザー {username} がログインしました",
@@ -297,13 +282,11 @@
   "event.push.failed": "配信モジュール {module} から {recipient} への送信に失敗しました",
   "event.classification.onnx_env_ready": "ONNX 分類実行環境を準備しました",
   "event.classification.model_downloaded": "ONNX モデル {model} をダウンロードしました",
-
   "config.tab.system": "一般設定",
   "config.tab.security": "セキュリティ",
   "config.tab.smtp": "SMTP メール",
   "config.tab.classification": "分類設定",
   "config.tab.frontend": "紙面表示",
-
   "config.group.basic": "サイト・基本設定",
   "config.group.logging": "ログ設定",
   "config.group.event": "イベント保持",
@@ -316,7 +299,6 @@
   "config.group.engine": "分類推論エンジン",
   "config.group.slot": "分類インターフェース",
   "config.group.newspaper": "紙面トップ表示",
-
   "config.system_version.desc": "システムバージョン",
   "config.system_version.hint": "現在のビルドバージョン",
   "config.server_name.desc": "サイト名",
@@ -337,11 +319,6 @@
   "config.event.max_count.hint": "この上限を超える古いイベントは自動的に削除されます",
   "config.event.max_days.desc": "イベント保持日数",
   "config.event.max_days.hint": "この日数を経過したイベントは削除されます",
-
-  "config.security.newspaper_visibility.desc": "紙面の公開範囲",
-  "config.security.newspaper_visibility.hint": "登録ユーザー限定にすると、未ログインの訪問者はログイン画面へ遷移し、ロールに newspaper.view 権限が必要になります",
-  "config.security.newspaper_visibility.public": "一般公開",
-  "config.security.newspaper_visibility.registered": "承認済み登録ユーザーのみ",
   "config.security.allow_registration.desc": "公開ユーザー登録を許可",
   "config.security.allow_registration.hint": "認証メール送信のため SMTP の有効化が必要です",
   "config.security.default_role.desc": "既定の登録ロール ID",
@@ -354,7 +331,6 @@
   "config.security.jwt_refresh_days.hint": "ログイン維持を有効にした場合の保存日数",
   "config.security.max_login_attempts.desc": "最大ログイン失敗回数",
   "config.security.max_login_attempts.hint": "連続失敗がこのしきい値に達すると一時ロックされます",
-
   "config.smtp.enabled.desc": "SMTP を有効化",
   "config.smtp.enabled.hint": "ユーザー登録、パスワード再設定およびメール配信で使用します",
   "config.smtp.host.desc": "SMTP ホスト",
@@ -375,14 +351,12 @@
   "config.smtp.test_recipient": "テスト宛先メールアドレス",
   "config.smtp.test_send": "テストメールを送信",
   "config.smtp.test_success": "テストメールを送信しました",
-
   "config.push_policy.max_tasks.desc": "ユーザー毎の最大配信タスク数",
   "config.push_policy.max_tasks.hint": "各ユーザーが作成できる個人配信タスクの上限",
   "config.push_policy.max_schedules.desc": "タスク毎の最大時刻枠数",
   "config.push_policy.max_schedules.hint": "1つの配信タスクに設定できる定時送信時刻の上限",
   "config.push_policy.min_interval.desc": "配信時刻の最小間隔 分",
   "config.push_policy.min_interval.hint": "同一タスク内で重なる定時送信時刻間に必要な最小間隔",
-
   "config.mcp.enabled.desc": "MCP サーバーを有効化",
   "config.mcp.enabled.hint": "AI アシスタントが Streamable HTTP 経由でニュースデータベースを参照できるようにします",
   "config.mcp.require_auth.desc": "Bearer トークン認証を必須にする",
@@ -391,7 +365,6 @@
   "config.mcp.max_results.hint": "1回の MCP ツール呼び出しで返す記事数の上限",
   "config.mcp.allow_content.desc": "記事本文を公開する",
   "config.mcp.allow_content.hint": "オフにするとタイトル、要約、タグのみを返し記事本文は返しません",
-
   "config.classification.provider.desc": "既定の分類エンジン",
   "config.classification.provider.hint": "新規収集記事のキュー処理に使用するシステム全体の既定分類エンジン",
   "config.classification.provider.none": "無効",
@@ -424,7 +397,6 @@
   "config.classification.provider_label": "有効プロバイダー",
   "config.classification.groups_label": "グループ数",
   "config.classification.tags_label": "登録タグ数",
-
   "config.ai.model.group.balanced": "バランス型",
   "config.ai.model.group.chinese_optimized": "中国語最適化",
   "config.ai.model.group.english_spanish_optimized": "英語・スペイン語最適化",
@@ -444,14 +416,13 @@
   "config.ai.model.desc.clip_vit_b_32": "画像とテキストのクロスモーダル表現モデルです。",
   "config.ai.model.desc.bge_m3": "多言語・長文に強い万能モデル。十分なメモリ環境向けです。",
   "config.ai.model.desc.german_bert": "ドイツ語記事向けに最適化された埋め込みモデルです。",
-
   "config.frontend.title.desc": "紙面タイトル",
   "config.frontend.title.hint": "公開ニュース紙面のメイン見出し",
   "config.frontend.subtitle.desc": "紙面サブタイトル",
   "config.frontend.subtitle.hint": "日付欄の下に表示される副見出し",
-  "config.frontend.lookback_days.desc": "表示対象日数",
+  "config.frontend.lookback_days.desc": "遡及上限（日）",
   "config.frontend.lookback_days.hint": "指定日数以内に公開された記事を表示します",
-  "config.frontend.max_items.desc": "最大表示件数",
+  "config.frontend.max_items.desc": "最大記事数",
   "config.frontend.max_items.hint": "紙面ページに読み込む最大記事数",
   "config.frontend.theme.desc": "既定の紙面テーマ",
   "config.frontend.theme.hint": "公開紙面ページを開いた際に適用されるレイアウトテーマ",
@@ -472,7 +443,6 @@
   "config.frontend.show_source_filter.hint": "読者がヘッダーから配信元で記事を絞り込めるようにします",
   "config.frontend.allow_theme_switch.desc": "読者のテーマ切替を許可",
   "config.frontend.allow_theme_switch.hint": "紙面ヘッダーにテーマ切替コントロールを表示します",
-
   "permission_group.system": "システム",
   "permission_group.user_manager": "ユーザー管理",
   "permission_group.schedule": "スケジューラー",
@@ -485,7 +455,6 @@
   "permission_group.classification": "自動分類",
   "permission_group.store": "拡張ストア",
   "permission_group.mcp": "MCP サーバー",
-
   "permission.system.status.view": "ダッシュボード概要とイベントを閲覧",
   "permission.system.config.view": "システム設定を閲覧",
   "permission.system.config.edit": "システム設定を変更",
@@ -509,7 +478,6 @@
   "permission.store.manage": "ストアソースを管理しパッケージをインストール・削除",
   "permission.mcp.view": "MCP サーバー設定と接続ガイドを閲覧",
   "permission.mcp.edit": "MCP サーバー設定とアクセストークンを管理",
-
   "role.admin.desc": "システム全体のフルアクセス権限",
   "role.user.desc": "標準の閲覧および個人配信設定権限",
   "role.guest.desc": "未ログイン訪問者ロール。既定で紙面閲覧のみ許可",
@@ -517,7 +485,6 @@
   "setup.activation_token_hint": "不正初期化を防ぐため、サーバーコンソールまたは config.yaml に出力されたトークンを入力してください",
   "setup.activation_token_placeholder": "コンソールまたは config.yaml のトークンを入力",
   "error.SETUP_TOKEN_INVALID": "アクティベーショントークンが無効です。サーバーコンソールまたは config.yaml を確認してください",
-
   "users.tab.users": "ユーザー一覧",
   "users.tab.roles": "ロール一覧",
   "users.create_user": "ユーザー作成",
@@ -543,7 +510,6 @@
   "users.status.frozen": "ロック中",
   "users.status.banned": "停止済み",
   "users.status.disabled": "無効",
-
   "roles.create_role": "ロール作成",
   "roles.edit_role": "ロール編集",
   "roles.allowed_modules": "許可されたデータソースモジュール",
@@ -560,7 +526,6 @@
   "roles.permissions": "権限設定",
   "roles.system_badge": "システム",
   "roles.admin_locked": "管理者ロールの権限は変更できません",
-
   "scraper.modules": "収集モジュール",
   "scraper.reload_modules": "再読み込み",
   "scraper.select_module": "左側からモジュールを選択してください",
@@ -612,10 +577,8 @@
   "scraper.cls.use_system_limit": "システム設定に従う、0 で全文入力",
   "scraper.cls.use_system_strategy": "システム戦略を使用",
   "scraper.cls.save": "分類オーバーライドを保存",
-
   "module.test.passed": "テスト成功",
   "module.test.failed": "テスト失敗",
-
   "push.modules": "配信モジュール",
   "push.tab.channels": "チャネル",
   "push.tab.themes": "配信テーマ",
@@ -633,7 +596,6 @@
   "push.status.failed": "失敗",
   "push.send_test": "テストダイジェスト送信",
   "push.test_target_placeholder": "テスト宛先を入力",
-
   "schedule.title": "スケジュールタスク",
   "schedule.module": "モジュール",
   "schedule.task": "タスク",
@@ -648,7 +610,6 @@
   "schedule.status.success": "成功",
   "schedule.status.failed": "失敗",
   "schedule.save_all": "スケジュール変更を保存",
-
   "user_push.title": "個人配信タスク",
   "user_push.subtitle": "お好みのチャネルとスタイルでニュースダイジェストを定期配信します",
   "user_push.tasks": "マイ配信タスク",
@@ -669,7 +630,7 @@
   "user_push.cron_hint": "標準 5 フィールド Cron 形式",
   "user_push.digest_title": "ダイジェストタイトル",
   "user_push.max_items": "最大記事数",
-  "user_push.lookback_hours": "対象時間 時間",
+  "user_push.lookback_hours": "遡及上限（時間）",
   "user_push.sources": "ソースフィルター",
   "user_push.sources_hint": "すべて未選択で有効な全ソースを対象とします",
   "user_push.last_pushed": "最終配信",
@@ -690,14 +651,13 @@
   "user_push.cls_disabled": "タグ付けオフ",
   "user_push.cls_disabled_hint": "この収集モジュールでは自動分類が無効なためタグ絞り込みを使用できません",
   "user_push.source_detail": "ソース別ルール",
-  "user_push.source_max_items": "ソース別最大件数",
-  "user_push.source_lookback": "ソース別対象時間",
+  "user_push.source_max_items": "最大記事数",
+  "user_push.source_lookback": "遡及上限（時間）",
   "user_push.summary_only": "AI 要約のみ",
   "user_push.tag_filter": "連携タグフィルター",
   "user_push.tag_filter_hint": "タグをすべて未選択にすると、このソースの全記事を配信します",
   "user_push.tag_match_any": "いずれかのタグに一致",
   "user_push.tag_match_all": "すべてのタグに一致",
-
   "classification.title": "分類エンジン",
   "classification.tab.engine": "エンジン・モデル",
   "classification.tab.profiles": "タグプロファイル",
@@ -835,7 +795,6 @@
   "classification.job_cancelled": "{target} をキャンセルしました",
   "classification.job_failed": "{target} が失敗しました",
   "classification.job_calculating": "計算中...",
-
   "data.title": "収集記事とタグ管理",
   "data.search_placeholder": "タイトル、本文、著者、第2・第3階層タグで検索...",
   "data.all_modules": "すべてのモジュール",
@@ -862,7 +821,6 @@
   "data.empty": "一致する記事はありません",
   "data.remove_tag": "タグを削除",
   "data.clear_selection": "選択解除",
-
   "frontend_cfg.title": "紙面ページ設定",
   "frontend_cfg.themes_title": "紙面テーマ",
   "theme.reload": "テーマ再読込",
@@ -910,8 +868,8 @@
   "frontend_cfg.modules_desc": "公開紙面に表示する収集モジュールと、モジュール毎の対象日数・表示件数を設定します",
   "frontend_cfg.col_module": "収集モジュール",
   "frontend_cfg.col_visible": "表示",
-  "frontend_cfg.col_lookback": "対象日数上書き",
-  "frontend_cfg.col_max_items": "最大件数上書き",
+  "frontend_cfg.col_lookback": "遡及上限（日）",
+  "frontend_cfg.col_max_items": "最大記事数",
   "frontend_cfg.use_global": "全体設定を使用",
   "frontend_cfg.save_general": "表示設定を保存",
   "frontend_cfg.save_modules": "ソース設定を保存",
@@ -921,7 +879,6 @@
   "frontend_cfg.enabled_count": "有効テーマ数",
   "frontend_cfg.source_detail": "表示ルールとタグ",
   "frontend_cfg.source_summary_only": "要約のみ表示",
-
   "newspaper.loading": "記事を読み込み中...",
   "newspaper.empty": "最近の記事はありません",
   "newspaper.source_prefix": "配信元",
@@ -943,7 +900,6 @@
   "newspaper.retry": "再試行",
   "newspaper.load_error": "紙面の読み込みに失敗しました",
   "newspaper.theme_label": "テーマ",
-
   "mcp.title": "ニュースアーカイブ MCP サーバー",
   "mcp.subtitle": "OpenClaw やその他の MCP クライアントへ構造化ニュース検索・ソース一覧・タグ絞り込みを提供します",
   "mcp.status_active": "稼働中",
@@ -998,10 +954,10 @@
   "config.frontend.use_translated_summary.hint": "翻訳済み AI 要約が生成されている場合それを表示します",
   "user_push.ai_display_title": "AI 見出し・要約表示",
   "user_push.ai_display_hint": "配信時に元タイトルを AI タイトルへ置換するか、本文前に AI 要約ブロックを表示するか設定します",
-  "user_push.use_ai_title": "表示タイトルに AI タイトルを使用",
-  "user_push.use_translated_title": "タイトルに翻訳言語を使用",
+  "user_push.use_ai_title": "AI タイトルで表示タイトルを置換",
+  "user_push.use_translated_title": "翻訳済みタイトルを優先",
   "user_push.use_ai_summary": "本文前に AI 要約を表示",
-  "user_push.use_translated_summary": "本文要約に翻訳言語を使用",
+  "user_push.use_translated_summary": "翻訳済み要約を優先",
   "newspaper.ai_summary_badge": "AI 要約",
   "classification.llm_chain.title": "有効な LLM モデルリスト",
   "classification.llm_chain.hint": "上から順に実行され、主モデルが失敗またはタイムアウトすると設定回数リトライのうえ次の有効モデルへ自動切替します",
@@ -1057,7 +1013,6 @@
   "data.ai_summary_label": "AI 要約",
   "data.translated_title_label": "翻訳タイトル",
   "data.translated_summary_label": "翻訳要約",
-
   "user_settings.tab.profile": "プロフィール",
   "user_settings.tab.security": "セキュリティ",
   "user_settings.security.force_banner": "全体で二要素認証が必須化されています。他ページへ進む前に TOTP またはパスキーを登録してください。",
@@ -1075,7 +1030,6 @@
   "user_settings.security.disable_btn": "2FA を無効化",
   "user_settings.security.enabled_success": "二要素認証を有効にしました",
   "user_settings.security.disabled_success": "二要素認証を無効にしました",
-
   "user_settings.passkey.title": "パスキー WebAuthn",
   "user_settings.passkey.desc": "端末の生体認証、Windows Hello またはハードウェアセキュリティキーでパスワードレスログインを行えます。",
   "user_settings.passkey.unsupported": "現在のブラウザ環境は WebAuthn パスキーに対応していません。HTTPS または localhost 上のモダンブラウザをご利用ください。",
@@ -1087,13 +1041,10 @@
   "user_settings.passkey.added_success": "パスキーを追加しました",
   "user_settings.passkey.deleted_success": "パスキーを削除しました",
   "user_settings.passkey.cancelled": "パスキー操作をキャンセルしました",
-
   "auth.passkey.or": "または",
   "auth.passkey.login_btn": "パスキーでログイン",
-
   "event.auth.passkey_added": "ユーザー {username} がパスキー {name} を登録しました",
   "event.auth.passkey_removed": "ユーザー {username} がパスキー {name} を削除しました",
-
   "auth.2fa.title": "二要素認証の確認",
   "auth.2fa.prompt": "認証アプリに表示されている 6 桁のコードを入力してログインを完了してください。",
   "auth.2fa.code_label": "確認コード",
@@ -1104,11 +1055,9 @@
   "auth.2fa.passkey_prompt": "登録済みのパスキーで本人確認を行ってログインを完了してください。",
   "auth.2fa.passkey_btn": "パスキーで検証",
   "auth.2fa.passkey_unsupported": "このブラウザでは WebAuthn パスキーを利用できません",
-
   "event.auth.2fa_failed": "ユーザー {username} の二要素認証に失敗しました",
   "event.auth.2fa_enabled": "ユーザー {username} が二要素認証を有効にしました",
   "event.auth.2fa_disabled": "ユーザー {username} が二要素認証を無効にしました",
-
   "config.group.network_proxy": "グローバルネットワークプロキシ",
   "config.proxy.enabled.desc": "グローバルプロキシを有効化",
   "config.proxy.enabled.hint": "拡張ストアのダウンロードおよび収集・配信プラグインの子プロセス通信を指定プロキシ経由にします",
@@ -1116,17 +1065,14 @@
   "config.proxy.url.hint": "http、https、socks5、socks5h に対応 例 http://127.0.0.1:7890 や socks5://127.0.0.1:1080",
   "config.proxy.no_proxy.desc": "プロキシ除外ホスト",
   "config.proxy.no_proxy.hint": "プロキシを通さず直接接続するホスト・ドメインをカンマ区切りで指定 例 localhost,127.0.0.1,::1",
-
   "config.security.force_2fa.desc": "二要素認証を全体で強制",
   "config.security.force_2fa.hint": "未設定のすべてのユーザーに対しログイン後の TOTP 設定を必須にします",
   "config.security.mcp_rate_limit_rpm.desc": "ユーザー毎の MCP レート制限",
   "config.security.mcp_rate_limit_rpm.hint": "1ユーザー1分あたりの MCP リクエスト上限数、0 で無制限",
-
   "scraper.env_required_hint": "実行前にランタイム環境を初期化してください",
   "scraper.run_result_inserted": "完了：{fetched} 件取得、うち新規 {inserted} 件を保存しました",
   "scraper.run_result_deduped": "完了：{fetched} 件取得、すべて既存データでした",
   "scraper.run_result_empty": "完了：配信元から新着データはありませんでした",
-
   "config.proxy.section_title": "外部接続プロキシ設定",
   "config.proxy.section_hint": "複数の名前付きプロキシ設定を一元管理し、各収集・配信モジュールごとに利用有無を選択できます",
   "config.proxy.add_btn": "プロキシ追加",
@@ -1145,20 +1091,17 @@
   "config.proxy.module_card_title": "外部ネットワークプロキシ",
   "config.proxy.module_card_hint": "既定では無効で直接接続します。必要な場合は利用するプロキシを指定してください",
   "config.proxy.direct_option": "プロキシを使用せず直接接続",
-
   "roles.mcp_quota_title": "MCP アクセスクォータ",
   "roles.mcp_rate_limit_rpm": "1分あたりの最大リクエスト数",
   "roles.mcp_rate_limit_hint": "0 で無制限、通常ロールの既定値は毎分 5 リクエストです",
   "roles.mcp_max_results": "クエリ毎の最大返却件数",
   "roles.mcp_max_results_hint": "この上限を超える件数を要求したリクエストには即座に HTTP 429 を返します",
   "roles.mcp_unlimited": "RPM 無制限",
-
   "mcp.rename_token": "トークン名を変更",
   "mcp.rename_placeholder": "新しいトークン名を入力",
   "mcp.show_token": "完全なトークンを表示",
   "mcp.hide_token": "完全なトークンを隠す",
   "mcp.token_unavailable_legacy": "旧仕様のトークンシークレットは再表示できません",
-
   "schedule.tab.jobs": "定期ジョブ",
   "schedule.tab.history": "実行履歴",
   "schedule.history.filter_module": "すべてのモジュール",
@@ -1172,7 +1115,6 @@
   "schedule.history.duration": "所要時間 ミリ秒",
   "schedule.history.started_at": "開始日時",
   "schedule.history.empty": "タスク実行履歴はありません",
-
   "dashboard.check_update": "更新を確認",
   "dashboard.checking_update": "確認中",
   "dashboard.include_prerelease": "プレリリースを含む",
@@ -1181,7 +1123,6 @@
   "dashboard.prerelease_badge": "プレリリース",
   "dashboard.view_release": "リリースを見る",
   "dashboard.check_update_failed": "更新の確認に失敗しました",
-
   "event.classification.llm_fallback": "分類モデル {from_model} が失敗したため {to_model} へ切り替えました",
   "classification.queue_batch_waiting": "バッチ待機中",
   "classification.queue_batching": "バッチ処理中",
@@ -1197,5 +1138,22 @@
   "classification.llm_wizard.batch_wait_full": "目標バッチ件数に達するまで待機",
   "classification.llm_wizard.batch_wait_seconds": "待機時間 秒",
   "classification.llm_wizard.batch_wait_preset_custom": "カスタム秒数",
-  "classification.llm_chain.batch_badge": "バッチ {size} 件"
+  "classification.llm_chain.batch_badge": "バッチ {size} 件",
+  "user_push.show_tags": "分類タグを表示",
+  "user_push.show_summary": "記事要約を表示",
+  "user_push.show_author": "著者名を表示",
+  "user_push.channels_required": "少なくとも1つの配信チャネルを選択してください",
+  "user_push.channels_hint": "複数チャネルを選択できます。送信先が空欄の場合、メールは登録アドレス、その他はモジュール既定値を使用します",
+  "frontend_cfg.override_global": "全体設定を上書き",
+  "frontend_cfg.override_global_hint": "有効にすると、上の全体表示設定をこのソース固有の設定で上書きします",
+  "user_push.override_global": "全体設定を上書き",
+  "user_push.override_global_hint": "有効にすると、上の全体設定をこのソース固有の設定で上書きします",
+  "scraper.bili_auto_followings": "フォロー一覧を自動取得",
+  "scraper.bili_auto_followings_ok": "{count} 名のフォロー中投稿者を取り込みました",
+  "scraper.bili_auto_followings_empty": "フォロー中の投稿者が見つかりませんでした",
+  "scraper.bili_auto_followings_need_login": "先に QR ログインまたは有効な Bilibili Cookie を設定してください",
+  "scraper.bili_uid_lookup_failed": "UID {uid} のユーザー名を取得できなかったため UID のみ追加しました",
+  "store.updates_available": "{count} 件の拡張機能アップデートがあります",
+  "store.updates_filter": "更新あり",
+  "store.installed_version": "導入済み"
 }

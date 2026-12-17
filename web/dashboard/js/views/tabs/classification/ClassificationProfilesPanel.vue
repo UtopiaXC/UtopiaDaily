@@ -30,7 +30,7 @@
                         : 'border-transparent hover:bg-slate-50 dark:hover:bg-[#28282e]/50'"
                 >
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ p.name }}</span>
+                        <span class="text-sm font-medium text-slate-900 dark:text-white break-words">{{ p.name }}</span>
                         <span
                             v-if="p.is_default"
                             class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30 font-medium flex-shrink-0"
@@ -55,7 +55,7 @@
             <template v-else>
                 <div class="ui-card-header flex-wrap gap-2">
                     <div class="flex items-center gap-2 min-w-0">
-                        <span class="font-semibold text-slate-900 dark:text-white text-sm truncate">{{ profileDraft.name }}</span>
+                        <span class="font-semibold text-slate-900 dark:text-white text-sm break-words">{{ profileDraft.name }}</span>
                         <span
                             v-if="profileDraft.is_default"
                             class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30 font-medium"
@@ -135,7 +135,7 @@
                             </span>
                             <div class="relative group flex items-center">
                                 <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
+                                <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-64 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 font-normal normal-case tracking-normal">
                                     {{ t('classification.subtag_rule_hint') }}
                                 </div>
                             </div>
@@ -173,7 +173,7 @@
                                     <span class="material-icons text-slate-400 text-[18px]">
                                         {{ isExpanded(gIdx) ? 'expand_more' : 'chevron_right' }}
                                     </span>
-                                    <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                                    <span class="text-sm font-semibold text-slate-900 dark:text-white break-words">
                                         {{ grp.name || t('classification.unnamed_group') }}
                                     </span>
                                     <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.12] font-medium">

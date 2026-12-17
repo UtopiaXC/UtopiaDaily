@@ -3,7 +3,7 @@
   "kind": "scraper",
   "runtime": "python",
   "entry": "main.py",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "author": "UtopiaXC",
   "configs": [
     {
@@ -19,11 +19,17 @@
       "sort_order": 2
     },
     {
+      "key": "update_lookback_days",
+      "type": "int",
+      "default_value": "1",
+      "sort_order": 3
+    },
+    {
       "key": "cookie",
       "type": "password",
       "secret": true,
       "default_value": "",
-      "sort_order": 3
+      "sort_order": 4
     }
   ],
   "tasks": [

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
@@ -38,16 +39,37 @@ type CatalogResponse struct {
 	RepoErrors []CatalogRepoError `json:"repo_errors,omitempty"`
 }
 
+type StoreUpdateResponse struct {
+	UpdateCount  int                `json:"update_count"`
+	CountsByKind map[string]int     `json:"counts_by_kind"`
+	Updates      []CatalogEntryView `json:"updates"`
+	RepoErrors   []CatalogRepoError `json:"repo_errors,omitempty"`
+}
+
+const storeCatalogCacheTTL = 5 * time.Minute
+
 type StoreService struct {
-	repo       *repository.StoreRepository
-	modRepo    *repository.ModuleRepository
-	themeRepo  *repository.ThemeRepository
-	scraperSvc *ScraperService
-	pushSvc    *PushService
-	themeSvc   *ThemeService
-	installer  *store.Installer
-	baseCfg    *config.Config
-	bus        *event.Bus
+	repo         *repository.StoreRepository
+	modRepo      *repository.ModuleRepository
+	themeRepo    *repository.ThemeRepository
+	scraperSvc   *ScraperService
+	pushSvc      *PushService
+	themeSvc     *ThemeService
+	installer    *store.Installer
+	baseCfg      *config.Config
+	bus          *event.Bus
+	cacheMu      sync.RWMutex
+	cachedRemote []CatalogEntryView
+	cachedErrors []CatalogRepoError
+	cacheExpires time.Time
+}
+
+func (s *StoreService) InvalidateCatalogCache() {
+	s.cacheMu.Lock()
+	s.cachedRemote = nil
+	s.cachedErrors = nil
+	s.cacheExpires = time.Time{}
+	s.cacheMu.Unlock()
 }
 
 func (s *StoreService) AttachPushService(pushSvc *PushService) {
@@ -120,6 +142,7 @@ func (s *StoreService) CreateRepository(in StoreRepoInput) (*model.StoreReposito
 	if err := s.repo.CreateRepository(rec); err != nil {
 		return nil, common.SanitizeDBError(err)
 	}
+	s.InvalidateCatalogCache()
 	return rec, nil
 }
 
@@ -145,6 +168,7 @@ func (s *StoreService) UpdateRepository(id uint, in StoreRepoInput) (*model.Stor
 	if err := s.repo.UpdateRepository(rec); err != nil {
 		return nil, common.SanitizeDBError(err)
 	}
+	s.InvalidateCatalogCache()
 	return rec, nil
 }
 
@@ -152,6 +176,7 @@ func (s *StoreService) DeleteRepository(id uint) error {
 	if err := s.repo.DeleteRepository(id); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
+	s.InvalidateCatalogCache()
 	return nil
 }
 
@@ -166,6 +191,7 @@ func (s *StoreService) RefreshRepository(ctx context.Context, id uint) (*store.S
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrOperationFailed, map[string]any{"detail": err.Error()})
 	}
 	_ = s.repo.RecordSyncResult(id, "")
+	s.InvalidateCatalogCache()
 	return idx, nil
 }
 
@@ -177,34 +203,88 @@ func (s *StoreService) ListInstallations(kind string) ([]model.StoreInstallation
 	return list, nil
 }
 
-func (s *StoreService) ListCatalog(ctx context.Context, kinds []string) (*CatalogResponse, error) {
-	repos, err := s.repo.ListRepositories(true)
-	if err != nil {
-		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+func (s *StoreService) buildInstalledVersionMap() map[string]string {
+	out := make(map[string]string)
+	if s.repo != nil {
+		if installs, err := s.repo.ListInstallations(""); err == nil {
+			for _, inst := range installs {
+				out[inst.Kind+":"+inst.PackageID] = strings.TrimSpace(inst.InstalledVersion)
+			}
+		}
 	}
-	installs, _ := s.repo.ListInstallations("")
-	installedByKey := make(map[string]model.StoreInstallation, len(installs))
-	for _, inst := range installs {
-		installedByKey[inst.Kind+":"+inst.PackageID] = inst
+	if s.modRepo != nil {
+		for _, pair := range []struct {
+			modKind   string
+			storeKind string
+		}{
+			{model.ModuleKindScraper, store.KindScraper},
+			{model.ModuleKindPush, store.KindPush},
+		} {
+			if mods, err := s.modRepo.ListByKind(pair.modKind); err == nil {
+				for _, m := range mods {
+					if m.Source != model.ModuleSourceExternal {
+						continue
+					}
+					key := pair.storeKind + ":" + m.ID
+					if _, exists := out[key]; !exists && strings.TrimSpace(m.Version) != "" {
+						out[key] = strings.TrimSpace(m.Version)
+					}
+				}
+			}
+		}
+	}
+	if s.themeRepo != nil {
+		for _, pair := range []struct {
+			themeKind string
+			storeKind string
+		}{
+			{model.ThemeKindNewspaper, store.KindNewspaperTheme},
+			{model.ThemeKindPush, store.KindPushTheme},
+		} {
+			if themes, err := s.themeRepo.ListByKind(pair.themeKind, false); err == nil {
+				for _, th := range themes {
+					if th.Source != model.ThemeSourceExternal {
+						continue
+					}
+					key := pair.storeKind + ":" + th.ID
+					if _, exists := out[key]; !exists && strings.TrimSpace(th.Version) != "" {
+						out[key] = strings.TrimSpace(th.Version)
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+func (s *StoreService) loadRemoteCatalog(ctx context.Context, forceRefresh bool) ([]CatalogEntryView, []CatalogRepoError, error) {
+	if !forceRefresh {
+		s.cacheMu.RLock()
+		if len(s.cachedRemote) > 0 && time.Now().Before(s.cacheExpires) {
+			itemsCopy := make([]CatalogEntryView, len(s.cachedRemote))
+			copy(itemsCopy, s.cachedRemote)
+			errsCopy := make([]CatalogRepoError, len(s.cachedErrors))
+			copy(errsCopy, s.cachedErrors)
+			s.cacheMu.RUnlock()
+			return itemsCopy, errsCopy, nil
+		}
+		s.cacheMu.RUnlock()
 	}
 
-	kindFilter := make(map[string]bool)
-	for _, k := range kinds {
-		if trimmed := strings.TrimSpace(k); trimmed != "" {
-			kindFilter[trimmed] = true
-		}
+	repos, err := s.repo.ListRepositories(true)
+	if err != nil {
+		return nil, nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 
 	seen := make(map[string]bool)
-	resp := &CatalogResponse{
-		Items: []CatalogEntryView{},
-	}
+	items := make([]CatalogEntryView, 0)
+	var repoErrs []CatalogRepoError
 
 	for _, r := range repos {
 		idx, fetchErr := s.installer.FetchIndex(ctx, r.URL)
 		if fetchErr != nil {
 			_ = s.repo.RecordSyncResult(r.ID, fetchErr.Error())
-			resp.RepoErrors = append(resp.RepoErrors, CatalogRepoError{
+			repoErrs = append(repoErrs, CatalogRepoError{
 				RepositoryID: r.ID,
 				Name:         r.Name,
 				Error:        fetchErr.Error(),
@@ -214,9 +294,6 @@ func (s *StoreService) ListCatalog(ctx context.Context, kinds []string) (*Catalo
 		_ = s.repo.RecordSyncResult(r.ID, "")
 		for _, item := range idx.Items {
 			if !store.IsValidKind(item.Kind) {
-				continue
-			}
-			if len(kindFilter) > 0 && !kindFilter[item.Kind] {
 				continue
 			}
 			key := item.Kind + ":" + item.ID
@@ -230,21 +307,84 @@ func (s *StoreService) ListCatalog(ctx context.Context, kinds []string) (*Catalo
 				compatible = false
 			}
 
-			entry := CatalogEntryView{
+			items = append(items, CatalogEntryView{
 				StoreItem:      item,
 				RepositoryID:   r.ID,
 				RepositoryName: r.Name,
 				Compatible:     compatible,
-			}
-			if inst, ok := installedByKey[key]; ok {
-				entry.Installed = true
-				entry.InstalledVersion = inst.InstalledVersion
-				entry.UpdateAvailable = store.CompareVersion(item.Version, inst.InstalledVersion) > 0
-			}
-			resp.Items = append(resp.Items, entry)
+			})
 		}
 	}
+
+	if len(items) > 0 {
+		s.cacheMu.Lock()
+		s.cachedRemote = make([]CatalogEntryView, len(items))
+		copy(s.cachedRemote, items)
+		s.cachedErrors = make([]CatalogRepoError, len(repoErrs))
+		copy(s.cachedErrors, repoErrs)
+		s.cacheExpires = time.Now().Add(storeCatalogCacheTTL)
+		s.cacheMu.Unlock()
+	}
+	return items, repoErrs, nil
+}
+
+func (s *StoreService) ListCatalog(ctx context.Context, kinds []string) (*CatalogResponse, error) {
+	return s.ListCatalogWithOptions(ctx, kinds, false)
+}
+
+func (s *StoreService) ListCatalogWithOptions(ctx context.Context, kinds []string, forceRefresh bool) (*CatalogResponse, error) {
+	remoteItems, repoErrs, err := s.loadRemoteCatalog(ctx, forceRefresh)
+	if err != nil {
+		return nil, err
+	}
+	installedByKey := s.buildInstalledVersionMap()
+
+	kindFilter := make(map[string]bool)
+	for _, k := range kinds {
+		if trimmed := strings.TrimSpace(k); trimmed != "" {
+			kindFilter[trimmed] = true
+		}
+	}
+
+	resp := &CatalogResponse{
+		Items:      make([]CatalogEntryView, 0, len(remoteItems)),
+		RepoErrors: repoErrs,
+	}
+	for _, item := range remoteItems {
+		if len(kindFilter) > 0 && !kindFilter[item.Kind] {
+			continue
+		}
+		entry := item
+		key := entry.Kind + ":" + entry.ID
+		if instVer, ok := installedByKey[key]; ok {
+			entry.Installed = true
+			entry.InstalledVersion = instVer
+			entry.UpdateAvailable = store.CompareVersion(entry.Version, instVer) > 0
+		}
+		resp.Items = append(resp.Items, entry)
+	}
 	return resp, nil
+}
+
+func (s *StoreService) CheckUpdates(ctx context.Context, kinds []string, forceRefresh bool) (*StoreUpdateResponse, error) {
+	cat, err := s.ListCatalogWithOptions(ctx, kinds, forceRefresh)
+	if err != nil {
+		return nil, err
+	}
+	countsByKind := make(map[string]int)
+	updates := make([]CatalogEntryView, 0)
+	for _, item := range cat.Items {
+		if item.UpdateAvailable {
+			countsByKind[item.Kind]++
+			updates = append(updates, item)
+		}
+	}
+	return &StoreUpdateResponse{
+		UpdateCount:  len(updates),
+		CountsByKind: countsByKind,
+		Updates:      updates,
+		RepoErrors:   cat.RepoErrors,
+	}, nil
 }
 
 type StoreInstallInput struct {
@@ -391,6 +531,7 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 		rollback()
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
+	s.InvalidateCatalogCache()
 
 	if s.bus != nil {
 		s.bus.Emit(model.EventLevelNormal, model.EventCategoryModule, "event.store.installed", map[string]any{
@@ -417,6 +558,7 @@ func (s *StoreService) UninstallPackage(packageID, kind string) error {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrOperationFailed, map[string]any{"detail": err.Error()})
 	}
 	_ = s.repo.DeleteInstallation(packageID, kind)
+	s.InvalidateCatalogCache()
 
 	s.reloadTargetSubsystem(kind)
 

@@ -1,20 +1,20 @@
 <template>
-    <header class="h-14 bg-white dark:bg-[#18181c] flex items-center justify-between px-4 md:px-8 z-10 border-b border-zinc-200 dark:border-white/[0.09] transition-colors duration-150">
-        <div class="flex items-center min-w-0 gap-2">
+    <header class="h-14 bg-white dark:bg-[#18181c] flex items-center justify-between gap-2 px-3 sm:px-6 md:px-8 z-10 border-b border-zinc-200 dark:border-white/[0.09] transition-colors duration-150">
+        <div class="flex items-center min-w-0 gap-2 flex-1">
             <n-button
                 quaternary
                 size="small"
-                class="md:hidden -ml-1.5"
+                class="md:hidden -ml-1 shrink-0"
                 @click="$emit('toggle-sidebar')"
             >
                 <template #icon>
                     <span class="material-icons-outlined text-[20px]">menu</span>
                 </template>
             </n-button>
-            <h2 class="text-sm font-medium text-zinc-600 dark:text-zinc-300 truncate">{{ currentTabLabel }}</h2>
+            <h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap overflow-hidden text-ellipsis">{{ currentTabLabel }}</h2>
         </div>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <a href="/" target="_blank" :title="t('frontend_cfg.open_newspaper')">
                 <n-button secondary size="small">
                     <template #icon>
@@ -35,7 +35,7 @@
                 </template>
             </n-button>
 
-            <div class="w-44 sm:w-52">
+            <div class="w-28 sm:w-44 md:w-52">
                 <n-select
                     size="small"
                     :value="currentLocale"

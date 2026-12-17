@@ -4,18 +4,16 @@
             class="ui-card flex flex-col overflow-hidden"
             :class="selectedModule ? 'hidden md:flex md:w-72 lg:w-80 flex-shrink-0' : 'w-full flex-1 md:w-72 lg:w-80 md:flex-none'"
         >
-            <div class="ui-card-header px-4 py-3.5">
+            <div class="ui-card-header flex-wrap gap-2 px-4 py-3.5">
                 <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('scraper.modules') }}</h3>
-                <div class="flex items-center gap-1.5">
-                    <button
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <StoreButton
                         v-if="canViewStore"
+                        :kinds="['scraper']"
+                        button-class="py-1 px-2 text-xs"
+                        :t="t"
                         @click="storeOpen = true"
-                        class="ui-btn-secondary py-1 px-2 text-xs text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
-                        :title="t('store.title')"
-                    >
-                        <span class="material-icons text-[15px]">storefront</span>
-                        <span>{{ t('store.button') }}</span>
-                    </button>
+                    />
                     <button
                         v-if="canEdit"
                         @click="reloadModules"
@@ -45,7 +43,7 @@
                         : 'hover:bg-slate-50 dark:hover:bg-[#28282e]/50 border-transparent'"
                 >
                     <div class="flex justify-between items-start gap-2">
-                        <div class="font-medium text-sm text-slate-900 dark:text-white truncate">{{ t(mod.name, mod.module_id) }}</div>
+                        <div class="font-medium text-sm text-slate-900 dark:text-white break-words min-w-0">{{ t(mod.name, mod.module_id) }}</div>
                         <div class="text-[11px] text-slate-400 font-mono flex-shrink-0">{{ mod.version }}</div>
                     </div>
 
@@ -153,7 +151,7 @@
                             </button>
                             <div class="relative group flex items-center">
                                 <span class="material-icons text-slate-400 text-[16px] cursor-help hover:text-emerald-500">help_outline</span>
-                                <div class="absolute right-0 bottom-full mb-2 w-60 p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                <div class="absolute right-0 bottom-full mb-2 w-60 max-w-[calc(100vw-3rem)] p-2 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                     {{ t('scraper.prepare_env_hint') }}
                                 </div>
                             </div>
@@ -215,7 +213,7 @@
                                             </label>
                                             <div v-if="hasTranslation(field.hint)" class="relative group flex items-center">
                                                 <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                                                <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-64 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                                                     {{ t(field.hint) }}
                                                 </div>
                                             </div>
@@ -226,34 +224,53 @@
                                                 <span
                                                     v-for="(item, idx) in (formValues[field.key] || [])"
                                                     :key="idx"
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30 max-w-full"
                                                 >
-                                                    <span>{{ item }}</span>
+                                                    <template v-if="isBiliUploaderField(field)">
+                                                        <span class="break-all">{{ parseBiliUploader(item).name || parseBiliUploader(item).uid }}</span>
+                                                        <span v-if="parseBiliUploader(item).name" class="text-[11px] font-mono opacity-75">({{ parseBiliUploader(item).uid }})</span>
+                                                    </template>
+                                                    <span v-else class="break-all">{{ item }}</span>
                                                     <button
                                                         v-if="canEdit"
                                                         type="button"
                                                         @click="removeArrayItem(field.key, idx)"
-                                                        class="hover:text-rose-500 flex items-center"
+                                                        class="hover:text-rose-500 flex items-center shrink-0"
                                                     >
                                                         <span class="material-icons text-[14px]">close</span>
                                                     </button>
                                                 </span>
                                             </div>
-                                            <div v-if="canEdit" class="flex gap-2">
+                                            <div v-if="canEdit" class="flex flex-wrap gap-2">
                                                 <input
                                                     v-model="arrayDrafts[field.key]"
                                                     @keyup.enter.prevent="addArrayItem(field.key)"
                                                     type="text"
                                                     :placeholder="t('scraper.array_placeholder')"
-                                                    class="ui-input flex-1 py-1.5"
+                                                    class="ui-input flex-1 min-w-[140px] py-1.5"
                                                 >
                                                 <button
                                                     type="button"
                                                     @click="addArrayItem(field.key)"
-                                                    class="ui-btn-secondary py-1.5 px-3 text-xs"
+                                                    :disabled="addingUploader"
+                                                    class="ui-btn-secondary py-1.5 px-3 text-xs shrink-0"
                                                 >
-                                                    <span class="material-icons text-[15px]">add</span>
+                                                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': addingUploader && isBiliUploaderField(field) }">
+                                                        {{ addingUploader && isBiliUploaderField(field) ? 'sync' : 'add' }}
+                                                    </span>
                                                     <span>{{ t('common.add') }}</span>
+                                                </button>
+                                                <button
+                                                    v-if="isBiliUploaderField(field)"
+                                                    type="button"
+                                                    @click="importBilibiliFollowings"
+                                                    :disabled="importingFollowings"
+                                                    class="ui-btn-secondary py-1.5 px-3 text-xs text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25 shrink-0"
+                                                >
+                                                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': importingFollowings }">
+                                                        {{ importingFollowings ? 'sync' : 'group_add' }}
+                                                    </span>
+                                                    <span>{{ t('scraper.bili_auto_followings') }}</span>
                                                 </button>
                                             </div>
                                         </div>
@@ -443,7 +460,7 @@
                                                     {{ t('scraper.access.locked') }}
                                                 </span>
                                             </div>
-                                            <div v-if="r.description" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                            <div v-if="r.description" class="text-[11px] text-slate-500 dark:text-slate-400 break-words mt-0.5">
                                                 {{ r.is_system ? t(r.description, r.description) : r.description }}
                                             </div>
                                         </div>
@@ -586,6 +603,7 @@ import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
 import StoreModal from '../../components/StoreModal.vue';
+import StoreButton from '../../components/StoreButton.vue';
 import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 
 function defaultClsConfig() {
@@ -599,7 +617,7 @@ function defaultClsConfig() {
 }
 
 export default {
-    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal, AutoSaveStatus },
+    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal, StoreButton, AutoSaveStatus },
     props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
     inject: {
@@ -651,7 +669,9 @@ export default {
                 error: ''
             },
             biliPollTimer: null,
-            biliPolling: false
+            biliPolling: false,
+            addingUploader: false,
+            importingFollowings: false
         };
     },
     computed: {
@@ -924,19 +944,138 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.loadingDetail = false;
-                this.$nextTick(() => { this.hydrating = false; });
+                this.$nextTick(() => {
+                    this.hydrating = false;
+                    if (id === 'bilibili_ranking_and_update' && this.canEdit) {
+                        this.resolveMissingBiliUploaderNames();
+                    }
+                });
             }
         },
-        addArrayItem(key) {
-            const val = (this.arrayDrafts[key] || '').trim();
-            if (!val) return;
+        isBiliUploaderField(field) {
+            return this.selectedModule?.module_id === 'bilibili_ranking_and_update' && field?.key === 'uploader_id';
+        },
+        parseBiliUploader(raw) {
+            const text = String(raw || '').trim();
+            const idx = text.indexOf('|');
+            if (idx < 0) return { uid: text, name: '' };
+            return {
+                uid: text.slice(0, idx).trim(),
+                name: text.slice(idx + 1).trim()
+            };
+        },
+        formatBiliUploaderValue(uid, name) {
+            const cleanUid = String(uid || '').trim();
+            const cleanName = String(name || '').trim();
+            return cleanName ? `${cleanUid}|${cleanName}` : cleanUid;
+        },
+        async resolveMissingBiliUploaderNames() {
+            const list = this.formValues?.uploader_id;
+            if (!Array.isArray(list) || list.length === 0) return;
+            for (let i = 0; i < list.length; i++) {
+                if (this.selectedModule?.module_id !== 'bilibili_ranking_and_update') return;
+                const parsed = this.parseBiliUploader(list[i]);
+                if (!parsed.uid || parsed.name) continue;
+                try {
+                    const res = await http.get('/api/dashboard/scraper/bilibili/uploader', {
+                        params: { uid: parsed.uid }
+                    });
+                    const uname = String(res.data?.name || '').trim();
+                    if (uname && Array.isArray(this.formValues.uploader_id) && this.formValues.uploader_id[i] === list[i]) {
+                        this.formValues.uploader_id[i] = this.formatBiliUploaderValue(parsed.uid, uname);
+                    }
+                } catch {
+                    // keep UID if lookup fails
+                }
+            }
+        },
+        async addArrayItem(key) {
+            const rawVal = (this.arrayDrafts[key] || '').trim();
+            if (!rawVal) return;
             if (!Array.isArray(this.formValues[key])) {
                 this.formValues[key] = [];
             }
-            if (!this.formValues[key].includes(val)) {
-                this.formValues[key].push(val);
+
+            if (this.selectedModule?.module_id === 'bilibili_ranking_and_update' && key === 'uploader_id') {
+                const parsed = this.parseBiliUploader(rawVal);
+                const uid = parsed.uid;
+                if (!uid) return;
+                if (this.formValues[key].some(entry => this.parseBiliUploader(entry).uid === uid)) {
+                    this.arrayDrafts[key] = '';
+                    return;
+                }
+                if (parsed.name) {
+                    this.formValues[key].push(this.formatBiliUploaderValue(uid, parsed.name));
+                    this.arrayDrafts[key] = '';
+                    return;
+                }
+                this.addingUploader = true;
+                try {
+                    const res = await http.get('/api/dashboard/scraper/bilibili/uploader', {
+                        params: { uid }
+                    });
+                    const uname = String(res.data?.name || '').trim();
+                    this.formValues[key].push(this.formatBiliUploaderValue(uid, uname));
+                    if (!uname) {
+                        this.showToast(this.t('scraper.bili_uid_lookup_failed').replace('{uid}', uid), 'warning');
+                    }
+                } catch {
+                    this.formValues[key].push(uid);
+                    this.showToast(this.t('scraper.bili_uid_lookup_failed').replace('{uid}', uid), 'warning');
+                } finally {
+                    this.addingUploader = false;
+                    this.arrayDrafts[key] = '';
+                }
+                return;
+            }
+
+            if (!this.formValues[key].includes(rawVal)) {
+                this.formValues[key].push(rawVal);
             }
             this.arrayDrafts[key] = '';
+        },
+        async importBilibiliFollowings() {
+            this.importingFollowings = true;
+            try {
+                const res = await http.post('/api/dashboard/scraper/bilibili/followings', {
+                    cookie: String(this.formValues.cookie || '')
+                });
+                const followings = Array.isArray(res.data?.followings) ? res.data.followings : [];
+                if (followings.length === 0) {
+                    this.showToast(this.t('scraper.bili_auto_followings_empty'), 'warning');
+                    return;
+                }
+                const current = Array.isArray(this.formValues.uploader_id) ? [...this.formValues.uploader_id] : [];
+                const byUid = new Map();
+                const order = [];
+                for (const item of current) {
+                    const parsed = this.parseBiliUploader(item);
+                    if (!parsed.uid) continue;
+                    if (!byUid.has(parsed.uid)) order.push(parsed.uid);
+                    byUid.set(parsed.uid, parsed.name);
+                }
+                for (const f of followings) {
+                    const uid = String(f.uid || '').trim();
+                    const uname = String(f.name || '').trim();
+                    if (!uid) continue;
+                    if (!byUid.has(uid)) {
+                        order.push(uid);
+                        byUid.set(uid, uname);
+                    } else if (!byUid.get(uid) && uname) {
+                        byUid.set(uid, uname);
+                    }
+                }
+                this.formValues.uploader_id = order.map(uid => this.formatBiliUploaderValue(uid, byUid.get(uid)));
+                this.showToast(this.t('scraper.bili_auto_followings_ok').replace('{count}', String(followings.length)), 'success');
+            } catch (err) {
+                const detail = formatAPIError(err, this.t);
+                const msg = detail && detail.toLowerCase().includes('cookie')
+                    ? this.t('scraper.bili_auto_followings_need_login')
+                    : (detail || this.t('scraper.bili_auto_followings_need_login'));
+                this.showToast(msg, 'warning');
+            } finally {
+                this.importingFollowings = false;
+            }
         },
         removeArrayItem(key, idx) {
             if (Array.isArray(this.formValues[key])) {

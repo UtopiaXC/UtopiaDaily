@@ -450,6 +450,49 @@ func (s *ScraperService) PollBilibiliQR(ctx context.Context, qrcodeKey string) (
 	return res, nil
 }
 
+func (s *ScraperService) resolveBilibiliCookie(overrideCookie string) string {
+	trimmed := strings.TrimSpace(overrideCookie)
+	if trimmed != "" && strings.Trim(trimmed, "*") != "" {
+		return trimmed
+	}
+	rows, err := s.modRepo.GetConfigRows("bilibili_ranking_and_update")
+	if err != nil {
+		return ""
+	}
+	for _, r := range rows {
+		if r.ConfigKey == "cookie" && len(r.Items) > 0 {
+			return strings.TrimSpace(r.Items[0].ItemValue)
+		}
+	}
+	return ""
+}
+
+func (s *ScraperService) LookupBilibiliUploader(ctx context.Context, uid string) (*BilibiliUploaderInfo, error) {
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForModuleID(ctx, "bilibili_ranking_and_update")
+	}
+	info, err := lookupBilibiliUploader(ctx, s.resolveBilibiliCookie(""), uid)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrValidationFailed, map[string]any{"detail": err.Error()})
+	}
+	return info, nil
+}
+
+func (s *ScraperService) FetchBilibiliFollowings(ctx context.Context, overrideCookie string) ([]BilibiliUploaderInfo, error) {
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForModuleID(ctx, "bilibili_ranking_and_update")
+	}
+	cookie := s.resolveBilibiliCookie(overrideCookie)
+	if cookie == "" {
+		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{"detail": "bilibili cookie is not configured"})
+	}
+	items, err := fetchBilibiliFollowings(ctx, cookie)
+	if err != nil {
+		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrValidationFailed, map[string]any{"detail": err.Error()})
+	}
+	return items, nil
+}
+
 func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []model.ModuleConfig, jobs []model.ScheduleJob) *ModuleDetailView {
 	rowMap := make(map[string]model.ModuleConfig, len(rows))
 	for _, r := range rows {

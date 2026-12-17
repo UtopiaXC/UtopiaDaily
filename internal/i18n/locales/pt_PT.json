@@ -57,7 +57,6 @@
   "common.reset": "Repor",
   "common.copy": "Copiar",
   "common.copied": "Copiado",
-
   "menu.overview": "Visão Geral",
   "menu.system_config": "Definições do Sistema",
   "menu.user_manager": "Utilizadores e Funções",
@@ -72,7 +71,6 @@
   "menu.mcp": "Servidor MCP",
   "menu.group.admin": "Sistema e Módulos",
   "menu.group.personal": "Área Pessoal",
-
   "setup.title": "Configuração Inicial",
   "setup.subtitle": "Configure o sítio, o correio eletrónico e o acesso inicial de administrador",
   "setup.step_site": "Sítio",
@@ -94,7 +92,6 @@
   "setup.next": "Seguinte",
   "setup.finish": "Concluir Configuração",
   "setup.success": "Conta de administrador criada",
-
   "auth.login.title": "Iniciar Sessão",
   "auth.login.account": "Utilizador ou E-mail",
   "auth.login.password": "Palavra-passe",
@@ -105,7 +102,6 @@
   "auth.login.forgot_link": "Esqueci a palavra-passe",
   "auth.login.back_to_login": "Voltar ao início de sessão",
   "auth.login.input_required": "Introduza a conta e a palavra-passe",
-
   "auth.register.title": "Criar Conta",
   "auth.register.username": "Nome de utilizador",
   "auth.register.username_hint": "Entre 3 e 32 letras, algarismos, sublinhados ou hífenes",
@@ -117,29 +113,24 @@
   "auth.register.submit": "Registar",
   "auth.register.success": "E-mail de ativação enviado",
   "auth.register.disabled": "O registo está desativado",
-
   "auth.forgot.title": "Repor Palavra-passe",
   "auth.forgot.email": "E-mail da conta",
   "auth.forgot.submit": "Enviar ligação",
   "auth.forgot.sent": "Ligação enviada caso a conta exista",
-
   "auth.reset.title": "Definir Nova Palavra-passe",
   "auth.reset.new_password": "Nova palavra-passe",
   "auth.reset.confirm_password": "Confirmar palavra-passe",
   "auth.reset.submit": "Repor palavra-passe",
   "auth.reset.success": "Palavra-passe atualizada",
-
   "auth.activate.title": "Ativação de Conta",
   "auth.activate.verifying": "A ativar conta...",
   "auth.activate.success": "Conta ativada",
-
   "auth.pow.label": "Verificar",
   "auth.pow.idle": "Clique para concluir a verificação",
   "auth.pow.solving": "A verificar...",
   "auth.pow.verified": "Verificado",
   "auth.pow.failed": "Verificação falhada",
   "auth.pow.required": "Conclua primeiro a verificação",
-
   "auth.profile.title": "Perfil da Conta",
   "auth.profile.username": "Utilizador",
   "auth.profile.nickname": "Nome visível",
@@ -155,7 +146,6 @@
   "auth.profile.password_changed": "Palavra-passe atualizada",
   "auth.profile.logout_all": "Revogar todas as sessões",
   "auth.profile.sessions_revoked": "Todas as sessões foram revogadas",
-
   "error.AUTH_INVALID_CREDENTIALS": "Conta ou palavra-passe inválidas",
   "error.AUTH_USER_NOT_FOUND": "Utilizador não encontrado",
   "error.AUTH_USER_BANNED": "Conta banida",
@@ -233,14 +223,12 @@
   "error.ONNX_ENV_FAILED": "Falha ao preparar o ambiente ONNX",
   "error.OLLAMA_REQUEST_FAILED": "Falha no pedido ao Ollama",
   "error.BILIBILI_QR_FAILED": "Falha no início de sessão QR da Bilibili",
-
   "dashboard.api_status": "Serviço API",
   "dashboard.db_status": "Base de Dados",
   "dashboard.active_modules": "Módulos Ativos",
   "dashboard.scraped_articles": "Artigos Recolhidos",
   "dashboard.classification_slot": "Motor de Classificação",
   "dashboard.slot_reserved": "Espaço Reservado",
-
   "events.title": "Eventos do Sistema",
   "events.level": "Nível",
   "events.category": "Categoria",
@@ -255,19 +243,16 @@
   "events.all_levels": "Todos os Níveis",
   "events.all_categories": "Todas as Categorias",
   "events.no_details": "Sem metadados adicionais",
-
   "event.level.NORMAL": "Normal",
   "event.level.WARNING": "Aviso",
   "event.level.CRITICAL": "Crítico",
   "event.level.FATAL": "Fatal",
-
   "event.category.SYSTEM": "Sistema",
   "event.category.USER": "Utilizador",
   "event.category.MODULE": "Módulo",
   "event.category.TASK": "Tarefa",
   "event.category.SECURITY": "Segurança",
   "event.category.PUSH": "Envio",
-
   "event.system.started": "Sistema iniciado",
   "event.system.setup_completed": "Administrador inicial {username} criado",
   "event.auth.login_success": "Utilizador {username} iniciou sessão",
@@ -297,13 +282,11 @@
   "event.push.failed": "Falha de envio por {module} para {recipient}",
   "event.classification.onnx_env_ready": "Ambiente de classificação ONNX pronto",
   "event.classification.model_downloaded": "Modelo ONNX {model} transferido",
-
   "config.tab.system": "Geral",
   "config.tab.security": "Segurança",
   "config.tab.smtp": "Correio SMTP",
   "config.tab.classification": "Classificação",
   "config.tab.frontend": "Jornal",
-
   "config.group.basic": "Sítio e Núcleo",
   "config.group.logging": "Registo de Logs",
   "config.group.event": "Retenção de Eventos",
@@ -316,7 +299,6 @@
   "config.group.engine": "Motor de Classificação",
   "config.group.slot": "Interface de Classificação",
   "config.group.newspaper": "Página Principal",
-
   "config.system_version.desc": "Versão do Sistema",
   "config.system_version.hint": "Versão de compilação atual",
   "config.server_name.desc": "Nome do Sítio",
@@ -337,11 +319,6 @@
   "config.event.max_count.hint": "Registos mais antigos acima deste limite são removidos",
   "config.event.max_days.desc": "Dias de Retenção",
   "config.event.max_days.hint": "Eventos mais antigos são eliminados",
-
-  "config.security.newspaper_visibility.desc": "Visibilidade do Jornal",
-  "config.security.newspaper_visibility.hint": "Se restrito a utilizadores registados, os visitantes seguem para o início de sessão",
-  "config.security.newspaper_visibility.public": "Público",
-  "config.security.newspaper_visibility.registered": "Apenas Utilizadores Registados",
   "config.security.allow_registration.desc": "Permitir Registo Público",
   "config.security.allow_registration.hint": "Requer SMTP ativo para enviar e-mails de ativação",
   "config.security.default_role.desc": "ID de Função Predefinida",
@@ -354,7 +331,6 @@
   "config.security.jwt_refresh_days.hint": "Persistência quando manter sessão iniciada está ativo",
   "config.security.max_login_attempts.desc": "Máximo de Tentativas Falhadas",
   "config.security.max_login_attempts.hint": "Bloqueia temporariamente a conta após atingir o limite",
-
   "config.smtp.enabled.desc": "Ativar SMTP",
   "config.smtp.enabled.hint": "Usado para registos, reposições e boletins por e-mail",
   "config.smtp.host.desc": "Servidor SMTP",
@@ -375,14 +351,12 @@
   "config.smtp.test_recipient": "E-mail Destinatário de Teste",
   "config.smtp.test_send": "Enviar E-mail de Teste",
   "config.smtp.test_success": "E-mail de teste entregue",
-
   "config.push_policy.max_tasks.desc": "Máximo Tarefas por Utilizador",
   "config.push_policy.max_tasks.hint": "Limite máximo de subscrições pessoais por utilizador",
   "config.push_policy.max_schedules.desc": "Máximo Horários por Tarefa",
   "config.push_policy.max_schedules.hint": "Número máximo de horários agendados por tarefa",
   "config.push_policy.min_interval.desc": "Intervalo Mínimo Minutos",
   "config.push_policy.min_interval.hint": "Minutos mínimos entre envios agendados na mesma tarefa",
-
   "config.mcp.enabled.desc": "Ativar Servidor MCP",
   "config.mcp.enabled.hint": "Permite a assistentes IA consultar o arquivo via Streamable HTTP",
   "config.mcp.require_auth.desc": "Exigir Token Bearer",
@@ -391,7 +365,6 @@
   "config.mcp.max_results.hint": "Limite de artigos devolvidos por chamada MCP",
   "config.mcp.allow_content.desc": "Expor Conteúdo Completo",
   "config.mcp.allow_content.hint": "Inclui o texto integral além do título, resumo e etiquetas",
-
   "config.classification.provider.desc": "Motor Predefinido",
   "config.classification.provider.hint": "Motor global usado na fila de novos artigos",
   "config.classification.provider.none": "Desativado",
@@ -424,7 +397,6 @@
   "config.classification.provider_label": "Fornecedor Ativo",
   "config.classification.groups_label": "Grupos de Etiquetas",
   "config.classification.tags_label": "Etiquetas Guardadas",
-
   "config.ai.model.group.balanced": "Equilibrado",
   "config.ai.model.group.chinese_optimized": "Otimizado Chinês",
   "config.ai.model.group.english_spanish_optimized": "Otimizado Inglês/Espanhol",
@@ -444,14 +416,13 @@
   "config.ai.model.desc.clip_vit_b_32": "Modelo base de alinhamento visão e texto.",
   "config.ai.model.desc.bge_m3": "Modelo multilingue de contexto longo para máquinas com maior RAM.",
   "config.ai.model.desc.german_bert": "Modelo ajustado para artigos em alemão.",
-
   "config.frontend.title.desc": "Título Principal",
   "config.frontend.title.hint": "Cabeçalho principal da página do jornal",
   "config.frontend.subtitle.desc": "Subtítulo",
   "config.frontend.subtitle.hint": "Lema secundário sob a linha da data",
-  "config.frontend.lookback_days.desc": "Dias Visíveis",
+  "config.frontend.lookback_days.desc": "Limite de histórico (dias)",
   "config.frontend.lookback_days.hint": "Mostrar artigos publicados neste período",
-  "config.frontend.max_items.desc": "Máximo de Artigos",
+  "config.frontend.max_items.desc": "Máximo de itens",
   "config.frontend.max_items.hint": "Limite máximo de artigos carregados no jornal",
   "config.frontend.theme.desc": "Tema Predefinido",
   "config.frontend.theme.hint": "Tema visual aplicado ao abrir o jornal",
@@ -472,7 +443,6 @@
   "config.frontend.show_source_filter.hint": "Permite filtrar títulos por origem no cabeçalho",
   "config.frontend.allow_theme_switch.desc": "Permitir Troca de Tema",
   "config.frontend.allow_theme_switch.hint": "Mostra controlo de troca de tema no cabeçalho",
-
   "permission_group.system": "Sistema",
   "permission_group.user_manager": "Gestão de Utilizadores",
   "permission_group.schedule": "Agendador",
@@ -485,7 +455,6 @@
   "permission_group.classification": "Classificação",
   "permission_group.store": "Loja de Extensões",
   "permission_group.mcp": "Servidor MCP",
-
   "permission.system.status.view": "Ver painel e eventos",
   "permission.system.config.view": "Ver definições do sistema",
   "permission.system.config.edit": "Modificar definições do sistema",
@@ -509,7 +478,6 @@
   "permission.store.manage": "Gerir fontes e instalar pacotes",
   "permission.mcp.view": "Ver definições e guia MCP",
   "permission.mcp.edit": "Configurar servidor MCP e tokens",
-
   "role.admin.desc": "Acesso total ao sistema",
   "role.user.desc": "Leitor padrão e envios pessoais",
   "role.guest.desc": "Visitante sem sessão iniciada com acesso de leitura ao jornal",
@@ -517,7 +485,6 @@
   "setup.activation_token_hint": "Introduza o token apresentado na consola ou em config.yaml",
   "setup.activation_token_placeholder": "Token da consola ou config.yaml",
   "error.SETUP_TOKEN_INVALID": "Token de ativação inválido. Verifique a consola ou config.yaml",
-
   "users.tab.users": "Utilizadores",
   "users.tab.roles": "Funções",
   "users.create_user": "Criar Utilizador",
@@ -543,7 +510,6 @@
   "users.status.frozen": "Bloqueado",
   "users.status.banned": "Banido",
   "users.status.disabled": "Desativado",
-
   "roles.create_role": "Criar Função",
   "roles.edit_role": "Editar Função",
   "roles.allowed_modules": "Módulos de Origem Permitidos",
@@ -560,7 +526,6 @@
   "roles.permissions": "Permissões",
   "roles.system_badge": "Sistema",
   "roles.admin_locked": "As permissões de administrador estão bloqueadas",
-
   "scraper.modules": "Módulos de Recolha",
   "scraper.reload_modules": "Recarregar",
   "scraper.select_module": "Selecione um módulo para configurar",
@@ -612,10 +577,8 @@
   "scraper.cls.use_system_limit": "Usar definição do sistema, 0 texto integral",
   "scraper.cls.use_system_strategy": "Usar Estratégia do Sistema",
   "scraper.cls.save": "Guardar Substituição",
-
   "module.test.passed": "Verificação concluída",
   "module.test.failed": "Verificação falhou",
-
   "push.modules": "Módulos de Envio",
   "push.tab.channels": "Canais",
   "push.tab.themes": "Temas de Envio",
@@ -633,7 +596,6 @@
   "push.status.failed": "Falhou",
   "push.send_test": "Enviar Resumo de Teste",
   "push.test_target_placeholder": "Destinatário opcional",
-
   "schedule.title": "Tarefas Agendadas",
   "schedule.module": "Módulo",
   "schedule.task": "Tarefa",
@@ -648,7 +610,6 @@
   "schedule.status.success": "Sucesso",
   "schedule.status.failed": "Falhou",
   "schedule.save_all": "Guardar Agendamentos",
-
   "user_push.title": "Tarefas Pessoais de Envio",
   "user_push.subtitle": "Agende resumos personalizados com o seu canal e estilo preferidos",
   "user_push.tasks": "As Minhas Tarefas",
@@ -662,14 +623,14 @@
   "user_push.select_task": "Selecione ou crie uma tarefa",
   "user_push.add_rule": "Adicionar Subscrição",
   "user_push.edit_rule": "Editar Subscrição",
-  "user_push.channel": "Canal",
+  "user_push.channel": "Canais de envio",
   "user_push.target": "Destinatário",
   "user_push.target_hint": "Usa o e-mail do perfil se ficar vazio",
   "user_push.cron": "Agendamento",
   "user_push.cron_hint": "Formato Cron padrão de 5 campos",
   "user_push.digest_title": "Título do Resumo",
-  "user_push.max_items": "Máximo de Artigos",
-  "user_push.lookback_hours": "Horas Anteriores",
+  "user_push.max_items": "Máximo de itens",
+  "user_push.lookback_hours": "Limite de histórico (horas)",
   "user_push.sources": "Filtros de Origem",
   "user_push.sources_hint": "Deixe desmarcado para incluir todas as origens ativas",
   "user_push.last_pushed": "Último Envio",
@@ -690,14 +651,13 @@
   "user_push.cls_disabled": "Sem Etiquetas",
   "user_push.cls_disabled_hint": "A classificação automática está desativada para este módulo",
   "user_push.source_detail": "Regras por Origem",
-  "user_push.source_max_items": "Máximo da Origem",
-  "user_push.source_lookback": "Horas da Origem",
+  "user_push.source_max_items": "Máximo de itens",
+  "user_push.source_lookback": "Limite de histórico (horas)",
   "user_push.summary_only": "Apenas Resumo",
   "user_push.tag_filter": "Filtro de Etiquetas",
   "user_push.tag_filter_hint": "Sem etiquetas selecionadas para incluir todos os artigos",
   "user_push.tag_match_any": "Qualquer Etiqueta",
   "user_push.tag_match_all": "Todas as Etiquetas",
-
   "classification.title": "Motor de Classificação",
   "classification.tab.engine": "Motor e Modelos",
   "classification.tab.profiles": "Perfis de Etiquetas",
@@ -835,7 +795,6 @@
   "classification.job_cancelled": "{target} cancelado",
   "classification.job_failed": "{target} falhou",
   "classification.job_calculating": "A calcular...",
-
   "data.title": "Artigos Recolhidos e Etiquetas",
   "data.search_placeholder": "Pesquisar título, conteúdo, autor ou etiquetas...",
   "data.all_modules": "Todos os Módulos",
@@ -862,7 +821,6 @@
   "data.empty": "Nenhum artigo correspondente",
   "data.remove_tag": "Remover etiqueta",
   "data.clear_selection": "Limpar",
-
   "frontend_cfg.title": "Definições do Jornal",
   "frontend_cfg.themes_title": "Temas do Jornal",
   "theme.reload": "Recarregar Temas",
@@ -910,8 +868,8 @@
   "frontend_cfg.modules_desc": "Controle módulos visíveis e limites por módulo no jornal",
   "frontend_cfg.col_module": "Módulo",
   "frontend_cfg.col_visible": "Visível",
-  "frontend_cfg.col_lookback": "Dias Próprios",
-  "frontend_cfg.col_max_items": "Limite Próprio",
+  "frontend_cfg.col_lookback": "Limite de histórico (dias)",
+  "frontend_cfg.col_max_items": "Máximo de itens",
   "frontend_cfg.use_global": "Usar Global",
   "frontend_cfg.save_general": "Guardar Visualização",
   "frontend_cfg.save_modules": "Guardar Origens",
@@ -921,7 +879,6 @@
   "frontend_cfg.enabled_count": "Temas Ativos",
   "frontend_cfg.source_detail": "Regras e Etiquetas",
   "frontend_cfg.source_summary_only": "Apenas Resumo",
-
   "newspaper.loading": "A carregar artigos...",
   "newspaper.empty": "Sem artigos recentes",
   "newspaper.source_prefix": "Origem",
@@ -943,7 +900,6 @@
   "newspaper.retry": "Tentar Novamente",
   "newspaper.load_error": "Falha ao carregar o jornal",
   "newspaper.theme_label": "Tema",
-
   "mcp.title": "Servidor MCP do Arquivo",
   "mcp.subtitle": "Disponibiliza pesquisa estruturada e filtros por etiquetas a clientes OpenClaw e MCP",
   "mcp.status_active": "Ativo",
@@ -998,10 +954,10 @@
   "config.frontend.use_translated_summary.hint": "Usa o resumo traduzido quando disponível",
   "user_push.ai_display_title": "Apresentação IA",
   "user_push.ai_display_hint": "Escolha substituir o título e apresentar resumo IA antes do texto",
-  "user_push.use_ai_title": "Usar Título IA",
-  "user_push.use_translated_title": "Usar Idioma Traduzido no Título",
-  "user_push.use_ai_summary": "Mostrar Resumo IA",
-  "user_push.use_translated_summary": "Usar Idioma Traduzido no Conteúdo",
+  "user_push.use_ai_title": "Substituir Título por Título IA",
+  "user_push.use_translated_title": "Preferir Título Traduzido",
+  "user_push.use_ai_summary": "Mostrar Resumo IA Antes do Corpo",
+  "user_push.use_translated_summary": "Preferir Resumo Traduzido",
   "newspaper.ai_summary_badge": "Resumo IA",
   "classification.llm_chain.title": "Modelos LLM Ativos",
   "classification.llm_chain.hint": "Executados de cima para baixo com recurso automático ao seguinte",
@@ -1057,7 +1013,6 @@
   "data.ai_summary_label": "Resumo IA",
   "data.translated_title_label": "Título Traduzido",
   "data.translated_summary_label": "Resumo Traduzido",
-
   "user_settings.tab.profile": "Perfil",
   "user_settings.tab.security": "Segurança",
   "user_settings.security.force_banner": "A autenticação de dois fatores é obrigatória globalmente. Associe TOTP ou Passkey.",
@@ -1075,7 +1030,6 @@
   "user_settings.security.disable_btn": "Desativar 2FA",
   "user_settings.security.enabled_success": "2FA ativada",
   "user_settings.security.disabled_success": "2FA desativada",
-
   "user_settings.passkey.title": "Passkeys WebAuthn",
   "user_settings.passkey.desc": "Inicie sessão sem palavra-passe por biometria, Windows Hello ou chave física.",
   "user_settings.passkey.unsupported": "WebAuthn Passkeys não suportado neste contexto de navegador.",
@@ -1087,13 +1041,10 @@
   "user_settings.passkey.added_success": "Passkey adicionada",
   "user_settings.passkey.deleted_success": "Passkey removida",
   "user_settings.passkey.cancelled": "Operação Passkey cancelada",
-
   "auth.passkey.or": "ou",
   "auth.passkey.login_btn": "Entrar com Passkey",
-
   "event.auth.passkey_added": "Utilizador {username} registou passkey {name}",
   "event.auth.passkey_removed": "Utilizador {username} removeu passkey {name}",
-
   "auth.2fa.title": "Verificação de Dois Fatores",
   "auth.2fa.prompt": "Introduza o código de 6 dígitos da sua aplicação autenticadora.",
   "auth.2fa.code_label": "Código de Verificação",
@@ -1104,11 +1055,9 @@
   "auth.2fa.passkey_prompt": "Verifique a sua identidade com uma Passkey registada.",
   "auth.2fa.passkey_btn": "Verificar com Passkey",
   "auth.2fa.passkey_unsupported": "WebAuthn Passkey não suportado neste navegador",
-
   "event.auth.2fa_failed": "Verificação 2FA falhou para {username}",
   "event.auth.2fa_enabled": "Utilizador {username} ativou 2FA",
   "event.auth.2fa_disabled": "Utilizador {username} desativou 2FA",
-
   "config.group.network_proxy": "Proxy de Rede Global",
   "config.proxy.enabled.desc": "Ativar Proxy Global",
   "config.proxy.enabled.hint": "Encaminha loja e plugins pelo proxy configurado",
@@ -1116,17 +1065,14 @@
   "config.proxy.url.hint": "Suporta http, https, socks5 e socks5h",
   "config.proxy.no_proxy.desc": "Anfitriões Excluídos",
   "config.proxy.no_proxy.hint": "Anfitriões separados por vírgulas sem proxy",
-
   "config.security.force_2fa.desc": "Impor 2FA Globalmente",
   "config.security.force_2fa.hint": "Obriga utilizadores sem 2FA a configurá-la após iniciar sessão",
   "config.security.mcp_rate_limit_rpm.desc": "Limite MCP por Utilizador",
   "config.security.mcp_rate_limit_rpm.hint": "Pedidos MCP máximos por minuto, 0 ilimitado",
-
   "scraper.env_required_hint": "Inicialize o ambiente de execução antes de iniciar",
   "scraper.run_result_inserted": "Concluído: obtidos {fetched}, inseridos {inserted} novos",
   "scraper.run_result_deduped": "Concluído: obtidos {fetched}, todos já existentes",
   "scraper.run_result_empty": "Concluído: origem não devolveu itens",
-
   "config.proxy.section_title": "Proxies de Rede de Saída",
   "config.proxy.section_hint": "Gira perfis de proxy nomeados centralmente",
   "config.proxy.add_btn": "Adicionar Proxy",
@@ -1145,20 +1091,17 @@
   "config.proxy.module_card_title": "Proxy de Rede de Saída",
   "config.proxy.module_card_hint": "Desativado por predefinição para ligação direta",
   "config.proxy.direct_option": "Ligação Direta Sem Proxy",
-
   "roles.mcp_quota_title": "Quotas de Acesso MCP",
   "roles.mcp_rate_limit_rpm": "Pedidos Máx. por Minuto",
   "roles.mcp_rate_limit_hint": "0 ilimitado, predefinição 5 por minuto para funções normais",
   "roles.mcp_max_results": "Máximo de Itens por Consulta",
   "roles.mcp_max_results_hint": "Pedidos acima deste limite recebem HTTP 429 imediatamente",
   "roles.mcp_unlimited": "RPM Ilimitado",
-
   "mcp.rename_token": "Mudar Nome do Token",
   "mcp.rename_placeholder": "Novo nome do token",
   "mcp.show_token": "Mostrar Token Completo",
   "mcp.hide_token": "Ocultar Token",
   "mcp.token_unavailable_legacy": "Segredos antigos não podem ser revelados",
-
   "schedule.tab.jobs": "Tarefas Agendadas",
   "schedule.tab.history": "Histórico de Execuções",
   "schedule.history.filter_module": "Todos os Módulos",
@@ -1172,7 +1115,6 @@
   "schedule.history.duration": "Duração ms",
   "schedule.history.started_at": "Início",
   "schedule.history.empty": "Sem registos de execução",
-
   "dashboard.check_update": "Procurar Atualizações",
   "dashboard.checking_update": "A verificar",
   "dashboard.include_prerelease": "Incluir Pré-lançamentos",
@@ -1181,7 +1123,6 @@
   "dashboard.prerelease_badge": "Pré-lançamento",
   "dashboard.view_release": "Ver Lançamento",
   "dashboard.check_update_failed": "Falha ao verificar atualizações",
-
   "event.classification.llm_fallback": "Modelo {from_model} falhou, mudou para {to_model}",
   "classification.queue_batch_waiting": "Em Espera de Lote",
   "classification.queue_batching": "Em Lote",
@@ -1197,5 +1138,22 @@
   "classification.llm_wizard.batch_wait_full": "Aguardar Até Lote Completo",
   "classification.llm_wizard.batch_wait_seconds": "Janela de Espera Segundos",
   "classification.llm_wizard.batch_wait_preset_custom": "Segundos Personalizados",
-  "classification.llm_chain.batch_badge": "Lote {size}"
+  "classification.llm_chain.batch_badge": "Lote {size}",
+  "user_push.show_tags": "Mostrar Etiquetas",
+  "user_push.show_summary": "Mostrar Resumo",
+  "user_push.show_author": "Mostrar Autor",
+  "user_push.channels_required": "Selecione pelo menos um canal de envio",
+  "user_push.channels_hint": "Pode selecionar vários canais; se deixar o destino vazio, o e-mail usa o seu endereço e outros canais a configuração predefinida",
+  "frontend_cfg.override_global": "Substituir definições globais",
+  "frontend_cfg.override_global_hint": "Quando ativado, esta fonte substitui as definições globais acima",
+  "user_push.override_global": "Substituir definições globais",
+  "user_push.override_global_hint": "Quando ativado, esta fonte substitui as definições globais acima",
+  "scraper.bili_auto_followings": "Importar seguidos",
+  "scraper.bili_auto_followings_ok": "Importados {count} criadores seguidos da Bilibili",
+  "scraper.bili_auto_followings_empty": "Nenhum criador seguido encontrado nesta conta Bilibili",
+  "scraper.bili_auto_followings_need_login": "Faça login por código QR ou configure primeiro um cookie Bilibili válido",
+  "scraper.bili_uid_lookup_failed": "Não foi possível obter o nome para o UID {uid}; adicionado apenas com UID",
+  "store.updates_available": "{count} atualização(ões) disponível(eis)",
+  "store.updates_filter": "Atualizações",
+  "store.installed_version": "Instalado"
 }

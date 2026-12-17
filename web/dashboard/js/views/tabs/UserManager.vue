@@ -1,6 +1,6 @@
 <template>
     <div class="ui-surface flex flex-col h-full">
-        <div class="ui-surface-header pb-0 flex justify-between items-center">
+        <div class="ui-surface-header pb-0 flex flex-wrap justify-between items-center gap-2">
             <div class="flex gap-6">
                 <button
                     @click="switchTab('users')"
@@ -31,7 +31,7 @@
             </button>
         </div>
 
-        <div class="p-5 flex-1 overflow-y-auto">
+        <div class="p-0 sm:p-4 md:p-5 flex-1 overflow-y-auto">
             <div v-if="activeTab === 'users'">
                 <div v-if="canEdit" class="flex justify-end mb-4">
                     <button @click="openUserModal()" class="ui-btn-primary text-xs py-1.5 px-3">
@@ -40,7 +40,7 @@
                     </button>
                 </div>
 
-                <div class="overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
+                <div class="hidden md:block overflow-x-auto border border-slate-200 dark:border-white/[0.09] rounded-lg">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08]">
                         <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             <tr>
@@ -111,6 +111,65 @@
                         </tbody>
                     </table>
                 </div>
+
+                <div class="md:hidden space-y-3">
+                    <div v-if="users.length === 0" class="py-8 text-center text-xs text-slate-400">
+                        {{ t('common.no_data') }}
+                    </div>
+                    <div
+                        v-for="u in users"
+                        :key="'mu-' + u.id"
+                        class="ui-card p-3.5 space-y-2.5"
+                    >
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold text-slate-900 dark:text-white break-words">
+                                    {{ u.username }}
+                                    <span v-if="u.nickname" class="font-normal text-xs text-slate-500 dark:text-slate-400">({{ u.nickname }})</span>
+                                </div>
+                                <div class="text-xs font-mono text-slate-500 dark:text-slate-400 break-all mt-0.5">{{ u.email || '-' }}</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30">
+                                    {{ u.role_name }}
+                                </span>
+                                <span :class="statusBadgeClass(u.status)" class="px-2 py-0.5 text-[11px] font-medium rounded border">
+                                    {{ t('users.status.' + u.status, u.status) }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div v-if="canEdit" class="flex flex-wrap justify-end gap-3 pt-2 border-t border-slate-100 dark:border-white/[0.06] text-xs font-medium">
+                            <button
+                                v-if="u.id !== currentUser?.id && u.status !== 'banned'"
+                                @click="banUser(u)"
+                                class="text-amber-600 dark:text-amber-400"
+                            >
+                                {{ t('users.ban') }}
+                            </button>
+                            <button
+                                v-if="u.status === 'frozen' || u.status === 'banned'"
+                                @click="unfreezeUser(u)"
+                                class="text-[#18a058] dark:text-[#63e2b7]"
+                            >
+                                {{ u.status === 'banned' ? t('users.unban') : t('users.unfreeze') }}
+                            </button>
+                            <button @click="openResetPwdModal(u)" class="text-slate-600 dark:text-slate-300">
+                                {{ t('users.reset_password') }}
+                            </button>
+                            <button @click="openUserModal(u)" class="text-[#18a058] dark:text-[#63e2b7]">
+                                {{ t('common.edit') }}
+                            </button>
+                            <button
+                                v-if="u.id !== currentUser?.id"
+                                @click="confirmDeleteUser(u)"
+                                class="text-rose-600 dark:text-rose-400"
+                            >
+                                {{ t('common.delete') }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div v-else>
@@ -130,7 +189,7 @@
                         <div>
                             <div class="flex items-start justify-between gap-2 mb-2">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <h4 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ role.name }}</h4>
+                                    <h4 class="text-sm font-semibold text-slate-900 dark:text-white break-words">{{ role.name }}</h4>
                                     <span
                                         v-if="role.is_system"
                                         class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300 font-medium border border-slate-200 dark:border-white/[0.12]"

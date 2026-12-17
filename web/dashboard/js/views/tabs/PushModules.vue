@@ -4,14 +4,12 @@
             <div class="flex flex-wrap justify-between items-center gap-3 pb-3">
                 <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{ t('push.modules') }}</h1>
                 <div class="flex items-center gap-2">
-                    <button
+                    <StoreButton
                         v-if="canViewStore"
+                        :kinds="['push', 'push_theme']"
+                        :t="t"
                         @click="storeOpen = true"
-                        class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
-                    >
-                        <span class="material-icons text-[15px]">storefront</span>
-                        <span>{{ t('store.button') }}</span>
-                    </button>
+                    />
                     <button
                         v-if="canEdit && activeView === 'channels'"
                         @click="reloadModules"
@@ -92,7 +90,7 @@
                             : 'hover:bg-slate-50 dark:hover:bg-[#28282e]/50 border-transparent'"
                     >
                         <div class="flex justify-between items-start gap-2">
-                            <div class="font-medium text-sm text-slate-900 dark:text-white truncate">{{ t(mod.name, mod.module_id) }}</div>
+                            <div class="font-medium text-sm text-slate-900 dark:text-white break-words min-w-0">{{ t(mod.name, mod.module_id) }}</div>
                             <div class="text-[11px] text-slate-400 font-mono flex-shrink-0">{{ mod.version }}</div>
                         </div>
 
@@ -507,9 +505,9 @@
         </div>
 
         <!-- Delivery Logs View -->
-        <div v-else-if="activeView === 'logs'" class="flex-1 overflow-y-auto p-5">
+        <div v-else-if="activeView === 'logs'" class="flex-1 overflow-y-auto p-1 sm:p-4 md:p-5">
             <div class="ui-card overflow-hidden">
-                <div class="overflow-x-auto">
+                <div class="hidden md:block overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-white/[0.08] text-sm">
                         <thead class="bg-slate-50 dark:bg-[#18181c]/95 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             <tr>
@@ -555,6 +553,36 @@
                             </tr>
                         </tbody>
                     </table>
+                </div>
+
+                <div class="md:hidden divide-y divide-slate-200 dark:divide-white/[0.08]">
+                    <div v-if="logs.length === 0" class="px-4 py-8 text-center text-slate-400 text-xs">
+                        {{ t('push.logs_empty') }}
+                    </div>
+                    <div v-for="log in logs" :key="'ml-' + log.id" class="p-3.5 space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono font-medium text-slate-900 dark:text-white">{{ log.push_module_id }}</span>
+                            <span
+                                class="px-2 py-0.5 text-[10px] font-medium rounded border"
+                                :class="log.status === 'success'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
+                                    : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'"
+                            >
+                                {{ t('push.status.' + log.status, log.status) }}
+                            </span>
+                        </div>
+                        <div class="text-slate-600 dark:text-slate-300 break-all">{{ log.recipient }}</div>
+                        <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                            <span>{{ formatDate(log.created_at) }} · {{ log.item_count }}</span>
+                            <button
+                                v-if="log.details"
+                                @click="openLogDetail(log)"
+                                class="text-[#18a058] dark:text-[#63e2b7] font-sans font-medium"
+                            >
+                                {{ t('events.details') }}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -624,6 +652,7 @@ import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
 import StoreModal from '../../components/StoreModal.vue';
+import StoreButton from '../../components/StoreButton.vue';
 import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 
 const OVERRIDABLE_SMTP_KEYS = new Set([
@@ -637,7 +666,7 @@ const OVERRIDABLE_SMTP_KEYS = new Set([
 ]);
 
 export default {
-    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal, AutoSaveStatus },
+    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal, StoreButton, AutoSaveStatus },
     props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
     inject: {

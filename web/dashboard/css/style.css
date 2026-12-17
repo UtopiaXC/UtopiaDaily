@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html, body {
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-x: none;
+  }
+}
+
+@media (max-width: 640px) {
+  input, select, textarea, .ui-input {
+    font-size: 16px;
+  }
+}
+
 @layer components {
   .ui-surface {
     @apply flex flex-col min-h-full bg-transparent border-0 rounded-none;

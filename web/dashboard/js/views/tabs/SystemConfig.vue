@@ -83,7 +83,7 @@
                                         :value="Number(conf.value || 0)"
                                         @update:value="val => onFieldChange(group, items, conf, String(val ?? 0), 450)"
                                         :disabled="!conf.is_editable || !canEdit"
-                                        class="w-44"
+                                        class="w-full sm:w-44"
                                     />
 
                                     <n-input
@@ -202,10 +202,10 @@
                                     {{ px.is_enable ? t('scraper.status.enabled') : t('scraper.status.disabled') }}
                                 </span>
                             </div>
-                            <div class="text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">{{ px.proxy_url }}</div>
+                            <div class="text-xs font-mono text-zinc-500 dark:text-zinc-400 break-all">{{ px.proxy_url }}</div>
                             <div v-if="px.description" class="text-xs text-zinc-500 dark:text-zinc-400">{{ px.description }}</div>
                         </div>
-                        <div v-if="canEdit" class="flex items-center gap-2 flex-shrink-0">
+                        <div v-if="canEdit" class="flex flex-wrap items-center gap-2 flex-shrink-0">
                             <n-switch
                                 :value="px.is_enable"
                                 size="small"

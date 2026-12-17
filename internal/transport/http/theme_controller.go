@@ -120,17 +120,6 @@ func (ctl *ThemeController) PreviewPush(c *gin.Context) {
 }
 
 func (ctl *ThemeController) PublicNewspaperThemes(c *gin.Context) {
-	if ctl.cfgSvc != nil && ctl.cfgSvc.GetNewspaperVisibility() != "public" {
-		user, ok := security.CurrentUser(c)
-		if !ok || user == nil || user.Status != model.UserStatusActive {
-			common.RespondError(c, http.StatusUnauthorized, common.ErrAuthUnauthorized)
-			return
-		}
-		if !security.HasPermission(c, database.PermNewspaperView) {
-			common.RespondError(c, http.StatusForbidden, common.ErrNewspaperForbidden)
-			return
-		}
-	}
 	includeDisabled := c.Query("include_disabled") == "1" && security.HasPermission(c, database.PermFrontendConfigView)
 	payload, err := ctl.themeSvc.NewspaperPayloadWithOptions(includeDisabled)
 	if err != nil {
