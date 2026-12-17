@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag, e.g. v0.2.0'
+        description: 'Release tag, e.g. v0.2.2'
         required: false
         default: ''
       push:
@@ -53,8 +53,8 @@ jobs:
             HAS_TAG="true"
           else
             SHORT_SHA="${GITHUB_SHA::7}"
-            TAG="v0.2.0-dev.${SHORT_SHA}"
-            CLEAN_VERSION="0.2.0-dev.${SHORT_SHA}"
+            TAG="v0.2.2-dev.${SHORT_SHA}"
+            CLEAN_VERSION="0.2.2-dev.${SHORT_SHA}"
             HAS_TAG="false"
           fi
 

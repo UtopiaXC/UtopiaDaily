@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Récupérer les nouveautés créateurs",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "Récupère les dernières vidéos publiées par les créateurs configurés",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Jours d’historique max",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Récupère uniquement les vidéos publiées au cours des N derniers jours (par défaut : 1)"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Récupère uniquement les vidéos publiées au cours des N derniers jours (par défaut : 1)",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "Connexion QR Bilibili",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Connexion par QR code Bilibili",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "Scannez ce QR code avec l'application mobile Bilibili pour remplir le champ Cookie",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "Actualiser le QR code",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "Importer les abonnements"
 }

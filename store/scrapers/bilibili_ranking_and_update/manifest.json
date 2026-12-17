@@ -3,14 +3,24 @@
   "kind": "scraper",
   "runtime": "python",
   "entry": "main.py",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "author": "UtopiaXC",
   "configs": [
     {
       "key": "uploader_id",
       "type": "array",
       "default_items": [],
-      "sort_order": 1
+      "sort_order": 1,
+      "display_separator": "|",
+      "resolve_action": "resolve_uploader",
+      "actions": [
+        {
+          "key": "import_followings",
+          "icon": "group_add",
+          "variant": "accent",
+          "result_mode": "merge_array"
+        }
+      ]
     },
     {
       "key": "ranking_limit",
@@ -30,6 +40,18 @@
       "secret": true,
       "default_value": "",
       "sort_order": 4
+    }
+  ],
+  "slots": [
+    {
+      "key": "qr_login",
+      "slot": "header",
+      "type": "button",
+      "icon": "qr_code_2",
+      "variant": "accent",
+      "action": "qr_login",
+      "result_mode": "qrcode",
+      "poll_action": "qr_poll"
     }
   ],
   "tasks": [

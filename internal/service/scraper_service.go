@@ -3,7 +3,11 @@ package service
 import (
 	"context"
 	"fmt"
+	"mime"
 	"net/http"
+	"os"
+	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -17,16 +21,41 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/runtime"
 )
 
+type ModuleActionView struct {
+	Key          string `json:"key"`
+	Slot         string `json:"slot,omitempty"`
+	Type         string `json:"type,omitempty"`
+	Icon         string `json:"icon,omitempty"`
+	Variant      string `json:"variant,omitempty"`
+	Action       string `json:"action,omitempty"`
+	Label        string `json:"label"`
+	AltLabel     string `json:"alt_label,omitempty"`
+	Title        string `json:"title,omitempty"`
+	AltTitle     string `json:"alt_title,omitempty"`
+	Desc         string `json:"desc,omitempty"`
+	AltDesc      string `json:"alt_desc,omitempty"`
+	RefreshLabel string `json:"refresh_label,omitempty"`
+	AltRefresh   string `json:"alt_refresh_label,omitempty"`
+	ResultMode   string `json:"result_mode,omitempty"`
+	TargetField  string `json:"target_field,omitempty"`
+	PollAction   string `json:"poll_action,omitempty"`
+	UIEntry      string `json:"ui_entry,omitempty"`
+	Height       string `json:"height,omitempty"`
+}
+
 type ModuleFieldView struct {
-	Key            string   `json:"key"`
-	Type           string   `json:"type"`
-	Value          any      `json:"value"`
-	Description    string   `json:"description"`
-	Hint           string   `json:"hint,omitempty"`
-	Options        []string `json:"options,omitempty"`
-	Secret         bool     `json:"secret,omitempty"`
-	OverrideSystem bool     `json:"override_system,omitempty"`
-	SortOrder      int      `json:"sort_order"`
+	Key              string             `json:"key"`
+	Type             string             `json:"type"`
+	Value            any                `json:"value"`
+	Description      string             `json:"description"`
+	Hint             string             `json:"hint,omitempty"`
+	Options          []string           `json:"options,omitempty"`
+	Secret           bool               `json:"secret,omitempty"`
+	OverrideSystem   bool               `json:"override_system,omitempty"`
+	DisplaySeparator string             `json:"display_separator,omitempty"`
+	ResolveAction    string             `json:"resolve_action,omitempty"`
+	Actions          []ModuleActionView `json:"actions,omitempty"`
+	SortOrder        int                `json:"sort_order"`
 }
 
 type ModuleTaskView struct {
@@ -60,21 +89,23 @@ type ModuleSummaryView struct {
 }
 
 type ModuleDetailView struct {
-	ID              string            `json:"module_id"`
-	Kind            string            `json:"kind"`
-	Source          string            `json:"source"`
-	Runtime         string            `json:"runtime"`
-	Name            string            `json:"name"`
-	Description     string            `json:"description"`
-	Version         string            `json:"version"`
-	Author          string            `json:"author"`
-	Enabled         bool              `json:"is_enable"`
-	EnvReady        bool              `json:"env_ready"`
-	HasRequirements bool              `json:"has_requirements"`
-	ProxyID         *uint             `json:"proxy_id,omitempty"`
-	ProxyName       string            `json:"proxy_name,omitempty"`
-	Config          []ModuleFieldView `json:"config"`
-	Tasks           []ModuleTaskView  `json:"tasks"`
+	ID              string             `json:"module_id"`
+	Kind            string             `json:"kind"`
+	Source          string             `json:"source"`
+	Runtime         string             `json:"runtime"`
+	Name            string             `json:"name"`
+	Description     string             `json:"description"`
+	Version         string             `json:"version"`
+	Author          string             `json:"author"`
+	Enabled         bool               `json:"is_enable"`
+	EnvReady        bool               `json:"env_ready"`
+	HasRequirements bool               `json:"has_requirements"`
+	ProxyID         *uint              `json:"proxy_id,omitempty"`
+	ProxyName       string             `json:"proxy_name,omitempty"`
+	Config          []ModuleFieldView  `json:"config"`
+	Tasks           []ModuleTaskView   `json:"tasks"`
+	Slots           []ModuleActionView `json:"slots,omitempty"`
+	Actions         []ModuleActionView `json:"actions,omitempty"`
 }
 
 type ScraperService struct {
@@ -417,80 +448,159 @@ func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string
 	}, nil
 }
 
-func (s *ScraperService) GenerateBilibiliQR(ctx context.Context) (*BilibiliQRSession, error) {
-	if s.proxySvc != nil {
-		ctx = s.proxySvc.ResolveContextForModuleID(ctx, "bilibili_ranking_and_update")
-	}
-	sess, err := generateBilibiliQR(ctx)
-	if err != nil {
-		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrBilibiliQRFailed, map[string]any{"detail": err.Error()})
-	}
-	return sess, nil
+type ModuleActionRequest struct {
+	Config  map[string]any `json:"config,omitempty"`
+	Payload map[string]any `json:"payload,omitempty"`
 }
 
-func (s *ScraperService) PollBilibiliQR(ctx context.Context, qrcodeKey string) (*BilibiliQRPollResult, error) {
-	if s.proxySvc != nil {
-		ctx = s.proxySvc.ResolveContextForModuleID(ctx, "bilibili_ranking_and_update")
-	}
-	res, err := pollBilibiliQR(ctx, qrcodeKey)
-	if err != nil {
-		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrBilibiliQRFailed, map[string]any{"detail": err.Error()})
-	}
-	if res.Status == "confirmed" && res.Cookie != "" {
-		if contract, ok := s.reg.GetScraper("bilibili_ranking_and_update"); ok {
-			if err := s.modRepo.SaveConfigValues("bilibili_ranking_and_update", contract.ConfigSchema(), map[string]any{
-				"cookie": res.Cookie,
-			}); err != nil {
-				return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+func (s *ScraperService) ExecuteAction(ctx context.Context, id, actionKey string, req ModuleActionRequest) (map[string]any, error) {
+	return executeModuleActionCommon(ctx, s.reg, s.modRepo, s.cfgRepo, s.proxySvc, module.KindScraper, id, actionKey, req)
+}
+
+func isDeclaredAction(contract module.Module, actionKey string) bool {
+	if ap, ok := contract.(module.ActionProvider); ok {
+		for _, act := range ap.ModuleActions() {
+			if act.Key == actionKey || act.Action == actionKey || act.PollAction == actionKey {
+				return true
 			}
 		}
-		// Never expose full raw session cookie back in poll response
-		res.Cookie = "********"
 	}
-	return res, nil
-}
-
-func (s *ScraperService) resolveBilibiliCookie(overrideCookie string) string {
-	trimmed := strings.TrimSpace(overrideCookie)
-	if trimmed != "" && strings.Trim(trimmed, "*") != "" {
-		return trimmed
-	}
-	rows, err := s.modRepo.GetConfigRows("bilibili_ranking_and_update")
-	if err != nil {
-		return ""
-	}
-	for _, r := range rows {
-		if r.ConfigKey == "cookie" && len(r.Items) > 0 {
-			return strings.TrimSpace(r.Items[0].ItemValue)
+	for _, field := range contract.ConfigSchema() {
+		if field.ResolveAction == actionKey {
+			return true
+		}
+		for _, act := range field.Actions {
+			if act.Key == actionKey || act.Action == actionKey || act.PollAction == actionKey {
+				return true
+			}
 		}
 	}
-	return ""
+	return false
 }
 
-func (s *ScraperService) LookupBilibiliUploader(ctx context.Context, uid string) (*BilibiliUploaderInfo, error) {
-	if s.proxySvc != nil {
-		ctx = s.proxySvc.ResolveContextForModuleID(ctx, "bilibili_ranking_and_update")
+// ResolvePluginUIAsset safely reads a static asset inside an external plugin's ui/ directory.
+func (s *ScraperService) ResolvePluginUIAsset(kind, moduleID, reqPath string) ([]byte, string, error) {
+	kind = strings.TrimSpace(kind)
+	moduleID = strings.TrimSpace(moduleID)
+	if (kind != module.KindScraper && kind != module.KindPush) || moduleID == "" || strings.ContainsAny(moduleID, "/\\") {
+		return nil, "", common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
-	info, err := lookupBilibiliUploader(ctx, s.resolveBilibiliCookie(""), uid)
+	contract, ok := s.reg.GetModule(moduleID)
+	if !ok {
+		return nil, "", common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	meta := contract.Meta()
+	if meta.Kind != kind || meta.Source != module.SourceExternal || meta.EntryDir == "" {
+		return nil, "", common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	uiRoot, err := filepath.Abs(filepath.Join(meta.EntryDir, "ui"))
 	if err != nil {
-		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrValidationFailed, map[string]any{"detail": err.Error()})
+		return nil, "", common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
 	}
-	return info, nil
+	cleaned := strings.TrimPrefix(path.Clean("/"+reqPath), "/")
+	if cleaned == "" || cleaned == "." {
+		cleaned = "index.html"
+	}
+	// Strip optional leading "ui/" so both ui_entry="ui/panel.html" and direct asset URLs resolve under uiRoot.
+	cleaned = strings.TrimPrefix(cleaned, "ui/")
+	if cleaned == "" || cleaned == "." {
+		cleaned = "index.html"
+	}
+	target := filepath.Join(uiRoot, filepath.FromSlash(cleaned))
+	if !strings.HasPrefix(target, uiRoot+string(filepath.Separator)) && target != uiRoot {
+		return nil, "", common.NewAPIError(http.StatusForbidden, common.ErrAuthForbidden)
+	}
+	info, err := os.Stat(target)
+	if err != nil || info.IsDir() {
+		return nil, "", common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
+	}
+	data, err := os.ReadFile(target)
+	if err != nil {
+		return nil, "", common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
+	}
+	ctype := mime.TypeByExtension(filepath.Ext(target))
+	if ctype == "" {
+		ctype = http.DetectContentType(data)
+	}
+	return data, ctype, nil
 }
 
-func (s *ScraperService) FetchBilibiliFollowings(ctx context.Context, overrideCookie string) ([]BilibiliUploaderInfo, error) {
-	if s.proxySvc != nil {
-		ctx = s.proxySvc.ResolveContextForModuleID(ctx, "bilibili_ranking_and_update")
+func executeModuleActionCommon(
+	ctx context.Context,
+	reg *registry.Registry,
+	modRepo *repository.ModuleRepository,
+	cfgRepo *repository.ConfigRepository,
+	proxySvc *ProxyService,
+	expectedKind, id, actionKey string,
+	req ModuleActionRequest,
+) (map[string]any, error) {
+	actionKey = strings.TrimSpace(actionKey)
+	if actionKey == "" {
+		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
 	}
-	cookie := s.resolveBilibiliCookie(overrideCookie)
-	if cookie == "" {
-		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{"detail": "bilibili cookie is not configured"})
+	modRec, err := modRepo.GetByID(id)
+	if err != nil || modRec.Kind != expectedKind {
+		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
-	items, err := fetchBilibiliFollowings(ctx, cookie)
-	if err != nil {
-		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrValidationFailed, map[string]any{"detail": err.Error()})
+	contract, ok := reg.GetModule(id)
+	if !ok {
+		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
-	return items, nil
+	if !isDeclaredAction(contract, actionKey) {
+		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{
+			"detail": "action is not declared by module",
+		})
+	}
+	executor, ok := contract.(module.ActionExecutor)
+	if !ok {
+		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{
+			"detail": "module does not support actions",
+		})
+	}
+	if proxySvc != nil {
+		ctx = proxySvc.ResolveContextForModule(ctx, modRec)
+	}
+	rows, _ := modRepo.GetConfigRows(id)
+	var sysMap map[string]string
+	if cfgRepo != nil {
+		sysMap, _ = cfgRepo.GetMap()
+	}
+	acc := repository.NewMemoryConfigAccessor(contract.ConfigSchema(), req.Config, rows, sysMap)
+	res, execErr := executor.ExecuteAction(ctx, actionKey, acc, req.Payload)
+	if execErr != nil {
+		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrModuleExecutionFailed, map[string]any{
+			"detail": execErr.Error(),
+		})
+	}
+	out := make(map[string]any)
+	for k, v := range res.Data {
+		out[k] = v
+	}
+	if rawPatch, ok := out["config_patch"].(map[string]any); ok && len(rawPatch) > 0 {
+		schema := contract.ConfigSchema()
+		if err := modRepo.SaveConfigValues(id, schema, rawPatch); err != nil {
+			return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+		}
+		secretKeys := make(map[string]bool)
+		for _, spec := range schema {
+			if spec.Secret || spec.Type == "password" {
+				secretKeys[spec.Key] = true
+			}
+		}
+		sanitized := make(map[string]any, len(rawPatch))
+		for k, v := range rawPatch {
+			if secretKeys[k] && v != nil && strings.TrimSpace(fmt.Sprintf("%v", v)) != "" {
+				sanitized[k] = "********"
+			} else {
+				sanitized[k] = v
+			}
+		}
+		out["config_patch"] = sanitized
+	}
+	if res.Message != "" {
+		out["message"] = res.Message
+	}
+	return out, nil
 }
 
 func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []model.ModuleConfig, jobs []model.ScheduleJob) *ModuleDetailView {
@@ -532,17 +642,89 @@ func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []
 			val = "********"
 		}
 
+		var fieldActions []ModuleActionView
+		for _, a := range spec.Actions {
+			actType := a.Type
+			if actType == "" {
+				actType = "button"
+			}
+			actName := a.Action
+			if actName == "" && actType == "button" && a.UIEntry == "" {
+				actName = a.Key
+			}
+			fieldActions = append(fieldActions, ModuleActionView{
+				Key:         a.Key,
+				Slot:        "field",
+				Type:        actType,
+				Icon:        a.Icon,
+				Variant:     a.Variant,
+				Action:      actName,
+				Label:       fmt.Sprintf("module.%s.config.%s.action.%s.label", modRec.ID, spec.Key, a.Key),
+				ResultMode:  a.ResultMode,
+				TargetField: a.TargetField,
+				PollAction:  a.PollAction,
+				UIEntry:     a.UIEntry,
+				Height:      a.Height,
+			})
+		}
+
 		fields = append(fields, ModuleFieldView{
-			Key:            spec.Key,
-			Type:           spec.Type,
-			Value:          val,
-			Description:    fmt.Sprintf("module.%s.config.%s.desc", modRec.ID, spec.Key),
-			Hint:           fmt.Sprintf("module.%s.config.%s.hint", modRec.ID, spec.Key),
-			Options:        spec.Options,
-			Secret:         spec.Secret,
-			OverrideSystem: spec.OverrideSystem,
-			SortOrder:      spec.SortOrder,
+			Key:              spec.Key,
+			Type:             spec.Type,
+			Value:            val,
+			Description:      fmt.Sprintf("module.%s.config.%s.desc", modRec.ID, spec.Key),
+			Hint:             fmt.Sprintf("module.%s.config.%s.hint", modRec.ID, spec.Key),
+			Options:          spec.Options,
+			Secret:           spec.Secret,
+			OverrideSystem:   spec.OverrideSystem,
+			DisplaySeparator: spec.DisplaySeparator,
+			ResolveAction:    spec.ResolveAction,
+			Actions:          fieldActions,
+			SortOrder:        spec.SortOrder,
 		})
+	}
+
+	var modSlots []ModuleActionView
+	if ap, ok := contract.(module.ActionProvider); ok {
+		for _, act := range ap.ModuleActions() {
+			slotName := act.Slot
+			if slotName == "" {
+				slotName = "header"
+			}
+			actType := act.Type
+			if actType == "" {
+				if act.UIEntry != "" && act.ResultMode == "" && act.Action == "" {
+					actType = "ui"
+				} else {
+					actType = "button"
+				}
+			}
+			actName := act.Action
+			if actName == "" && actType == "button" && act.UIEntry == "" {
+				actName = act.Key
+			}
+			modSlots = append(modSlots, ModuleActionView{
+				Key:          act.Key,
+				Slot:         slotName,
+				Type:         actType,
+				Icon:         act.Icon,
+				Variant:      act.Variant,
+				Action:       actName,
+				Label:        fmt.Sprintf("module.%s.slot.%s.label", modRec.ID, act.Key),
+				AltLabel:     fmt.Sprintf("module.%s.action.%s.label", modRec.ID, act.Key),
+				Title:        fmt.Sprintf("module.%s.slot.%s.title", modRec.ID, act.Key),
+				AltTitle:     fmt.Sprintf("module.%s.action.%s.title", modRec.ID, act.Key),
+				Desc:         fmt.Sprintf("module.%s.slot.%s.desc", modRec.ID, act.Key),
+				AltDesc:      fmt.Sprintf("module.%s.action.%s.desc", modRec.ID, act.Key),
+				RefreshLabel: fmt.Sprintf("module.%s.slot.%s.refresh", modRec.ID, act.Key),
+				AltRefresh:   fmt.Sprintf("module.%s.action.%s.refresh", modRec.ID, act.Key),
+				ResultMode:   act.ResultMode,
+				TargetField:  act.TargetField,
+				PollAction:   act.PollAction,
+				UIEntry:      act.UIEntry,
+				Height:       act.Height,
+			})
+		}
 	}
 
 	tasks := make([]ModuleTaskView, 0, len(jobs))
@@ -593,6 +775,8 @@ func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []
 		ProxyName:       proxyName,
 		Config:          fields,
 		Tasks:           tasks,
+		Slots:           modSlots,
+		Actions:         modSlots,
 	}
 }
 

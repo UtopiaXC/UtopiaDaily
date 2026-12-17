@@ -27,15 +27,45 @@ type Metadata struct {
 	EntryDir string `json:"entry_dir,omitempty"`
 }
 
+type FieldActionSpec struct {
+	Key         string `json:"key"`
+	Type        string `json:"type,omitempty"`
+	Icon        string `json:"icon,omitempty"`
+	Variant     string `json:"variant,omitempty"`
+	Action      string `json:"action,omitempty"`
+	ResultMode  string `json:"result_mode,omitempty"`
+	TargetField string `json:"target_field,omitempty"`
+	PollAction  string `json:"poll_action,omitempty"`
+	UIEntry     string `json:"ui_entry,omitempty"`
+	Height      string `json:"height,omitempty"`
+}
+
+type ModuleActionSpec struct {
+	Key         string `json:"key"`
+	Slot        string `json:"slot,omitempty"`
+	Type        string `json:"type,omitempty"`
+	Icon        string `json:"icon,omitempty"`
+	Variant     string `json:"variant,omitempty"`
+	Action      string `json:"action,omitempty"`
+	ResultMode  string `json:"result_mode,omitempty"`
+	TargetField string `json:"target_field,omitempty"`
+	PollAction  string `json:"poll_action,omitempty"`
+	UIEntry     string `json:"ui_entry,omitempty"`
+	Height      string `json:"height,omitempty"`
+}
+
 type ConfigFieldSpec struct {
-	Key            string   `json:"key"`
-	Type           string   `json:"type"`
-	DefaultValue   string   `json:"default_value,omitempty"`
-	DefaultItems   []string `json:"default_items,omitempty"`
-	Options        []string `json:"options,omitempty"`
-	Secret         bool     `json:"secret,omitempty"`
-	OverrideSystem bool     `json:"override_system,omitempty"`
-	SortOrder      int      `json:"sort_order"`
+	Key              string            `json:"key"`
+	Type             string            `json:"type"`
+	DefaultValue     string            `json:"default_value,omitempty"`
+	DefaultItems     []string          `json:"default_items,omitempty"`
+	Options          []string          `json:"options,omitempty"`
+	Secret           bool              `json:"secret,omitempty"`
+	OverrideSystem   bool              `json:"override_system,omitempty"`
+	DisplaySeparator string            `json:"display_separator,omitempty"`
+	ResolveAction    string            `json:"resolve_action,omitempty"`
+	Actions          []FieldActionSpec `json:"actions,omitempty"`
+	SortOrder        int               `json:"sort_order"`
 }
 
 type TaskSpec struct {
@@ -130,6 +160,19 @@ type TaxonomySpec struct {
 
 type TaxonomyProvider interface {
 	DefaultTaxonomy() *TaxonomySpec
+}
+
+type ActionResult struct {
+	Data    map[string]any `json:"data,omitempty"`
+	Message string         `json:"message,omitempty"`
+}
+
+type ActionProvider interface {
+	ModuleActions() []ModuleActionSpec
+}
+
+type ActionExecutor interface {
+	ExecuteAction(ctx context.Context, actionKey string, cfg ConfigAccessor, payload map[string]any) (*ActionResult, error)
 }
 
 type Module interface {

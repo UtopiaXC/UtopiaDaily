@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Получить видео авторов",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "Загружает последние видео от настроенных авторов",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Макс. глубина (дни)",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Загружать только видео авторов, вышедшие за последние N дней (по умолчанию 1)"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Загружать только видео авторов, вышедшие за последние N дней (по умолчанию 1)",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "Вход по QR Bilibili",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Вход через QR-код Bilibili",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "Отсканируйте QR-код приложением Bilibili для заполнения Cookie",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "Обновить QR-код",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "Импорт подписок"
 }

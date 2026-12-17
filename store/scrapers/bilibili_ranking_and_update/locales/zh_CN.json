@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "检查 UP 主更新",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "抓取已配置 UP 主的最新投稿视频",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "最大回溯天数",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "每次检查 UP 主更新时仅抓取最近 N 天内发布的视频（默认 1 天）"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "每次检查 UP 主更新时仅抓取最近 N 天内发布的视频（默认 1 天）",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "扫码登录 Bilibili",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Bilibili 客户端扫码登录",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "使用手机哔哩哔哩扫描下方二维码确认登录，成功后将自动写入模块 Cookie 字段",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "刷新二维码",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "自动配置关注列表"
 }

@@ -131,14 +131,19 @@
                     </div>
 
                     <div v-if="canEdit" class="flex flex-wrap gap-2.5 justify-end">
-                        <button
-                            v-if="selectedModule.module_id === 'bilibili_ranking_and_update'"
-                            @click="openBilibiliQR"
-                            class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25"
-                        >
-                            <span class="material-icons text-[16px]">qr_code_2</span>
-                            <span>{{ t('scraper.bilibili_qr.button') }}</span>
-                        </button>
+                        <ModuleSlotArea
+                            v-if="moduleDetail && getSlotsFor('header').length > 0"
+                            :items="getSlotsFor('header')"
+                            kind="scraper"
+                            :module-id="selectedModule.module_id"
+                            :running-map="slotRunning"
+                            :frame-heights="slotFrameHeights"
+                            :register-frame="registerSlotFrame"
+                            :t="t"
+                            :has-translation="hasTranslation"
+                            @trigger="act => triggerSlotAction(act)"
+                            @frame-ready="notifyAllSlotFrames"
+                        />
 
                         <div v-if="selectedModule.source === 'external'" class="flex items-center gap-1.5">
                             <button
@@ -177,6 +182,22 @@
                     </div>
 
                     <template v-else-if="moduleDetail">
+                        <div v-if="getSlotsFor('detail_top').length > 0" class="flex flex-col gap-3">
+                            <ModuleSlotArea
+                                :items="getSlotsFor('detail_top')"
+                                kind="scraper"
+                                :module-id="selectedModule.module_id"
+                                :running-map="slotRunning"
+                                :frame-heights="slotFrameHeights"
+                                :register-frame="registerSlotFrame"
+                                :disabled="!canEdit"
+                                :t="t"
+                                :has-translation="hasTranslation"
+                                @trigger="act => triggerSlotAction(act)"
+                                @frame-ready="notifyAllSlotFrames"
+                            />
+                        </div>
+
                         <div class="ui-card">
                             <div class="ui-card-header">
                                 <div class="flex items-center gap-2">
@@ -185,7 +206,20 @@
                                         {{ t('scraper.config.settings') }}
                                     </span>
                                 </div>
-                                <div v-if="canEdit" class="flex items-center gap-2">
+                                <div v-if="canEdit" class="flex flex-wrap items-center gap-2">
+                                    <ModuleSlotArea
+                                        v-if="getSlotsFor('config_toolbar').length > 0"
+                                        :items="getSlotsFor('config_toolbar')"
+                                        kind="scraper"
+                                        :module-id="selectedModule.module_id"
+                                        :running-map="slotRunning"
+                                        :frame-heights="slotFrameHeights"
+                                        :register-frame="registerSlotFrame"
+                                        :t="t"
+                                        :has-translation="hasTranslation"
+                                        @trigger="act => triggerSlotAction(act)"
+                                        @frame-ready="notifyAllSlotFrames"
+                                    />
                                     <button
                                         @click="testModule"
                                         :disabled="testing"
@@ -201,6 +235,22 @@
                             </div>
 
                             <div class="p-4">
+                                <div v-if="getSlotsFor('config_top').length > 0" class="flex flex-wrap gap-2 mb-4">
+                                    <ModuleSlotArea
+                                        :items="getSlotsFor('config_top')"
+                                        kind="scraper"
+                                        :module-id="selectedModule.module_id"
+                                        :running-map="slotRunning"
+                                        :frame-heights="slotFrameHeights"
+                                        :register-frame="registerSlotFrame"
+                                        :disabled="!canEdit"
+                                        :t="t"
+                                        :has-translation="hasTranslation"
+                                        @trigger="act => triggerSlotAction(act)"
+                                        @frame-ready="notifyAllSlotFrames"
+                                    />
+                                </div>
+
                                 <div v-if="!moduleDetail.config || moduleDetail.config.length === 0" class="text-xs text-slate-400 py-4 text-center">
                                     {{ t('scraper.no_config') }}
                                 </div>
@@ -226,9 +276,9 @@
                                                     :key="idx"
                                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30 max-w-full"
                                                 >
-                                                    <template v-if="isBiliUploaderField(field)">
-                                                        <span class="break-all">{{ parseBiliUploader(item).name || parseBiliUploader(item).uid }}</span>
-                                                        <span v-if="parseBiliUploader(item).name" class="text-[11px] font-mono opacity-75">({{ parseBiliUploader(item).uid }})</span>
+                                                    <template v-if="field.display_separator && parseFieldChip(field, item).label">
+                                                        <span class="break-all">{{ parseFieldChip(field, item).label }}</span>
+                                                        <span class="text-[11px] font-mono opacity-75">({{ parseFieldChip(field, item).rawVal }})</span>
                                                     </template>
                                                     <span v-else class="break-all">{{ item }}</span>
                                                     <button
@@ -244,34 +294,37 @@
                                             <div v-if="canEdit" class="flex flex-wrap gap-2">
                                                 <input
                                                     v-model="arrayDrafts[field.key]"
-                                                    @keyup.enter.prevent="addArrayItem(field.key)"
+                                                    @keyup.enter.prevent="addArrayItemWithField(field)"
                                                     type="text"
                                                     :placeholder="t('scraper.array_placeholder')"
                                                     class="ui-input flex-1 min-w-[140px] py-1.5"
                                                 >
                                                 <button
                                                     type="button"
-                                                    @click="addArrayItem(field.key)"
-                                                    :disabled="addingUploader"
+                                                    @click="addArrayItemWithField(field)"
+                                                    :disabled="Boolean(slotRunning['resolve:' + field.key])"
                                                     class="ui-btn-secondary py-1.5 px-3 text-xs shrink-0"
                                                 >
-                                                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': addingUploader && isBiliUploaderField(field) }">
-                                                        {{ addingUploader && isBiliUploaderField(field) ? 'sync' : 'add' }}
+                                                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': Boolean(slotRunning['resolve:' + field.key]) }">
+                                                        {{ slotRunning['resolve:' + field.key] ? 'sync' : 'add' }}
                                                     </span>
                                                     <span>{{ t('common.add') }}</span>
                                                 </button>
-                                                <button
-                                                    v-if="isBiliUploaderField(field)"
-                                                    type="button"
-                                                    @click="importBilibiliFollowings"
-                                                    :disabled="importingFollowings"
-                                                    class="ui-btn-secondary py-1.5 px-3 text-xs text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-[#63e2b7]/25 shrink-0"
-                                                >
-                                                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': importingFollowings }">
-                                                        {{ importingFollowings ? 'sync' : 'group_add' }}
-                                                    </span>
-                                                    <span>{{ t('scraper.bili_auto_followings') }}</span>
-                                                </button>
+                                                <ModuleSlotArea
+                                                    v-if="field.actions && field.actions.length > 0"
+                                                    :items="field.actions"
+                                                    kind="scraper"
+                                                    :module-id="selectedModule.module_id"
+                                                    :running-map="slotRunning"
+                                                    :run-prefix="field.key + ':'"
+                                                    :frame-heights="slotFrameHeights"
+                                                    :register-frame="registerSlotFrame"
+                                                    compact
+                                                    :t="t"
+                                                    :has-translation="hasTranslation"
+                                                    @trigger="act => triggerSlotAction(act, field)"
+                                                    @frame-ready="notifyAllSlotFrames"
+                                                />
                                             </div>
                                         </div>
 
@@ -308,6 +361,22 @@
                                             class="ui-input"
                                         >
                                     </div>
+                                </div>
+
+                                <div v-if="getSlotsFor('config_bottom').length > 0" class="flex flex-col gap-3 mt-4 pt-4 border-t border-slate-200 dark:border-white/[0.08]">
+                                    <ModuleSlotArea
+                                        :items="getSlotsFor('config_bottom')"
+                                        kind="scraper"
+                                        :module-id="selectedModule.module_id"
+                                        :running-map="slotRunning"
+                                        :frame-heights="slotFrameHeights"
+                                        :register-frame="registerSlotFrame"
+                                        :disabled="!canEdit"
+                                        :t="t"
+                                        :has-translation="hasTranslation"
+                                        @trigger="act => triggerSlotAction(act)"
+                                        @frame-ready="notifyAllSlotFrames"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -514,6 +583,22 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div v-if="getSlotsFor('detail_bottom').length > 0" class="flex flex-col gap-3">
+                            <ModuleSlotArea
+                                :items="getSlotsFor('detail_bottom')"
+                                kind="scraper"
+                                :module-id="selectedModule.module_id"
+                                :running-map="slotRunning"
+                                :frame-heights="slotFrameHeights"
+                                :register-frame="registerSlotFrame"
+                                :disabled="!canEdit"
+                                :t="t"
+                                :has-translation="hasTranslation"
+                                @trigger="act => triggerSlotAction(act)"
+                                @frame-ready="notifyAllSlotFrames"
+                            />
+                        </div>
                     </template>
                 </div>
             </div>
@@ -524,48 +609,19 @@
             </div>
         </div>
 
-        <transition name="modal">
-            <div v-if="biliModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-                <div class="bg-white dark:bg-[#18181c] rounded-lg p-6 w-full max-w-sm border border-slate-200 dark:border-white/[0.09]">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-base font-semibold text-slate-900 dark:text-white">{{ t('scraper.bilibili_qr.title') }}</h3>
-                        <button @click="closeBilibiliQR" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded">
-                            <span class="material-icons text-[18px]">close</span>
-                        </button>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">{{ t('scraper.bilibili_qr.desc') }}</p>
-
-                    <div class="flex flex-col items-center justify-center p-4 bg-slate-50 dark:bg-[#101014] border border-slate-200 dark:border-white/[0.09] rounded-lg mb-4 min-h-[252px]">
-                        <div v-if="biliModal.loading" class="flex flex-col items-center text-slate-400">
-                            <span class="material-icons animate-spin text-2xl text-[#18a058] mb-2">sync</span>
-                            <span class="text-xs">{{ t('common.loading') }}</span>
-                        </div>
-                        <canvas v-else ref="biliQrCanvas" class="rounded bg-white"></canvas>
-                    </div>
-
-                    <div
-                        class="text-center text-xs font-medium px-3 py-2 rounded-md border mb-4"
-                        :class="biliStatusClass"
-                    >
-                        {{ biliStatusText }}
-                    </div>
-
-                    <div class="flex justify-end gap-2">
-                        <button
-                            v-if="biliModal.status === 'expired' || biliModal.error"
-                            @click="refreshBilibiliQR"
-                            class="ui-btn-primary text-xs py-1.5 px-3"
-                        >
-                            <span class="material-icons text-[15px]">refresh</span>
-                            <span>{{ t('scraper.bilibili_qr.refresh_qr') }}</span>
-                        </button>
-                        <button @click="closeBilibiliQR" class="ui-btn-secondary text-xs py-1.5 px-3">
-                            {{ t('common.close') }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </transition>
+        <ModuleSlotModal
+            ref="slotModalRef"
+            :modal="slotModal"
+            kind="scraper"
+            :module-id="selectedModule?.module_id || ''"
+            :frame-heights="slotFrameHeights"
+            :register-frame="registerSlotFrame"
+            :t="t"
+            :has-translation="hasTranslation"
+            @close="closeSlotModal"
+            @refresh-qr="refreshSlotQR"
+            @modal-frame-ready="notifyAllSlotFrames"
+        />
 
         <ConfirmModal
             :show="externalConfirm.show"
@@ -597,14 +653,16 @@
 </template>
 
 <script>
-import QRCode from 'qrcode';
 import http, { formatAPIError } from '../../utils/http.js';
+import { createModuleSlotsMixin } from '../../utils/moduleSlots.js';
 import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
 import StoreModal from '../../components/StoreModal.vue';
 import StoreButton from '../../components/StoreButton.vue';
 import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
+import ModuleSlotArea from '../../components/ModuleSlotArea.vue';
+import ModuleSlotModal from '../../components/ModuleSlotModal.vue';
 
 function defaultClsConfig() {
     return {
@@ -617,7 +675,11 @@ function defaultClsConfig() {
 }
 
 export default {
-    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal, StoreButton, AutoSaveStatus },
+    mixins: [createModuleSlotsMixin('scraper')],
+    components: {
+        CustomSelect, ConfirmModal, InfoModal, StoreModal, StoreButton, AutoSaveStatus,
+        ModuleSlotArea, ModuleSlotModal
+    },
     props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
     inject: {
@@ -659,19 +721,7 @@ export default {
             savingAccess: false,
             proxyOptions: [],
             selectedProxyId: 0,
-            proxySaveStatus: 'idle',
-
-            biliModal: {
-                show: false,
-                loading: false,
-                qrcodeKey: '',
-                status: 'waiting',
-                error: ''
-            },
-            biliPollTimer: null,
-            biliPolling: false,
-            addingUploader: false,
-            importingFollowings: false
+            proxySaveStatus: 'idle'
         };
     },
     computed: {
@@ -742,29 +792,13 @@ export default {
                 opts.push({ value: p.id, label: `${p.name} · ${p.proxy_url}${statusSuffix}` });
             });
             return opts;
-        },
-        biliStatusText() {
-            if (this.biliModal.error) return this.biliModal.error;
-            return this.t('scraper.bilibili_qr.status_' + this.biliModal.status, this.biliModal.status);
-        },
-        biliStatusClass() {
-            if (this.biliModal.error || this.biliModal.status === 'expired') {
-                return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900';
-            }
-            if (this.biliModal.status === 'confirmed') {
-                return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
-            }
-            if (this.biliModal.status === 'scanned') {
-                return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 dark:border-[#63e2b7]/30';
-            }
-            return 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-[#28282e] dark:text-slate-300 dark:border-white/[0.12]';
         }
     },
     watch: {
         async subtab(next) {
             const targetId = String(next || '').trim();
             if (!targetId) {
-                this.stopBilibiliPoll();
+                this.stopSlotPoll();
                 this.selectedModule = null;
                 this.moduleDetail = null;
                 return;
@@ -774,7 +808,7 @@ export default {
             }
             const found = (this.modules || []).find(m => m.module_id === targetId);
             if (found) {
-                this.stopBilibiliPoll();
+                this.stopSlotPoll();
                 this.selectedModule = found;
                 await this.fetchModuleDetail(found.module_id);
             }
@@ -811,7 +845,7 @@ export default {
         this.fetchModules();
     },
     unmounted() {
-        this.stopBilibiliPoll();
+        this.stopSlotPoll();
         clearTimeout(this.configSaveTimer);
         clearTimeout(this.clsSaveTimer);
         clearTimeout(this.accessSaveTimer);
@@ -867,13 +901,13 @@ export default {
             }
         },
         async selectModule(mod) {
-            this.stopBilibiliPoll();
+            this.stopSlotPoll();
             this.selectedModule = mod;
             this.$emit('update:subtab', mod.module_id);
             await this.fetchModuleDetail(mod.module_id);
         },
         clearSelectedModule() {
-            this.stopBilibiliPoll();
+            this.stopSlotPoll();
             this.selectedModule = null;
             this.moduleDetail = null;
             this.$emit('update:subtab', '');
@@ -946,135 +980,9 @@ export default {
                 this.loadingDetail = false;
                 this.$nextTick(() => {
                     this.hydrating = false;
-                    if (id === 'bilibili_ranking_and_update' && this.canEdit) {
-                        this.resolveMissingBiliUploaderNames();
-                    }
+                    this.notifyAllSlotFrames();
+                    this.resolveMissingFieldLabels();
                 });
-            }
-        },
-        isBiliUploaderField(field) {
-            return this.selectedModule?.module_id === 'bilibili_ranking_and_update' && field?.key === 'uploader_id';
-        },
-        parseBiliUploader(raw) {
-            const text = String(raw || '').trim();
-            const idx = text.indexOf('|');
-            if (idx < 0) return { uid: text, name: '' };
-            return {
-                uid: text.slice(0, idx).trim(),
-                name: text.slice(idx + 1).trim()
-            };
-        },
-        formatBiliUploaderValue(uid, name) {
-            const cleanUid = String(uid || '').trim();
-            const cleanName = String(name || '').trim();
-            return cleanName ? `${cleanUid}|${cleanName}` : cleanUid;
-        },
-        async resolveMissingBiliUploaderNames() {
-            const list = this.formValues?.uploader_id;
-            if (!Array.isArray(list) || list.length === 0) return;
-            for (let i = 0; i < list.length; i++) {
-                if (this.selectedModule?.module_id !== 'bilibili_ranking_and_update') return;
-                const parsed = this.parseBiliUploader(list[i]);
-                if (!parsed.uid || parsed.name) continue;
-                try {
-                    const res = await http.get('/api/dashboard/scraper/bilibili/uploader', {
-                        params: { uid: parsed.uid }
-                    });
-                    const uname = String(res.data?.name || '').trim();
-                    if (uname && Array.isArray(this.formValues.uploader_id) && this.formValues.uploader_id[i] === list[i]) {
-                        this.formValues.uploader_id[i] = this.formatBiliUploaderValue(parsed.uid, uname);
-                    }
-                } catch {
-                    // keep UID if lookup fails
-                }
-            }
-        },
-        async addArrayItem(key) {
-            const rawVal = (this.arrayDrafts[key] || '').trim();
-            if (!rawVal) return;
-            if (!Array.isArray(this.formValues[key])) {
-                this.formValues[key] = [];
-            }
-
-            if (this.selectedModule?.module_id === 'bilibili_ranking_and_update' && key === 'uploader_id') {
-                const parsed = this.parseBiliUploader(rawVal);
-                const uid = parsed.uid;
-                if (!uid) return;
-                if (this.formValues[key].some(entry => this.parseBiliUploader(entry).uid === uid)) {
-                    this.arrayDrafts[key] = '';
-                    return;
-                }
-                if (parsed.name) {
-                    this.formValues[key].push(this.formatBiliUploaderValue(uid, parsed.name));
-                    this.arrayDrafts[key] = '';
-                    return;
-                }
-                this.addingUploader = true;
-                try {
-                    const res = await http.get('/api/dashboard/scraper/bilibili/uploader', {
-                        params: { uid }
-                    });
-                    const uname = String(res.data?.name || '').trim();
-                    this.formValues[key].push(this.formatBiliUploaderValue(uid, uname));
-                    if (!uname) {
-                        this.showToast(this.t('scraper.bili_uid_lookup_failed').replace('{uid}', uid), 'warning');
-                    }
-                } catch {
-                    this.formValues[key].push(uid);
-                    this.showToast(this.t('scraper.bili_uid_lookup_failed').replace('{uid}', uid), 'warning');
-                } finally {
-                    this.addingUploader = false;
-                    this.arrayDrafts[key] = '';
-                }
-                return;
-            }
-
-            if (!this.formValues[key].includes(rawVal)) {
-                this.formValues[key].push(rawVal);
-            }
-            this.arrayDrafts[key] = '';
-        },
-        async importBilibiliFollowings() {
-            this.importingFollowings = true;
-            try {
-                const res = await http.post('/api/dashboard/scraper/bilibili/followings', {
-                    cookie: String(this.formValues.cookie || '')
-                });
-                const followings = Array.isArray(res.data?.followings) ? res.data.followings : [];
-                if (followings.length === 0) {
-                    this.showToast(this.t('scraper.bili_auto_followings_empty'), 'warning');
-                    return;
-                }
-                const current = Array.isArray(this.formValues.uploader_id) ? [...this.formValues.uploader_id] : [];
-                const byUid = new Map();
-                const order = [];
-                for (const item of current) {
-                    const parsed = this.parseBiliUploader(item);
-                    if (!parsed.uid) continue;
-                    if (!byUid.has(parsed.uid)) order.push(parsed.uid);
-                    byUid.set(parsed.uid, parsed.name);
-                }
-                for (const f of followings) {
-                    const uid = String(f.uid || '').trim();
-                    const uname = String(f.name || '').trim();
-                    if (!uid) continue;
-                    if (!byUid.has(uid)) {
-                        order.push(uid);
-                        byUid.set(uid, uname);
-                    } else if (!byUid.get(uid) && uname) {
-                        byUid.set(uid, uname);
-                    }
-                }
-                this.formValues.uploader_id = order.map(uid => this.formatBiliUploaderValue(uid, byUid.get(uid)));
-                this.showToast(this.t('scraper.bili_auto_followings_ok').replace('{count}', String(followings.length)), 'success');
-            } catch (err) {
-                const detail = formatAPIError(err, this.t);
-                const msg = detail && detail.toLowerCase().includes('cookie')
-                    ? this.t('scraper.bili_auto_followings_need_login')
-                    : (detail || this.t('scraper.bili_auto_followings_need_login'));
-                this.showToast(msg, 'warning');
-            } finally {
-                this.importingFollowings = false;
             }
         },
         removeArrayItem(key, idx) {
@@ -1271,73 +1179,6 @@ export default {
             } finally {
                 this.runningTask = '';
             }
-        },
-        async openBilibiliQR() {
-            this.biliModal = {
-                show: true,
-                loading: true,
-                qrcodeKey: '',
-                status: 'waiting',
-                error: ''
-            };
-            await this.refreshBilibiliQR();
-        },
-        async refreshBilibiliQR() {
-            this.stopBilibiliPoll();
-            this.biliModal.loading = true;
-            this.biliModal.status = 'waiting';
-            this.biliModal.error = '';
-            try {
-                const res = await http.post('/api/dashboard/scraper/bilibili/qrcode/generate');
-                const { url, qrcode_key } = res.data || {};
-                this.biliModal.qrcodeKey = qrcode_key;
-                this.biliModal.loading = false;
-                await this.$nextTick();
-                if (this.$refs.biliQrCanvas && url) {
-                    await QRCode.toCanvas(this.$refs.biliQrCanvas, url, { width: 220, margin: 2 });
-                }
-                this.biliPollTimer = setInterval(() => this.pollBilibiliQR(), 2000);
-            } catch (err) {
-                this.biliModal.loading = false;
-                this.biliModal.error = formatAPIError(err, this.t);
-            }
-        },
-        async pollBilibiliQR() {
-            if (!this.biliModal.show || !this.biliModal.qrcodeKey || this.biliPolling) return;
-            this.biliPolling = true;
-            try {
-                const res = await http.get('/api/dashboard/scraper/bilibili/qrcode/poll', {
-                    params: { qrcode_key: this.biliModal.qrcodeKey }
-                });
-                const status = res.data?.status || 'waiting';
-                this.biliModal.status = status;
-                if (status === 'expired') {
-                    this.stopBilibiliPoll();
-                } else if (status === 'confirmed') {
-                    this.stopBilibiliPoll();
-                    this.showToast(this.t('scraper.bilibili_qr.status_confirmed'), 'success');
-                    await this.fetchModuleDetail('bilibili_ranking_and_update');
-                    setTimeout(() => {
-                        this.biliModal.show = false;
-                    }, 600);
-                }
-            } catch (err) {
-                this.biliModal.error = formatAPIError(err, this.t);
-                this.stopBilibiliPoll();
-            } finally {
-                this.biliPolling = false;
-            }
-        },
-        stopBilibiliPoll() {
-            if (this.biliPollTimer) {
-                clearInterval(this.biliPollTimer);
-                this.biliPollTimer = null;
-            }
-            this.biliPolling = false;
-        },
-        closeBilibiliQR() {
-            this.stopBilibiliPoll();
-            this.biliModal.show = false;
         }
     }
 };

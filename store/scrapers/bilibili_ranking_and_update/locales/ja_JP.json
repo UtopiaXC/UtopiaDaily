@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "投稿者の更新を取得",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "設定済み投稿者の最新アップロード動画を取得します",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "最大遡及日数",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "投稿者の更新チェック時、直近 N 日以内に公開された動画のみを取得します（既定: 1日）"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "投稿者の更新チェック時、直近 N 日以内に公開された動画のみを取得します（既定: 1日）",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "Bilibili QR ログイン",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Bilibili QR コードログイン",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "Bilibili アプリで以下の QR コードをスキャンすると Cookie が自動保存されます",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "QR コードを更新",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "フォロー中を自動取得"
 }

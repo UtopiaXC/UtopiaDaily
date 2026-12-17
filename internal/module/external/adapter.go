@@ -81,6 +81,53 @@ func (a *baseAdapter) DefaultTaxonomy() *module.TaxonomySpec {
 	return a.manifest.Taxonomy
 }
 
+func (a *baseAdapter) ModuleActions() []module.ModuleActionSpec {
+	total := len(a.manifest.Slots) + len(a.manifest.Actions)
+	if total == 0 {
+		return nil
+	}
+	out := make([]module.ModuleActionSpec, 0, total)
+	out = append(out, a.manifest.Slots...)
+	out = append(out, a.manifest.Actions...)
+	return out
+}
+
+func (a *baseAdapter) ExecuteAction(ctx context.Context, actionKey string, cfg module.ConfigAccessor, payload map[string]any) (*module.ActionResult, error) {
+	rt := a.manifest.Runtime
+	if rt == "" {
+		rt = runtime.RuntimePython
+	}
+	cmd, err := runtime.DefaultManager().ResolveCommand(rt, a.dir, a.manifest.Entry, a.manifest.Command)
+	if err != nil {
+		return nil, err
+	}
+	out, err := a.runner.ExecutePlugin(ctx, a.dir, cmd, runner.TaskInput{
+		TaskID:  "action:" + actionKey,
+		Config:  cfg.RawMap(),
+		Payload: payload,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !strings.EqualFold(out.Status, "success") && !strings.EqualFold(out.Status, "ok") {
+		msg := out.Message
+		if msg == "" {
+			msg = "external plugin action failed"
+		}
+		return nil, errors.New(msg)
+	}
+	dataMap := make(map[string]any)
+	if len(out.Data) > 0 && string(out.Data) != "null" {
+		if err := json.Unmarshal(out.Data, &dataMap); err != nil {
+			return nil, fmt.Errorf("decode action data: %w", err)
+		}
+	}
+	return &module.ActionResult{
+		Data:    dataMap,
+		Message: out.Message,
+	}, nil
+}
+
 func (a *baseAdapter) execute(ctx context.Context, taskID string, cfgMap map[string]any) (*runner.TaskOutput, error) {
 	rt := a.manifest.Runtime
 	if rt == "" {

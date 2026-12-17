@@ -12,31 +12,60 @@
           "name": "Breaking Brief",
           "description": "Spot news, official notices, and concise factual updates",
           "priority": 10,
-          "keywords": ["Breaking Flash", "Official Notice", "Personnel Move", "Data Release", "Match Result"]
+          "keywords": [
+            "Breaking Flash",
+            "Official Notice",
+            "Personnel Move",
+            "Data Release",
+            "Match Result"
+          ]
         },
         {
           "name": "In-Depth",
           "description": "Investigations, interviews, and deep industry analysis",
           "priority": 9,
-          "keywords": ["Investigation", "Interview", "Industry Analysis", "Special Report", "Recap"]
+          "keywords": [
+            "Investigation",
+            "Interview",
+            "Industry Analysis",
+            "Special Report",
+            "Recap"
+          ]
         },
         {
           "name": "Opinion",
           "description": "Editorials, columns, and trend commentary",
           "priority": 6,
-          "keywords": ["Editorial", "Column Essay", "Trend Outlook", "Roundtable"]
+          "keywords": [
+            "Editorial",
+            "Column Essay",
+            "Trend Outlook",
+            "Roundtable"
+          ]
         },
         {
           "name": "Policy & Law",
           "description": "Statutes, regulations, white papers, and executive rules",
           "priority": 8,
-          "keywords": ["Legislation", "Regulation", "White Paper", "Guidelines", "Executive Order"]
+          "keywords": [
+            "Legislation",
+            "Regulation",
+            "White Paper",
+            "Guidelines",
+            "Executive Order"
+          ]
         },
         {
           "name": "Guide & Review",
           "description": "Product reviews, tutorials, and technical benchmarks",
           "priority": 8,
-          "keywords": ["Hands-on Review", "User Guide", "Tech Tutorial", "Benchmark", "Walkthrough"]
+          "keywords": [
+            "Hands-on Review",
+            "User Guide",
+            "Tech Tutorial",
+            "Benchmark",
+            "Walkthrough"
+          ]
         }
       ]
     },
@@ -50,67 +79,156 @@
           "name": "AI",
           "description": "Foundation models, multimodal AI, agents, and compute",
           "priority": 11,
-          "keywords": ["LLM", "Multimodal", "AI Agent", "Machine Learning", "AI Compute", "AI App", "Vision & Speech"]
+          "keywords": [
+            "LLM",
+            "Multimodal",
+            "AI Agent",
+            "Machine Learning",
+            "AI Compute",
+            "AI App",
+            "Vision & Speech"
+          ]
         },
         {
           "name": "Software & OSS",
           "description": "Developer tools, open source, cloud, and security",
           "priority": 10,
-          "keywords": ["Open Source", "Programming", "OS", "Cloud", "Database", "Cybersecurity", "DevTools", "Web Frontend"]
+          "keywords": [
+            "Open Source",
+            "Programming",
+            "OS",
+            "Cloud",
+            "Database",
+            "Cybersecurity",
+            "DevTools",
+            "Web Frontend"
+          ]
         },
         {
           "name": "Hardware & Chips",
           "description": "Semiconductors, fab, GPUs, devices, and robotics",
           "priority": 10,
-          "keywords": ["Semiconductor", "Chip Fab", "GPU", "Consumer Tech", "Smartphone", "Robotics", "IoT"]
+          "keywords": [
+            "Semiconductor",
+            "Chip Fab",
+            "GPU",
+            "Consumer Tech",
+            "Smartphone",
+            "Robotics",
+            "IoT"
+          ]
         },
         {
           "name": "Business & Finance",
           "description": "Macroeconomy, capital markets, earnings, M&A, and EVs",
           "priority": 9,
-          "keywords": ["Macroeconomy", "Rates & Fed", "Equities & Bonds", "Earnings", "M&A", "EV Industry", "Crypto", "Global Trade"]
+          "keywords": [
+            "Macroeconomy",
+            "Rates & Fed",
+            "Equities & Bonds",
+            "Earnings",
+            "M&A",
+            "EV Industry",
+            "Crypto",
+            "Global Trade"
+          ]
         },
         {
           "name": "Politics & Diplomacy",
           "description": "Governance, elections, bilateral ties, and treaties",
           "priority": 10,
-          "keywords": ["Domestic Policy", "Elections", "Bilateral Ties", "Summit", "Geopolitics", "Sanctions", "Treaty"]
+          "keywords": [
+            "Domestic Policy",
+            "Elections",
+            "Bilateral Ties",
+            "Summit",
+            "Geopolitics",
+            "Sanctions",
+            "Treaty"
+          ]
         },
         {
           "name": "Military & Defense",
           "description": "Armed conflicts, exercises, defense budgets, and arms",
           "priority": 11,
-          "keywords": ["Armed Conflict", "Military Drill", "Defense Budget", "Naval & Air", "Missile Defense", "Drone", "Defense Tech"]
+          "keywords": [
+            "Armed Conflict",
+            "Military Drill",
+            "Defense Budget",
+            "Naval & Air",
+            "Missile Defense",
+            "Drone",
+            "Defense Tech"
+          ]
         },
         {
           "name": "Science & Health",
           "description": "Spaceflight, physics, clean energy, biotech, and climate",
           "priority": 9,
-          "keywords": ["Aerospace", "Quantum Tech", "Physics", "Clean Energy", "Biotech", "Public Health", "Climate"]
+          "keywords": [
+            "Aerospace",
+            "Quantum Tech",
+            "Physics",
+            "Clean Energy",
+            "Biotech",
+            "Public Health",
+            "Climate"
+          ]
         },
         {
           "name": "Society & Livelihood",
           "description": "Employment, education, healthcare, transit, courts, and compliance",
           "priority": 8,
-          "keywords": ["Jobs & Welfare", "Education", "Healthcare", "Housing", "Infrastructure", "Court Case", "Antitrust", "Privacy"]
+          "keywords": [
+            "Jobs & Welfare",
+            "Education",
+            "Healthcare",
+            "Housing",
+            "Infrastructure",
+            "Court Case",
+            "Antitrust",
+            "Privacy"
+          ]
         },
         {
           "name": "Disasters & Crises",
           "description": "Natural disasters, major accidents, public safety, and relief",
           "priority": 11,
-          "keywords": ["Natural Disaster", "Earthquake & Weather", "Fire & Accident", "Transit Incident", "Public Health", "Rescue & Relief"]
+          "keywords": [
+            "Natural Disaster",
+            "Earthquake & Weather",
+            "Fire & Accident",
+            "Transit Incident",
+            "Public Health",
+            "Rescue & Relief"
+          ]
         },
         {
           "name": "Culture & Sports",
           "description": "Gaming, film, anime, books, music, sports, and blogs",
           "priority": 8,
-          "keywords": ["Gaming", "Film & TV", "Anime", "Publishing", "Music", "Sports", "Indie Blog"]
+          "keywords": [
+            "Gaming",
+            "Film & TV",
+            "Anime",
+            "Publishing",
+            "Music",
+            "Sports",
+            "Indie Blog"
+          ]
         },
         {
           "name": "Lifestyle",
           "description": "Productivity tools, desk peripherals, travel, and home",
           "priority": 6,
-          "keywords": ["Productivity", "Peripherals", "Travel", "Food", "Home", "Photography"]
+          "keywords": [
+            "Productivity",
+            "Peripherals",
+            "Travel",
+            "Food",
+            "Home",
+            "Photography"
+          ]
         }
       ]
     },
@@ -124,39 +242,104 @@
           "name": "Asia-Pacific",
           "description": "East Asia, Southeast Asia, South Asia, and Oceania",
           "priority": 10,
-          "keywords": ["Mainland China", "Hong Kong", "Macau", "Taiwan", "Japan", "South Korea", "North Korea", "Singapore", "India", "Vietnam", "Thailand", "Indonesia", "Malaysia", "Philippines", "Australia", "New Zealand"]
+          "keywords": [
+            "Mainland China",
+            "Hong Kong",
+            "Macau",
+            "Taiwan",
+            "Japan",
+            "South Korea",
+            "North Korea",
+            "Singapore",
+            "India",
+            "Vietnam",
+            "Thailand",
+            "Indonesia",
+            "Malaysia",
+            "Philippines",
+            "Australia",
+            "New Zealand"
+          ]
         },
         {
           "name": "North America",
           "description": "United States, Canada, and Mexico",
           "priority": 10,
-          "keywords": ["USA", "Canada", "Mexico"]
+          "keywords": [
+            "USA",
+            "Canada",
+            "Mexico"
+          ]
         },
         {
           "name": "Europe",
           "description": "European Union and European nations",
           "priority": 9,
-          "keywords": ["EU", "UK", "Germany", "France", "Russia", "Ukraine", "Italy", "Spain", "Netherlands", "Switzerland", "Nordics"]
+          "keywords": [
+            "EU",
+            "UK",
+            "Germany",
+            "France",
+            "Russia",
+            "Ukraine",
+            "Italy",
+            "Spain",
+            "Netherlands",
+            "Switzerland",
+            "Nordics"
+          ]
         },
         {
           "name": "Middle East",
           "description": "Gulf and Eastern Mediterranean states",
           "priority": 8,
-          "keywords": ["Israel", "Palestine", "Iran", "Saudi Arabia", "UAE", "Turkey", "Syria", "Egypt"]
+          "keywords": [
+            "Israel",
+            "Palestine",
+            "Iran",
+            "Saudi Arabia",
+            "UAE",
+            "Turkey",
+            "Syria",
+            "Egypt"
+          ]
         },
         {
           "name": "LatAm & Africa",
           "description": "Latin America and African continent",
           "priority": 7,
-          "keywords": ["Brazil", "Argentina", "Chile", "South Africa", "Nigeria", "African Union"]
+          "keywords": [
+            "Brazil",
+            "Argentina",
+            "Chile",
+            "South Africa",
+            "Nigeria",
+            "African Union"
+          ]
         },
         {
           "name": "Global",
           "description": "Multilateral institutions, universal tech, or cross-regional topics",
           "priority": 3,
-          "keywords": ["UN", "Int'l Org", "Multilateral", "Universal Tech", "Cross-Border"]
+          "keywords": [
+            "UN",
+            "Int'l Org",
+            "Multilateral",
+            "Universal Tech",
+            "Cross-Border"
+          ]
         }
       ]
     }
-  ]
+  ],
+  "module.action.qr_status_waiting": "Waiting for QR scan...",
+  "module.action.qr_status_scanned": "QR scanned, confirm on your device",
+  "module.action.qr_status_confirmed": "Authorized successfully and configuration saved",
+  "module.action.qr_status_expired": "QR code expired, please refresh",
+  "module.action.qr_refresh": "Refresh QR Code",
+  "module.action.merge_array_ok": "Imported and merged {count} item(s)",
+  "module.action.merge_array_empty": "No items returned to import",
+  "module.action.resolve_failed": "Could not resolve display label for {value}; added raw value",
+  "module.action.config_patched": "Module configuration updated and saved",
+  "module.action.slot_default_desc": "Follow the prompt below to complete this module action"
 }

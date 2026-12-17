@@ -12,31 +12,60 @@
           "name": "Flash e Brevi",
           "description": "Notizie dell'ultima ora, comunicati ufficiali e fatti essenziali",
           "priority": 10,
-          "keywords": ["Ultim'ora", "Comunicato ufficiale", "Nomina", "Pubblicazione dati", "Risultato sportivo"]
+          "keywords": [
+            "Ultim'ora",
+            "Comunicato ufficiale",
+            "Nomina",
+            "Pubblicazione dati",
+            "Risultato sportivo"
+          ]
         },
         {
           "name": "Inchiesta e Analisi",
           "description": "Inchieste giornalistiche, interviste e analisi settoriali",
           "priority": 9,
-          "keywords": ["Inchiesta", "Intervista", "Analisi di settore", "Speciale", "Ricostruzione"]
+          "keywords": [
+            "Inchiesta",
+            "Intervista",
+            "Analisi di settore",
+            "Speciale",
+            "Ricostruzione"
+          ]
         },
         {
           "name": "Opinione",
           "description": "Editoriali, rubriche e commenti sulle tendenze",
           "priority": 6,
-          "keywords": ["Editoriale", "Rubrica", "Prospettive", "Tavola rotonda"]
+          "keywords": [
+            "Editoriale",
+            "Rubrica",
+            "Prospettive",
+            "Tavola rotonda"
+          ]
         },
         {
           "name": "Politica e Norme",
           "description": "Leggi, regolamenti, libri bianchi e decreti",
           "priority": 8,
-          "keywords": ["Legislazione", "Regolamentazione", "Libro bianco", "Linee guida", "Decreto"]
+          "keywords": [
+            "Legislazione",
+            "Regolamentazione",
+            "Libro bianco",
+            "Linee guida",
+            "Decreto"
+          ]
         },
         {
           "name": "Recensione e Guida",
           "description": "Prove prodotto, tutorial tecnici e benchmark",
           "priority": 8,
-          "keywords": ["Recensione", "Guida pratica", "Tutorial tecnico", "Benchmark", "Esperienza d'uso"]
+          "keywords": [
+            "Recensione",
+            "Guida pratica",
+            "Tutorial tecnico",
+            "Benchmark",
+            "Esperienza d'uso"
+          ]
         }
       ]
     },
@@ -50,67 +79,156 @@
           "name": "Intelligenza Artificiale",
           "description": "Modelli fondamentali, multimodalità, agenti e infrastruttura di calcolo",
           "priority": 11,
-          "keywords": ["LLM", "Multimodale", "Agente IA", "Machine Learning", "Calcolo IA", "Applicazioni IA", "Voce e Visione"]
+          "keywords": [
+            "LLM",
+            "Multimodale",
+            "Agente IA",
+            "Machine Learning",
+            "Calcolo IA",
+            "Applicazioni IA",
+            "Voce e Visione"
+          ]
         },
         {
           "name": "Software e Open Source",
           "description": "Strumenti di sviluppo, codice aperto, cloud e sicurezza",
           "priority": 10,
-          "keywords": ["Open Source", "Programmazione", "Sistema operativo", "Cloud", "Database", "Cybersicurezza", "Strumenti Dev", "Frontend Web"]
+          "keywords": [
+            "Open Source",
+            "Programmazione",
+            "Sistema operativo",
+            "Cloud",
+            "Database",
+            "Cybersicurezza",
+            "Strumenti Dev",
+            "Frontend Web"
+          ]
         },
         {
           "name": "Hardware e Chip",
           "description": "Semiconduttori, fonderie, GPU, dispositivi e robotica",
           "priority": 10,
-          "keywords": ["Semiconduttori", "Produzione chip", "GPU", "Elettronica di consumo", "Smartphone", "Robotica", "IoT"]
+          "keywords": [
+            "Semiconduttori",
+            "Produzione chip",
+            "GPU",
+            "Elettronica di consumo",
+            "Smartphone",
+            "Robotica",
+            "IoT"
+          ]
         },
         {
           "name": "Economia e Finanza",
           "description": "Macroeconomia, mercati, trimestrali, fusioni e veicoli elettrici",
           "priority": 9,
-          "keywords": ["Macroeconomia", "Tassi d'interesse", "Azioni e Obbligazioni", "Bilanci", "Fusioni e Acquisizioni", "Veicoli elettrici", "Criptovalute", "Commercio globale"]
+          "keywords": [
+            "Macroeconomia",
+            "Tassi d'interesse",
+            "Azioni e Obbligazioni",
+            "Bilanci",
+            "Fusioni e Acquisizioni",
+            "Veicoli elettrici",
+            "Criptovalute",
+            "Commercio globale"
+          ]
         },
         {
           "name": "Politica e Diplomazia",
           "description": "Governo, elezioni, relazioni bilaterali e trattati internazionali",
           "priority": 10,
-          "keywords": ["Politica interna", "Elezioni", "Relazioni bilaterali", "Vertice", "Geopolitica", "Sanzioni", "Trattato"]
+          "keywords": [
+            "Politica interna",
+            "Elezioni",
+            "Relazioni bilaterali",
+            "Vertice",
+            "Geopolitica",
+            "Sanzioni",
+            "Trattato"
+          ]
         },
         {
           "name": "Difesa e Forze Armate",
           "description": "Conflitti armati, esercitazioni, bilanci e tecnologie militari",
           "priority": 11,
-          "keywords": ["Conflitto armato", "Esercitazione", "Bilancio difesa", "Marina e Aeronautica", "Difesa aerea", "Droni", "Industria militare"]
+          "keywords": [
+            "Conflitto armato",
+            "Esercitazione",
+            "Bilancio difesa",
+            "Marina e Aeronautica",
+            "Difesa aerea",
+            "Droni",
+            "Industria militare"
+          ]
         },
         {
           "name": "Scienza e Salute",
           "description": "Spazio, fisica, energia pulita, biotecnologie e clima",
           "priority": 9,
-          "keywords": ["Aerospazio", "Tecnologia quantistica", "Fisica", "Energia pulita", "Biotecnologie", "Sanità pubblica", "Clima"]
+          "keywords": [
+            "Aerospazio",
+            "Tecnologia quantistica",
+            "Fisica",
+            "Energia pulita",
+            "Biotecnologie",
+            "Sanità pubblica",
+            "Clima"
+          ]
         },
         {
           "name": "Società e Benessere",
           "description": "Lavoro, istruzione, sanità, trasporti, giustizia e conformità",
           "priority": 8,
-          "keywords": ["Lavoro e Welfare", "Istruzione", "Assistenza sanitaria", "Casa", "Infrastrutture", "Giustizia", "Antitrust", "Privacy"]
+          "keywords": [
+            "Lavoro e Welfare",
+            "Istruzione",
+            "Assistenza sanitaria",
+            "Casa",
+            "Infrastrutture",
+            "Giustizia",
+            "Antitrust",
+            "Privacy"
+          ]
         },
         {
           "name": "Disastri ed Emergenze",
           "description": "Calamità naturali, incidenti gravi, sicurezza pubblica e soccorsi",
           "priority": 11,
-          "keywords": ["Calamità naturale", "Terremoti e Meteo", "Incendi e Incidenti", "Incidente stradale", "Emergenza sanitaria", "Soccorsi"]
+          "keywords": [
+            "Calamità naturale",
+            "Terremoti e Meteo",
+            "Incendi e Incidenti",
+            "Incidente stradale",
+            "Emergenza sanitaria",
+            "Soccorsi"
+          ]
         },
         {
           "name": "Cultura e Sport",
           "description": "Videogiochi, cinema, anime, libri, musica, sport e blog",
           "priority": 8,
-          "keywords": ["Videogiochi", "Cinema e TV", "Anime", "Editoria", "Musica", "Sport", "Blog indipendente"]
+          "keywords": [
+            "Videogiochi",
+            "Cinema e TV",
+            "Anime",
+            "Editoria",
+            "Musica",
+            "Sport",
+            "Blog indipendente"
+          ]
         },
         {
           "name": "Stile di vita",
           "description": "Produttività, periferiche, viaggi e vita quotidiana",
           "priority": 6,
-          "keywords": ["Produttività", "Periferiche", "Viaggi", "Gastronomia", "Casa", "Fotografia"]
+          "keywords": [
+            "Produttività",
+            "Periferiche",
+            "Viaggi",
+            "Gastronomia",
+            "Casa",
+            "Fotografia"
+          ]
         }
       ]
     },
@@ -124,39 +242,104 @@
           "name": "Asia-Pacifico",
           "description": "Asia orientale, Sud-est asiatico, Asia meridionale e Oceania",
           "priority": 10,
-          "keywords": ["Cina continentale", "Hong Kong", "Macao", "Taiwan", "Giappone", "Corea del Sud", "Corea del Nord", "Singapore", "India", "Vietnam", "Thailandia", "Indonesia", "Malesia", "Filippine", "Australia", "Nuova Zelanda"]
+          "keywords": [
+            "Cina continentale",
+            "Hong Kong",
+            "Macao",
+            "Taiwan",
+            "Giappone",
+            "Corea del Sud",
+            "Corea del Nord",
+            "Singapore",
+            "India",
+            "Vietnam",
+            "Thailandia",
+            "Indonesia",
+            "Malesia",
+            "Filippine",
+            "Australia",
+            "Nuova Zelanda"
+          ]
         },
         {
           "name": "Nord America",
           "description": "Stati Uniti, Canada e Messico",
           "priority": 10,
-          "keywords": ["Stati Uniti", "Canada", "Messico"]
+          "keywords": [
+            "Stati Uniti",
+            "Canada",
+            "Messico"
+          ]
         },
         {
           "name": "Europa",
           "description": "Unione Europea e nazioni europee",
           "priority": 9,
-          "keywords": ["UE", "Regno Unito", "Germania", "Francia", "Russia", "Ucraina", "Italia", "Spagna", "Paesi Bassi", "Svizzera", "Paesi nordici"]
+          "keywords": [
+            "UE",
+            "Regno Unito",
+            "Germania",
+            "Francia",
+            "Russia",
+            "Ucraina",
+            "Italia",
+            "Spagna",
+            "Paesi Bassi",
+            "Svizzera",
+            "Paesi nordici"
+          ]
         },
         {
           "name": "Medio Oriente",
           "description": "Paesi del Golfo e Mediterraneo orientale",
           "priority": 8,
-          "keywords": ["Israele", "Palestina", "Iran", "Arabia Saudita", "EAU", "Turchia", "Siria", "Egitto"]
+          "keywords": [
+            "Israele",
+            "Palestina",
+            "Iran",
+            "Arabia Saudita",
+            "EAU",
+            "Turchia",
+            "Siria",
+            "Egitto"
+          ]
         },
         {
           "name": "America Latina e Africa",
           "description": "America Latina e continente africano",
           "priority": 7,
-          "keywords": ["Brasile", "Argentina", "Cile", "Sudafrica", "Nigeria", "Unione Africana"]
+          "keywords": [
+            "Brasile",
+            "Argentina",
+            "Cile",
+            "Sudafrica",
+            "Nigeria",
+            "Unione Africana"
+          ]
         },
         {
           "name": "Globale",
           "description": "Organismi multilaterali, tecnologie universali e temi transnazionali",
           "priority": 3,
-          "keywords": ["ONU", "Organizzazione internazionale", "Accordo multilaterale", "Tecnologia universale", "Evento transnazionale"]
+          "keywords": [
+            "ONU",
+            "Organizzazione internazionale",
+            "Accordo multilaterale",
+            "Tecnologia universale",
+            "Evento transnazionale"
+          ]
         }
       ]
     }
-  ]
+  ],
+  "module.action.qr_status_waiting": "Waiting for QR scan...",
+  "module.action.qr_status_scanned": "QR scanned, confirm on your device",
+  "module.action.qr_status_confirmed": "Authorized successfully and configuration saved",
+  "module.action.qr_status_expired": "QR code expired, please refresh",
+  "module.action.qr_refresh": "Refresh QR Code",
+  "module.action.merge_array_ok": "Imported and merged {count} item(s)",
+  "module.action.merge_array_empty": "No items returned to import",
+  "module.action.resolve_failed": "Could not resolve display label for {value}; added raw value",
+  "module.action.config_patched": "Module configuration updated and saved",
+  "module.action.slot_default_desc": "Follow the prompt below to complete this module action"
 }

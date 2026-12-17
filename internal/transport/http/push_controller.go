@@ -122,6 +122,17 @@ func (ctl *PushController) SaveConfig(c *gin.Context) {
 	common.RespondSuccess(c, gin.H{"status": "ok"})
 }
 
+func (ctl *PushController) ExecuteAction(c *gin.Context) {
+	var req service.ModuleActionRequest
+	_ = c.ShouldBindJSON(&req)
+	res, err := ctl.pushSvc.ExecuteAction(c.Request.Context(), c.Param("id"), c.Param("action"), req)
+	if err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, res)
+}
+
 func (ctl *PushController) TestConfig(c *gin.Context) {
 	var payload map[string]any
 	_ = c.ShouldBindJSON(&payload)

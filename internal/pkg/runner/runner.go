@@ -17,8 +17,9 @@ import (
 )
 
 type TaskInput struct {
-	TaskID string                 `json:"task_id"`
-	Config map[string]interface{} `json:"config"`
+	TaskID  string                 `json:"task_id"`
+	Config  map[string]interface{} `json:"config"`
+	Payload map[string]interface{} `json:"payload,omitempty"`
 }
 
 type TaskOutput struct {

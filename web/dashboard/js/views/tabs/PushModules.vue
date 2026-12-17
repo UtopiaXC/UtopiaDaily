@@ -178,6 +178,19 @@
                         </div>
 
                         <div v-if="canEdit" class="flex flex-wrap gap-2.5 justify-end">
+                            <ModuleSlotArea
+                                v-if="moduleDetail && getSlotsFor('header').length > 0"
+                                :items="getSlotsFor('header')"
+                                kind="push"
+                                :module-id="selectedModule.module_id"
+                                :running-map="slotRunning"
+                                :frame-heights="slotFrameHeights"
+                                :register-frame="registerSlotFrame"
+                                :t="t"
+                                :has-translation="hasTranslation"
+                                @trigger="act => triggerSlotAction(act)"
+                                @frame-ready="notifyAllSlotFrames"
+                            />
                             <div v-if="selectedModule.source === 'external'" class="flex items-center gap-1.5">
                                 <button
                                     @click="prepareEnv"
@@ -209,12 +222,29 @@
                         </div>
                     </div>
 
-                    <div class="p-4 md:p-5">
+                    <div class="p-4 md:p-5 space-y-5">
                         <div v-if="loadingDetail" class="flex justify-center py-8">
                             <span class="material-icons animate-spin text-2xl text-[#18a058]">sync</span>
                         </div>
 
-                        <div v-else-if="moduleDetail" class="ui-card">
+                        <template v-else-if="moduleDetail">
+                            <div v-if="getSlotsFor('detail_top').length > 0" class="flex flex-col gap-3">
+                                <ModuleSlotArea
+                                    :items="getSlotsFor('detail_top')"
+                                    kind="push"
+                                    :module-id="selectedModule.module_id"
+                                    :running-map="slotRunning"
+                                    :frame-heights="slotFrameHeights"
+                                    :register-frame="registerSlotFrame"
+                                    :disabled="!canEdit"
+                                    :t="t"
+                                    :has-translation="hasTranslation"
+                                    @trigger="act => triggerSlotAction(act)"
+                                    @frame-ready="notifyAllSlotFrames"
+                                />
+                            </div>
+
+                            <div class="ui-card">
                             <div class="ui-card-header">
                                 <div class="flex items-center gap-2">
                                     <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">tune</span>
@@ -222,7 +252,20 @@
                                         {{ t('scraper.config.settings') }}
                                     </span>
                                 </div>
-                                <div v-if="canEdit" class="flex items-center gap-2">
+                                <div v-if="canEdit" class="flex flex-wrap items-center gap-2">
+                                    <ModuleSlotArea
+                                        v-if="getSlotsFor('config_toolbar').length > 0"
+                                        :items="getSlotsFor('config_toolbar')"
+                                        kind="push"
+                                        :module-id="selectedModule.module_id"
+                                        :running-map="slotRunning"
+                                        :frame-heights="slotFrameHeights"
+                                        :register-frame="registerSlotFrame"
+                                        :t="t"
+                                        :has-translation="hasTranslation"
+                                        @trigger="act => triggerSlotAction(act)"
+                                        @frame-ready="notifyAllSlotFrames"
+                                    />
                                     <button
                                         @click="openTestModal"
                                         :disabled="testing"
@@ -238,6 +281,21 @@
                             </div>
 
                             <div class="p-4">
+                                <div v-if="getSlotsFor('config_top').length > 0" class="flex flex-wrap gap-2 mb-4">
+                                    <ModuleSlotArea
+                                        :items="getSlotsFor('config_top')"
+                                        kind="push"
+                                        :module-id="selectedModule.module_id"
+                                        :running-map="slotRunning"
+                                        :frame-heights="slotFrameHeights"
+                                        :register-frame="registerSlotFrame"
+                                        :disabled="!canEdit"
+                                        :t="t"
+                                        :has-translation="hasTranslation"
+                                        @trigger="act => triggerSlotAction(act)"
+                                        @frame-ready="notifyAllSlotFrames"
+                                    />
+                                </div>
                                 <div v-if="!moduleDetail.config || moduleDetail.config.length === 0" class="text-xs text-slate-400 py-4 text-center">
                                     {{ t('push.no_config') }}
                                 </div>
@@ -261,35 +319,57 @@
                                                 <span
                                                     v-for="(item, idx) in (formValues[field.key] || [])"
                                                     :key="idx"
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30 max-w-full"
                                                 >
-                                                    <span>{{ item }}</span>
+                                                    <template v-if="field.display_separator && parseFieldChip(field, item).label">
+                                                        <span class="break-all">{{ parseFieldChip(field, item).label }}</span>
+                                                        <span class="text-[11px] font-mono opacity-75">({{ parseFieldChip(field, item).rawVal }})</span>
+                                                    </template>
+                                                    <span v-else class="break-all">{{ item }}</span>
                                                     <button
                                                         v-if="canEdit && !isFieldDisabled(field)"
                                                         type="button"
                                                         @click="removeArrayItem(field.key, idx)"
-                                                        class="hover:text-rose-500 flex items-center"
+                                                        class="hover:text-rose-500 flex items-center shrink-0"
                                                     >
                                                         <span class="material-icons text-[14px]">close</span>
                                                     </button>
                                                 </span>
                                             </div>
-                                            <div v-if="canEdit && !isFieldDisabled(field)" class="flex gap-2">
+                                            <div v-if="canEdit && !isFieldDisabled(field)" class="flex flex-wrap gap-2">
                                                 <input
                                                     v-model="arrayDrafts[field.key]"
-                                                    @keyup.enter.prevent="addArrayItem(field.key)"
+                                                    @keyup.enter.prevent="addArrayItemWithField(field)"
                                                     type="text"
                                                     :placeholder="t('scraper.array_placeholder')"
-                                                    class="ui-input flex-1 py-1.5"
+                                                    class="ui-input flex-1 min-w-[140px] py-1.5"
                                                 >
                                                 <button
                                                     type="button"
-                                                    @click="addArrayItem(field.key)"
-                                                    class="ui-btn-secondary py-1.5 px-3 text-xs"
+                                                    @click="addArrayItemWithField(field)"
+                                                    :disabled="Boolean(slotRunning['resolve:' + field.key])"
+                                                    class="ui-btn-secondary py-1.5 px-3 text-xs shrink-0"
                                                 >
-                                                    <span class="material-icons text-[15px]">add</span>
+                                                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': Boolean(slotRunning['resolve:' + field.key]) }">
+                                                        {{ slotRunning['resolve:' + field.key] ? 'sync' : 'add' }}
+                                                    </span>
                                                     <span>{{ t('common.add') }}</span>
                                                 </button>
+                                                <ModuleSlotArea
+                                                    v-if="field.actions && field.actions.length > 0"
+                                                    :items="field.actions"
+                                                    kind="push"
+                                                    :module-id="selectedModule.module_id"
+                                                    :running-map="slotRunning"
+                                                    :run-prefix="field.key + ':'"
+                                                    :frame-heights="slotFrameHeights"
+                                                    :register-frame="registerSlotFrame"
+                                                    compact
+                                                    :t="t"
+                                                    :has-translation="hasTranslation"
+                                                    @trigger="act => triggerSlotAction(act, field)"
+                                                    @frame-ready="notifyAllSlotFrames"
+                                                />
                                             </div>
                                         </div>
 
@@ -327,10 +407,25 @@
                                         >
                                     </div>
                                 </div>
+                                <div v-if="getSlotsFor('config_bottom').length > 0" class="flex flex-col gap-3 mt-4 pt-4 border-t border-slate-200 dark:border-white/[0.08]">
+                                    <ModuleSlotArea
+                                        :items="getSlotsFor('config_bottom')"
+                                        kind="push"
+                                        :module-id="selectedModule.module_id"
+                                        :running-map="slotRunning"
+                                        :frame-heights="slotFrameHeights"
+                                        :register-frame="registerSlotFrame"
+                                        :disabled="!canEdit"
+                                        :t="t"
+                                        :has-translation="hasTranslation"
+                                        @trigger="act => triggerSlotAction(act)"
+                                        @frame-ready="notifyAllSlotFrames"
+                                    />
+                                </div>
                             </div>
                         </div>
 
-                        <div v-else-if="moduleDetail" class="ui-card mt-5">
+                        <div class="ui-card">
                             <div class="ui-card-header flex-wrap gap-3">
                                 <div class="flex items-center gap-2">
                                     <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">lan</span>
@@ -355,6 +450,23 @@
                                 />
                             </div>
                         </div>
+
+                        <div v-if="getSlotsFor('detail_bottom').length > 0" class="flex flex-col gap-3">
+                            <ModuleSlotArea
+                                :items="getSlotsFor('detail_bottom')"
+                                kind="push"
+                                :module-id="selectedModule.module_id"
+                                :running-map="slotRunning"
+                                :frame-heights="slotFrameHeights"
+                                :register-frame="registerSlotFrame"
+                                :disabled="!canEdit"
+                                :t="t"
+                                :has-translation="hasTranslation"
+                                @trigger="act => triggerSlotAction(act)"
+                                @frame-ready="notifyAllSlotFrames"
+                            />
+                        </div>
+                        </template>
                     </div>
                 </div>
 
@@ -617,6 +729,20 @@
             </div>
         </transition>
 
+        <ModuleSlotModal
+            ref="slotModalRef"
+            :modal="slotModal"
+            kind="push"
+            :module-id="selectedModule?.module_id || ''"
+            :frame-heights="slotFrameHeights"
+            :register-frame="registerSlotFrame"
+            :t="t"
+            :has-translation="hasTranslation"
+            @close="closeSlotModal"
+            @refresh-qr="refreshSlotQR"
+            @modal-frame-ready="notifyAllSlotFrames"
+        />
+
         <ConfirmModal
             :show="externalConfirm.show"
             :title="t('scraper.external_warning.title')"
@@ -648,12 +774,15 @@
 
 <script>
 import http, { formatAPIError } from '../../utils/http.js';
+import { createModuleSlotsMixin } from '../../utils/moduleSlots.js';
 import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
 import StoreModal from '../../components/StoreModal.vue';
 import StoreButton from '../../components/StoreButton.vue';
 import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
+import ModuleSlotArea from '../../components/ModuleSlotArea.vue';
+import ModuleSlotModal from '../../components/ModuleSlotModal.vue';
 
 const OVERRIDABLE_SMTP_KEYS = new Set([
     'smtp_host',
@@ -666,7 +795,11 @@ const OVERRIDABLE_SMTP_KEYS = new Set([
 ]);
 
 export default {
-    components: { CustomSelect, ConfirmModal, InfoModal, StoreModal, StoreButton, AutoSaveStatus },
+    mixins: [createModuleSlotsMixin('push')],
+    components: {
+        CustomSelect, ConfirmModal, InfoModal, StoreModal, StoreButton, AutoSaveStatus,
+        ModuleSlotArea, ModuleSlotModal
+    },
     props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
     inject: {
@@ -740,6 +873,7 @@ export default {
         async subtab(next) {
             const targetId = String(next || '').trim();
             if (!targetId) {
+                this.stopSlotPoll();
                 this.selectedModule = null;
                 this.moduleDetail = null;
                 return;
@@ -749,6 +883,7 @@ export default {
             }
             const found = (this.modules || []).find(m => m.module_id === targetId);
             if (found) {
+                this.stopSlotPoll();
                 this.selectedModule = found;
                 await this.fetchModuleDetail(found.module_id);
             }
@@ -839,11 +974,13 @@ export default {
             }
         },
         async selectModule(mod) {
+            this.stopSlotPoll();
             this.selectedModule = mod;
             this.$emit('update:subtab', mod.module_id);
             await this.fetchModuleDetail(mod.module_id);
         },
         clearSelectedModule() {
+            this.stopSlotPoll();
             this.selectedModule = null;
             this.moduleDetail = null;
             this.$emit('update:subtab', '');
@@ -880,19 +1017,12 @@ export default {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
                 this.loadingDetail = false;
-                this.$nextTick(() => { this.hydrating = false; });
+                this.$nextTick(() => {
+                    this.hydrating = false;
+                    this.notifyAllSlotFrames();
+                    this.resolveMissingFieldLabels();
+                });
             }
-        },
-        addArrayItem(key) {
-            const val = (this.arrayDrafts[key] || '').trim();
-            if (!val) return;
-            if (!Array.isArray(this.formValues[key])) {
-                this.formValues[key] = [];
-            }
-            if (!this.formValues[key].includes(val)) {
-                this.formValues[key].push(val);
-            }
-            this.arrayDrafts[key] = '';
         },
         removeArrayItem(key, idx) {
             if (Array.isArray(this.formValues[key])) {

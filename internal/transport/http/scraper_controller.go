@@ -105,44 +105,15 @@ func (ctl *ScraperController) RunTask(c *gin.Context) {
 	common.RespondSuccess(c, gin.H{"status": "ok", "fetched": res.Fetched, "inserted": res.Inserted})
 }
 
-func (ctl *ScraperController) GenerateBilibiliQR(c *gin.Context) {
-	sess, err := ctl.scraperSvc.GenerateBilibiliQR(c.Request.Context())
-	if err != nil {
-		common.RespondFromError(c, err)
-		return
-	}
-	common.RespondSuccess(c, sess)
-}
-
-func (ctl *ScraperController) PollBilibiliQR(c *gin.Context) {
-	res, err := ctl.scraperSvc.PollBilibiliQR(c.Request.Context(), c.Query("qrcode_key"))
+func (ctl *ScraperController) ExecuteAction(c *gin.Context) {
+	var req service.ModuleActionRequest
+	_ = c.ShouldBindJSON(&req)
+	res, err := ctl.scraperSvc.ExecuteAction(c.Request.Context(), c.Param("id"), c.Param("action"), req)
 	if err != nil {
 		common.RespondFromError(c, err)
 		return
 	}
 	common.RespondSuccess(c, res)
-}
-
-func (ctl *ScraperController) LookupBilibiliUploader(c *gin.Context) {
-	info, err := ctl.scraperSvc.LookupBilibiliUploader(c.Request.Context(), c.Query("uid"))
-	if err != nil {
-		common.RespondFromError(c, err)
-		return
-	}
-	common.RespondSuccess(c, info)
-}
-
-func (ctl *ScraperController) FetchBilibiliFollowings(c *gin.Context) {
-	var req struct {
-		Cookie string `json:"cookie"`
-	}
-	_ = c.ShouldBindJSON(&req)
-	items, err := ctl.scraperSvc.FetchBilibiliFollowings(c.Request.Context(), req.Cookie)
-	if err != nil {
-		common.RespondFromError(c, err)
-		return
-	}
-	common.RespondSuccess(c, gin.H{"followings": items})
 }
 
 func (ctl *ScraperController) GetModuleAccess(c *gin.Context) {
@@ -195,4 +166,15 @@ func (ctl *ScraperController) SetModuleProxy(c *gin.Context) {
 		return
 	}
 	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
+func (ctl *ScraperController) ServePluginUIAsset(c *gin.Context) {
+	data, ctype, err := ctl.scraperSvc.ResolvePluginUIAsset(c.Param("kind"), c.Param("id"), c.Param("filepath"))
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Cache-Control", "no-cache")
+	c.Data(http.StatusOK, ctype, data)
 }

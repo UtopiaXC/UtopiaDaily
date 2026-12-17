@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "檢查 UP 主更新",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "擷取已設定 UP 主的最新投稿影片",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "最大回溯天數",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "每次檢查 UP 主更新時僅抓取最近 N 天內發布的影片（預設 1 天）"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "每次檢查 UP 主更新時僅抓取最近 N 天內發布的影片（預設 1 天）",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "Bilibili 掃碼登入",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Bilibili 用戶端掃碼登入",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "請使用手機版 Bilibili 掃描下方 QR Code 確認登入，完成後將自動填入 Cookie 欄位",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "重新整理 QR Code",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "自動配置關注列表"
 }

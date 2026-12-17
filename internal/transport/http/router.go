@@ -199,7 +199,6 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				scraperView.GET("/proxies", deps.Scraper.ListProxyOptions)
 				scraperView.GET("/modules/:id", deps.Scraper.Detail)
 				scraperView.GET("/modules/:id/access", deps.Scraper.GetModuleAccess)
-				scraperView.GET("/bilibili/uploader", deps.Scraper.LookupBilibiliUploader)
 			}
 
 			scraperEdit := dash.Group("/scraper")
@@ -214,9 +213,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				scraperEdit.PUT("/modules/:id/proxy", deps.Scraper.SetModuleProxy)
 				scraperEdit.POST("/modules/:id/test", deps.Scraper.TestConfig)
 				scraperEdit.POST("/modules/:id/tasks/:task/run", deps.Scraper.RunTask)
-				scraperEdit.POST("/bilibili/qrcode/generate", deps.Scraper.GenerateBilibiliQR)
-				scraperEdit.GET("/bilibili/qrcode/poll", deps.Scraper.PollBilibiliQR)
-				scraperEdit.POST("/bilibili/followings", deps.Scraper.FetchBilibiliFollowings)
+				scraperEdit.POST("/modules/:id/actions/:action", deps.Scraper.ExecuteAction)
 			}
 
 			pushView := dash.Group("/push")
@@ -243,6 +240,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				pushEdit.POST("/modules/:id/config", deps.Push.SaveConfig)
 				pushEdit.PUT("/modules/:id/proxy", deps.Push.SetModuleProxy)
 				pushEdit.POST("/modules/:id/test", deps.Push.TestConfig)
+				pushEdit.POST("/modules/:id/actions/:action", deps.Push.ExecuteAction)
 				if deps.Theme != nil {
 					pushEdit.POST("/themes/reload", deps.Theme.Reload)
 					pushEdit.PUT("/themes/:id/config", deps.Theme.SaveConfig)
@@ -393,6 +391,10 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 	if deps.Theme != nil {
 		r.GET("/themes/newspaper/:id", deps.Theme.ServeNewspaperThemeAsset)
 		r.GET("/themes/newspaper/:id/*filepath", deps.Theme.ServeNewspaperThemeAsset)
+	}
+	if deps.Scraper != nil {
+		r.GET("/plugins/:kind/:id/ui", deps.Scraper.ServePluginUIAsset)
+		r.GET("/plugins/:kind/:id/ui/*filepath", deps.Scraper.ServePluginUIAsset)
 	}
 	if deps.MCP != nil {
 		r.GET("/mcp", deps.MCP.HandleProtocolGet)

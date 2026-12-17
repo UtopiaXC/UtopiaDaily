@@ -282,12 +282,179 @@ def fetch_updates(opener, uids, raw_cookie, lookback_days=1):
     return out
 
 
+def action_qr_login(opener):
+    res = request_json(
+        opener,
+        "https://passport.bilibili.com/x/passport-login/web/qrcode/generate",
+        referer="https://passport.bilibili.com/login",
+    )
+    if res.get("code") != 0 or not (res.get("data") or {}).get("qrcode_key") or not (res.get("data") or {}).get("url"):
+        raise RuntimeError(f"bilibili qr generate failed ({res.get('code')}): {res.get('message')}")
+    data = res["data"]
+    return {"url": str(data["url"]), "qrcode_key": str(data["qrcode_key"])}
+
+
+def action_qr_poll(opener, jar, payload):
+    qrcode_key = str((payload or {}).get("qrcode_key") or "").strip()
+    if not qrcode_key:
+        raise RuntimeError("qrcode_key is required")
+    poll_url = "https://passport.bilibili.com/x/passport-login/web/qrcode/poll?" + urllib.parse.urlencode({
+        "qrcode_key": qrcode_key,
+    })
+    res = request_json(opener, poll_url, referer="https://passport.bilibili.com/login")
+    if res.get("code") != 0:
+        raise RuntimeError(f"bilibili qr poll failed ({res.get('code')}): {res.get('message')}")
+    data = res.get("data") or {}
+    status_code = int(data.get("code") if data.get("code") is not None else -1)
+    if status_code == 86101:
+        return {"status": "waiting"}
+    if status_code == 86090:
+        return {"status": "scanned"}
+    if status_code == 86038:
+        return {"status": "expired"}
+    if status_code != 0:
+        raise RuntimeError(f"bilibili qr status {status_code}: {data.get('message')}")
+
+    cookie_map = {}
+    for ck in jar:
+        if ck.name and ck.value:
+            cookie_map[ck.name] = ck.value
+    redirect_url = str(data.get("url") or "").strip()
+    if redirect_url:
+        parsed = urllib.parse.urlparse(redirect_url)
+        qs = urllib.parse.parse_qs(parsed.query)
+        for key in ("DedeUserID", "DedeUserID__ckMd5", "SESSDATA", "bili_jct", "sid"):
+            vals = qs.get(key)
+            if vals and vals[0] and key not in cookie_map:
+                cookie_map[key] = vals[0]
+    if not cookie_map:
+        raise RuntimeError("bilibili qr confirmed without cookies")
+
+    ordered_names = ("SESSDATA", "bili_jct", "DedeUserID", "DedeUserID__ckMd5", "sid")
+    parts = []
+    seen = set()
+    for name in ordered_names:
+        if name in cookie_map:
+            parts.append(f"{name}={cookie_map[name]}")
+            seen.add(name)
+    for name in sorted(cookie_map.keys()):
+        if name not in seen:
+            parts.append(f"{name}={cookie_map[name]}")
+    cookie_str = "; ".join(parts)
+    return {
+        "status": "confirmed",
+        "config_patch": {"cookie": cookie_str},
+    }
+
+
+def action_resolve_uploader(opener, raw_cookie, payload):
+    raw_val = str((payload or {}).get("value") or "").strip()
+    uid = extract_uid(raw_val)
+    if not uid or not uid.isdigit():
+        raise RuntimeError("invalid uploader UID")
+    name = ""
+    try:
+        res = request_json(
+            opener,
+            "https://api.bilibili.com/x/web-interface/card?" + urllib.parse.urlencode({"mid": uid, "photo": "false"}),
+            referer=f"https://space.bilibili.com/{uid}",
+        )
+        if res.get("code") == 0:
+            card = ((res.get("data") or {}).get("card")) or {}
+            name = str(card.get("name") or "").strip()
+    except Exception:
+        name = ""
+
+    if not name:
+        try:
+            warm_cookies(opener, raw_cookie)
+            mixin_key = get_wbi_keys(opener)
+            if mixin_key:
+                qs = sign_wbi({"mid": uid, "platform": "web", "web_location": "1550101"}, mixin_key)
+                res = request_json(
+                    opener,
+                    "https://api.bilibili.com/x/space/wbi/acc/info?" + qs,
+                    referer=f"https://space.bilibili.com/{uid}",
+                )
+                if res.get("code") == 0:
+                    name = str(((res.get("data") or {}).get("name")) or "").strip()
+        except Exception:
+            pass
+
+    item = f"{uid}|{name}" if name else uid
+    return {"uid": uid, "name": name, "item": item}
+
+
+def action_import_followings(opener, raw_cookie):
+    if not raw_cookie:
+        raise RuntimeError("Please sign in or configure Bilibili cookie first")
+    warm_cookies(opener, raw_cookie)
+    nav_res = request_json(opener, "https://api.bilibili.com/x/web-interface/nav")
+    nav_data = nav_res.get("data") or {}
+    if nav_res.get("code") != 0 or not nav_data.get("isLogin") or not nav_data.get("mid"):
+        raise RuntimeError("Bilibili session is invalid or not logged in; please scan QR code again")
+    self_mid = str(int(nav_data["mid"]))
+
+    items = []
+    seen = set()
+    for page in range(1, 11):
+        qs = urllib.parse.urlencode({
+            "vmid": self_mid,
+            "pn": str(page),
+            "ps": "50",
+            "order": "desc",
+        })
+        res = request_json(
+            opener,
+            "https://api.bilibili.com/x/relation/followings?" + qs,
+            referer=f"https://space.bilibili.com/{self_mid}/fans/follow",
+        )
+        if res.get("code") != 0:
+            if page == 1:
+                raise RuntimeError(f"failed to fetch followings ({res.get('code')}): {res.get('message')}")
+            break
+        data = res.get("data") or {}
+        entries = data.get("list") or []
+        if not entries:
+            break
+        for entry in entries:
+            mid = entry.get("mid")
+            if not mid:
+                continue
+            uid = str(int(mid))
+            if uid in seen:
+                continue
+            seen.add(uid)
+            uname = str(entry.get("uname") or "").strip()
+            items.append(f"{uid}|{uname}" if uname else uid)
+        total = int(data.get("total") or 0)
+        if page * 50 >= total and total > 0:
+            break
+        if len(entries) < 50:
+            break
+    return {"items": items, "count": len(items)}
+
+
 def run():
     inp = json.load(sys.stdin)
     task_id = str(inp.get("task_id") or "").strip()
     cfg = inp.get("config") or {}
+    payload = inp.get("payload") or {}
     raw_cookie = str(cfg.get("cookie") or "").strip()
-    opener, _ = build_opener(raw_cookie)
+    opener, jar = build_opener(raw_cookie)
+
+    if task_id == "action:qr_login":
+        print(json.dumps({"status": "ok", "data": action_qr_login(opener)}, ensure_ascii=False))
+        return
+    if task_id == "action:qr_poll":
+        print(json.dumps({"status": "ok", "data": action_qr_poll(opener, jar, payload)}, ensure_ascii=False))
+        return
+    if task_id == "action:resolve_uploader":
+        print(json.dumps({"status": "ok", "data": action_resolve_uploader(opener, raw_cookie, payload)}, ensure_ascii=False))
+        return
+    if task_id == "action:import_followings":
+        print(json.dumps({"status": "ok", "data": action_import_followings(opener, raw_cookie)}, ensure_ascii=False))
+        return
     try:
         limit = int(str(cfg.get("ranking_limit") or "20"))
     except ValueError:

@@ -257,6 +257,10 @@ func (s *PushService) TestConfig(ctx context.Context, id string, overrides map[s
 	return contract.TestConfig(ctx, acc), nil
 }
 
+func (s *PushService) ExecuteAction(ctx context.Context, id, actionKey string, req ModuleActionRequest) (map[string]any, error) {
+	return executeModuleActionCommon(ctx, s.reg, s.modRepo, s.cfgRepo, s.proxySvc, module.KindPush, id, actionKey, req)
+}
+
 func (s *PushService) SetModuleProxy(moduleID string, proxyID *uint) error {
 	modRec, err := s.modRepo.GetByID(moduleID)
 	if err != nil || modRec.Kind != module.KindPush {

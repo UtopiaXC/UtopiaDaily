@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Creator-Updates abrufen",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "Ruft die neuesten Videos der konfigurierten Creator ab",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Max. Rückblick-Tage",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Ruft nur Videos der letzten N Tage beim Prüfen auf Creator-Updates ab (Standard: 1)"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Ruft nur Videos der letzten N Tage beim Prüfen auf Creator-Updates ab (Standard: 1)",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "Bilibili QR-Anmeldung",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Bilibili QR-Code-Anmeldung",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "QR-Code mit der Bilibili-App scannen, um das Cookie-Feld automatisch zu füllen",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "QR-Code erneuern",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "Gefolgte Creator importieren"
 }

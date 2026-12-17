@@ -27,7 +27,7 @@ func TestOfficialStoreIndexAndOnlineInstall(t *testing.T) {
 	}
 
 	var rssItem, modernTheme *StoreItem
-	updatedV2 := map[string]bool{
+	updatedV3 := map[string]bool{
 		"bangumi_anime":               true,
 		"bilibili_ranking_and_update": true,
 		"feed":                        true,
@@ -36,8 +36,11 @@ func TestOfficialStoreIndexAndOnlineInstall(t *testing.T) {
 	for i := range idx.Items {
 		it := &idx.Items[i]
 		expectedVer := "0.0.1"
-		if updatedV2[it.ID] {
-			expectedVer = "0.0.2"
+		if updatedV3[it.ID] {
+			expectedVer = "0.0.3"
+			if it.MinCoreVersion != "0.2.2" {
+				t.Fatalf("expected item %s min_core_version 0.2.2, got %s", it.ID, it.MinCoreVersion)
+			}
 		}
 		if it.Version != expectedVer {
 			t.Fatalf("expected item %s version %s, got %s", it.ID, expectedVer, it.Version)

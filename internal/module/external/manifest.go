@@ -13,18 +13,20 @@ import (
 )
 
 type Manifest struct {
-	ID          string                   `json:"id"`
-	Kind        string                   `json:"kind"`
-	Runtime     string                   `json:"runtime,omitempty"`
-	Entry       string                   `json:"entry,omitempty"`
-	Name        string                   `json:"name,omitempty"`
-	Description string                   `json:"description,omitempty"`
-	Version     string                   `json:"version"`
-	Author      string                   `json:"author"`
-	Command     []string                 `json:"command,omitempty"`
-	Configs     []module.ConfigFieldSpec `json:"configs"`
-	Tasks       []module.TaskSpec        `json:"tasks"`
-	Taxonomy    *module.TaxonomySpec     `json:"taxonomy,omitempty"`
+	ID          string                    `json:"id"`
+	Kind        string                    `json:"kind"`
+	Runtime     string                    `json:"runtime,omitempty"`
+	Entry       string                    `json:"entry,omitempty"`
+	Name        string                    `json:"name,omitempty"`
+	Description string                    `json:"description,omitempty"`
+	Version     string                    `json:"version"`
+	Author      string                    `json:"author"`
+	Command     []string                  `json:"command,omitempty"`
+	Configs     []module.ConfigFieldSpec  `json:"configs"`
+	Tasks       []module.TaskSpec         `json:"tasks"`
+	Actions     []module.ModuleActionSpec `json:"actions,omitempty"`
+	Slots       []module.ModuleActionSpec `json:"slots,omitempty"`
+	Taxonomy    *module.TaxonomySpec      `json:"taxonomy,omitempty"`
 }
 
 func LoadPluginDir(dir string) (*Manifest, map[string]map[string]string, error) {

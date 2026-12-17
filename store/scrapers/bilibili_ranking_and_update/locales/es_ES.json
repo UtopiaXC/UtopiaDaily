@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Obtener novedades de creadores",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "Obtiene los últimos vídeos subidos por los creadores configurados",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Días máximos de historial",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Obtiene solo los videos publicados en los últimos N días (predeterminado: 1)"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Obtiene solo los videos publicados en los últimos N días (predeterminado: 1)",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "Acceso QR Bilibili",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Inicio con código QR Bilibili",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "Escanea el QR con la app de Bilibili para rellenar la Cookie",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "Actualizar QR",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "Importar seguidos automáticamente"
 }

@@ -83,7 +83,6 @@ const (
 	ErrModelDownloadFailed           = "MODEL_DOWNLOAD_FAILED"
 	ErrONNXEnvFailed                 = "ONNX_ENV_FAILED"
 	ErrOllamaRequestFailed           = "OLLAMA_REQUEST_FAILED"
-	ErrBilibiliQRFailed              = "BILIBILI_QR_FAILED"
 
 	ErrValidationFailed    = "VALIDATION_FAILED"
 	ErrRecordNotFound      = "RECORD_NOT_FOUND"

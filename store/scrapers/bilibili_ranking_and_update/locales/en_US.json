@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "Fetch Uploader Updates",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "Fetch latest uploaded videos for configured uploaders",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "Max Lookback Days",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Only fetch uploader videos published within the last N days (default: 1)"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "Only fetch uploader videos published within the last N days (default: 1)",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "Bilibili QR Sign-In",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Bilibili QR Code Sign-In",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "Scan the QR code below with the Bilibili mobile app to automatically populate the Cookie field",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "Refresh QR Code",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "Auto-Import Following"
 }

@@ -1,6 +1,6 @@
 FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend-builder
 
-ARG APP_VERSION=0.2.0
+ARG APP_VERSION=0.2.2
 ENV APP_VERSION=${APP_VERSION}
 
 WORKDIR /src/web/dashboard
@@ -20,7 +20,7 @@ FROM --platform=$BUILDPLATFORM golang:1.25-bookworm AS backend-builder
 ENV GOTOOLCHAIN=auto
 ARG TARGETOS
 ARG TARGETARCH
-ARG APP_VERSION=0.2.0
+ARG APP_VERSION=0.2.2
 
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -39,7 +39,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build \
 
 FROM debian:bookworm-slim
 
-ARG APP_VERSION=0.2.0
+ARG APP_VERSION=0.2.2
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \

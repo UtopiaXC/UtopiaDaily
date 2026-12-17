@@ -90,17 +90,77 @@ Specialized content scrapers (for example anime calendars, video rankings, or cu
 }
 ```
 
+### 1.2.2 UI Slots, Buttons, Modals & Custom Sandboxed Widgets (`slots` & Field Extensions)
+
+Plugins (`scraper` and `push`) are completely decoupled from Core UI. Instead of Core special-casing specific plugins, plugins declare custom buttons, QR login modals, interactive field helpers, or embedded HTML/JS panels inside named host **slots** in `manifest.json`:
+
+1. **Module-level `slots` (or `actions`)**:
+   ```json
+   "slots": [
+     {
+       "key": "qr_login",
+       "slot": "header",
+       "type": "button",
+       "icon": "qr_code_2",
+       "variant": "accent",
+       "action": "qr_login",
+       "result_mode": "qrcode",
+       "poll_action": "qr_poll"
+     },
+     {
+       "key": "status_banner",
+       "slot": "config_top",
+       "type": "ui",
+       "ui_entry": "ui/panel.html",
+       "height": "180px"
+     }
+   ]
+   ```
+   - `slot`: Host mount location — `header` (default), `config_toolbar`, `config_top`, `config_bottom`, `detail_top`, `detail_bottom`, or `none` (hidden RPC action callable only by custom UI widgets).
+   - `type`: `button` (default) renders a themed Core button invoking `action` (defaults to `key`); `ui` mounts a sandboxed `<iframe sandbox="allow-scripts allow-popups">` pointing to `ui_entry` under the plugin's `ui/` directory.
+   - `variant`: Optional button style (`default`, `primary`, `accent`, `danger`).
+   - `result_mode`: How Core interprets action output:
+     - `toast` (default): Shows notification from `data.message` / `message`.
+     - `qrcode`: Opens a Core QR modal rendering `data.url`, polls `poll_action` every 2s with `{ "qrcode_key": data.qrcode_key }`, recognizes `status` values `"waiting"`, `"scanned"`, `"expired"`, `"confirmed"`, and automatically saves any returned `config_patch`.
+     - `modal`: Opens a Core result modal displaying `title`, `desc`, `message`, optional `details` (`[{ "label", "value" }]`), and optional `url` / `link_label`.
+     - `custom_ui`: Opens a modal containing the sandboxed `iframe` at `ui_entry`.
+     - `merge_array`: Merges unique entries from `data.items` into `target_field` (aware of `display_separator`).
+     - `patch_config`: Applies `data.config_patch` directly into the plugin configuration form.
+
+2. **Config Field Extensions (`configs[]`)**:
+   - `display_separator` (e.g. `"|"`): Splits `array` item strings `<raw>|<label>` into a human-friendly badge showing `<label> (<raw>)`.
+   - `resolve_action`: Invokes `action:<resolve_action>` with `{ "value": "<input>", "field": "<key>" }` when adding an `array` item (or resolving unlabelled items), using returned `data.item` (or `<raw><sep><name>`).
+   - `actions`: Array of inline field slot buttons rendered next to an `array` input (`key`, `icon`, `variant`, `result_mode`, `target_field`, `poll_action`, `ui_entry`).
+
+3. **Slot Localization (`locales/*.json`)**:
+   - Module slots: `module.<id>.slot.<slot_key>.label` (or `.action.<key>.label`), plus optional `.title`, `.desc`, `.refresh` for modals.
+   - Field actions: `module.<id>.config.<field_key>.action.<action_key>.label`.
+
+4. **Sandboxed Custom UI Slot Bridge (`ui/` + `postMessage`)**:
+   Static assets placed under `<plugin_dir>/ui/` are served read-only at `/plugins/<kind>/<id>/ui/<file>` inside `<iframe sandbox="allow-scripts allow-popups">` (no direct access to tokens, cookies, or admin endpoints):
+   - **Widget -> Host**:
+     - `{ type: 'utopia:slot-ready' }`
+     - `{ type: 'utopia:slot-resize', payload: { height: 240 } }` (60–900px)
+     - `{ type: 'utopia:slot-action', payload: { requestId: '1', action: '<key>', payload: {...} } }` -> invokes declared action and returns `{ type: 'utopia:slot-action-result', payload: { requestId, ok, data, error } }`
+     - `{ type: 'utopia:slot-patch-config', payload: { patch: { key: value } } }`
+     - `{ type: 'utopia:slot-toast', payload: { message: '...', level: 'success' | 'warning' | 'error' } }`
+     - `{ type: 'utopia:slot-close' }`
+   - **Host -> Widget**:
+     - `{ type: 'utopia:slot-init', payload: { moduleId, kind, slotKey, config, locale, darkMode } }` (secret config values are excluded)
+
 ### 1.3 Stdio Execution Contract
 
-- **stdin**: One JSON object `{ "task_id": "<task_key>", "config": { ... } }`.
+- **stdin**: One JSON object `{ "task_id": "<task_key>", "config": { ... }, "payload": { ... } }`.
   - Connection test invokes the plugin with `"task_id": "test"`. For push plugins, `"test_recipient"` may be present in `config`.
+  - Interactive UI slot actions invoke the plugin with `"task_id": "action:<action_key>"` and action parameters in `"payload"`. Core merges non-secret/unsaved form values with stored database config (including existing secrets) before launching the plugin.
+  - Action responses may return `{ "status": "ok", "data": { ... }, "message": "..." }`; if `data.config_patch` is present, Core persists it to `module_configs` and masks any secret fields before returning to the frontend.
   - For push delivery, `config` includes:
     - `recipient`: Target address or webhook identifier
     - `title`: Digest title
     - `theme_id`: Selected push theme ID
     - `articles`: Array of article objects (`Title`, `Summary`, `SourceName`, `Author`, `ExternalURL`, `PublishedAt`)
     - `rendered`: Pre-rendered object `{ "subject", "html", "markdown", "text" }` produced by the Push Theme Engine
-- **stdout**: One JSON object `{ "status": "success" | "failed", "data": [...], "message": "..." }`.
+- **stdout**: One JSON object `{ "status": "success" | "ok" | "failed", "data": ..., "message": "..." }`.
 - **stderr**: Captured to server logs without affecting stdout JSON parsing.
 
 ---

@@ -12,5 +12,10 @@
   "module.bilibili_ranking_and_update.task.fetch_update.name": "업로더 최신 영상 가져오기",
   "module.bilibili_ranking_and_update.task.fetch_update.desc": "설정된 업로더의 최신 업로드 영상을 가져옵니다",
   "module.bilibili_ranking_and_update.config.update_lookback_days.desc": "최대 조회 일수",
-  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "업로더 업데이트 확인 시 최근 N일 이내에 게시된 동영상만 가져옵니다 (기본값: 1일)"
+  "module.bilibili_ranking_and_update.config.update_lookback_days.hint": "업로더 업데이트 확인 시 최근 N일 이내에 게시된 동영상만 가져옵니다 (기본값: 1일)",
+  "module.bilibili_ranking_and_update.slot.qr_login.label": "Bilibili QR 로그인",
+  "module.bilibili_ranking_and_update.slot.qr_login.title": "Bilibili QR 코드 로그인",
+  "module.bilibili_ranking_and_update.slot.qr_login.desc": "Bilibili 앱으로 아래 QR 코드를 스캔하면 Cookie가 자동으로 저장됩니다",
+  "module.bilibili_ranking_and_update.slot.qr_login.refresh": "QR 코드 새로고침",
+  "module.bilibili_ranking_and_update.config.uploader_id.action.import_followings.label": "팔로우 목록 자동 가져오기"
 }
