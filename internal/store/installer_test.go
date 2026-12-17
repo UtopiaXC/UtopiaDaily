@@ -81,3 +81,29 @@ func TestDownloadAndInstallZipSuccess(t *testing.T) {
 		t.Fatalf("expected main.py installed: %v", err)
 	}
 }
+
+func TestCacheBusterAndBypassHeaders(t *testing.T) {
+	if !isCDNCacheHost("raw.githubusercontent.com") || isCDNCacheHost("example.com") {
+		t.Fatalf("unexpected CDN host detection")
+	}
+	signed := "https://objects.githubusercontent.com/pkg.zip?X-Amz-Signature=abc123"
+	if got := appendCacheBusterURL(signed); got != signed {
+		t.Fatalf("signed URL must not be modified, got %s", got)
+	}
+
+	var gotCB, gotCC string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotCB = r.URL.Query().Get("_cb")
+		gotCC = r.Header.Get("Cache-Control")
+		_, _ = w.Write([]byte(`{"schema_version":1,"items":[]}`))
+	}))
+	defer srv.Close()
+
+	inst := NewInstaller()
+	if _, err := inst.FetchIndexWithOptions(context.Background(), srv.URL+"/store.json", true); err != nil {
+		t.Fatalf("FetchIndexWithOptions failed: %v", err)
+	}
+	if gotCB == "" || gotCC != "no-cache" {
+		t.Fatalf("expected _cb query and Cache-Control: no-cache header, got cb=%q cc=%q", gotCB, gotCC)
+	}
+}

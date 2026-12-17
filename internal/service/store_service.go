@@ -3,9 +3,11 @@ package service
 import (
 	"context"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -35,8 +37,9 @@ type CatalogRepoError struct {
 }
 
 type CatalogResponse struct {
-	Items      []CatalogEntryView `json:"items"`
-	RepoErrors []CatalogRepoError `json:"repo_errors,omitempty"`
+	CoreVersion string             `json:"core_version"`
+	Items       []CatalogEntryView `json:"items"`
+	RepoErrors  []CatalogRepoError `json:"repo_errors,omitempty"`
 }
 
 type StoreUpdateResponse struct {
@@ -44,9 +47,13 @@ type StoreUpdateResponse struct {
 	CountsByKind map[string]int     `json:"counts_by_kind"`
 	Updates      []CatalogEntryView `json:"updates"`
 	RepoErrors   []CatalogRepoError `json:"repo_errors,omitempty"`
+	CheckedAt    *time.Time         `json:"checked_at,omitempty"`
 }
 
-const storeCatalogCacheTTL = 5 * time.Minute
+const (
+	storeCatalogCacheTTL         = 5 * time.Minute
+	storeBackgroundCheckInterval = 5 * time.Minute
+)
 
 type StoreService struct {
 	repo         *repository.StoreRepository
@@ -62,6 +69,10 @@ type StoreService struct {
 	cachedRemote []CatalogEntryView
 	cachedErrors []CatalogRepoError
 	cacheExpires time.Time
+	checkedAt    *time.Time
+	lastNotified string
+	bgCancel     context.CancelFunc
+	bgWg         sync.WaitGroup
 }
 
 func (s *StoreService) InvalidateCatalogCache() {
@@ -70,6 +81,57 @@ func (s *StoreService) InvalidateCatalogCache() {
 	s.cachedErrors = nil
 	s.cacheExpires = time.Time{}
 	s.cacheMu.Unlock()
+}
+
+// Start runs a background store index sync on startup and periodically checks for extension updates.
+func (s *StoreService) Start(parentCtx context.Context) {
+	if parentCtx == nil {
+		parentCtx = context.Background()
+	}
+	s.cacheMu.Lock()
+	if s.bgCancel != nil {
+		s.cacheMu.Unlock()
+		return
+	}
+	ctx, cancel := context.WithCancel(parentCtx)
+	s.bgCancel = cancel
+	s.cacheMu.Unlock()
+
+	s.bgWg.Add(1)
+	go func() {
+		defer s.bgWg.Done()
+		startupTimer := time.NewTimer(3 * time.Second)
+		defer startupTimer.Stop()
+		select {
+		case <-ctx.Done():
+			return
+		case <-startupTimer.C:
+			_, _ = s.CheckUpdates(ctx, nil, true)
+		}
+
+		ticker := time.NewTicker(storeBackgroundCheckInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				_, _ = s.CheckUpdates(ctx, nil, true)
+			}
+		}
+	}()
+}
+
+// Stop stops the background store update checker gracefully.
+func (s *StoreService) Stop() {
+	s.cacheMu.Lock()
+	cancel := s.bgCancel
+	s.bgCancel = nil
+	s.cacheMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	s.bgWg.Wait()
 }
 
 func (s *StoreService) AttachPushService(pushSvc *PushService) {
@@ -185,7 +247,7 @@ func (s *StoreService) RefreshRepository(ctx context.Context, id uint) (*store.S
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
 	}
-	idx, err := s.installer.FetchIndex(ctx, rec.URL)
+	idx, err := s.installer.FetchIndexWithOptions(ctx, rec.URL, true)
 	if err != nil {
 		_ = s.repo.RecordSyncResult(id, err.Error())
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrOperationFailed, map[string]any{"detail": err.Error()})
@@ -281,7 +343,7 @@ func (s *StoreService) loadRemoteCatalog(ctx context.Context, forceRefresh bool)
 	var repoErrs []CatalogRepoError
 
 	for _, r := range repos {
-		idx, fetchErr := s.installer.FetchIndex(ctx, r.URL)
+		idx, fetchErr := s.installer.FetchIndexWithOptions(ctx, r.URL, true)
 		if fetchErr != nil {
 			_ = s.repo.RecordSyncResult(r.ID, fetchErr.Error())
 			repoErrs = append(repoErrs, CatalogRepoError{
@@ -317,12 +379,14 @@ func (s *StoreService) loadRemoteCatalog(ctx context.Context, forceRefresh bool)
 	}
 
 	if len(items) > 0 {
+		now := time.Now().UTC()
 		s.cacheMu.Lock()
 		s.cachedRemote = make([]CatalogEntryView, len(items))
 		copy(s.cachedRemote, items)
 		s.cachedErrors = make([]CatalogRepoError, len(repoErrs))
 		copy(s.cachedErrors, repoErrs)
 		s.cacheExpires = time.Now().Add(storeCatalogCacheTTL)
+		s.checkedAt = &now
 		s.cacheMu.Unlock()
 	}
 	return items, repoErrs, nil
@@ -347,8 +411,9 @@ func (s *StoreService) ListCatalogWithOptions(ctx context.Context, kinds []strin
 	}
 
 	resp := &CatalogResponse{
-		Items:      make([]CatalogEntryView, 0, len(remoteItems)),
-		RepoErrors: repoErrs,
+		CoreVersion: config.Version,
+		Items:       make([]CatalogEntryView, 0, len(remoteItems)),
+		RepoErrors:  repoErrs,
 	}
 	for _, item := range remoteItems {
 		if len(kindFilter) > 0 && !kindFilter[item.Kind] {
@@ -373,17 +438,54 @@ func (s *StoreService) CheckUpdates(ctx context.Context, kinds []string, forceRe
 	}
 	countsByKind := make(map[string]int)
 	updates := make([]CatalogEntryView, 0)
+	sigParts := make([]string, 0)
 	for _, item := range cat.Items {
 		if item.UpdateAvailable {
 			countsByKind[item.Kind]++
 			updates = append(updates, item)
+			if len(kinds) == 0 {
+				sigParts = append(sigParts, item.Kind+":"+item.ID+"@"+item.Version)
+			}
 		}
 	}
+
+	s.cacheMu.RLock()
+	var checkedCopy *time.Time
+	if s.checkedAt != nil {
+		ts := *s.checkedAt
+		checkedCopy = &ts
+	}
+	s.cacheMu.RUnlock()
+
+	if len(kinds) == 0 && len(updates) > 0 {
+		sort.Strings(sigParts)
+		sig := strings.Join(sigParts, ",")
+		s.cacheMu.Lock()
+		changed := sig != s.lastNotified
+		if changed {
+			s.lastNotified = sig
+		}
+		s.cacheMu.Unlock()
+		if changed {
+			slog.Info("Store updates available", "count", len(updates), "updates", sig)
+			if s.bus != nil {
+				s.bus.Emit(model.EventLevelNormal, model.EventCategoryModule, "event.store.updates_available", map[string]any{
+					"count": len(updates),
+				}, map[string]any{"updates": sigParts}, "store", "catalog")
+			}
+		}
+	} else if len(kinds) == 0 && len(updates) == 0 {
+		s.cacheMu.Lock()
+		s.lastNotified = ""
+		s.cacheMu.Unlock()
+	}
+
 	return &StoreUpdateResponse{
 		UpdateCount:  len(updates),
 		CountsByKind: countsByKind,
 		Updates:      updates,
 		RepoErrors:   cat.RepoErrors,
+		CheckedAt:    checkedCopy,
 	}, nil
 }
 
@@ -402,7 +504,7 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
 	}
 
-	idx, err := s.installer.FetchIndex(ctx, repoRec.URL)
+	idx, err := s.installer.FetchIndexWithOptions(ctx, repoRec.URL, true)
 	if err != nil {
 		_ = s.repo.RecordSyncResult(repoRec.ID, err.Error())
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrOperationFailed, map[string]any{"detail": err.Error()})

@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "未获取到可导入的数据",
   "module.action.resolve_failed": "未能解析 {value} 的展示名称，已直接添加",
   "module.action.config_patched": "已更新并保存模块配置",
-  "module.action.slot_default_desc": "请按照操作提示完成模块授权或交互"
+  "module.action.slot_default_desc": "请按照操作提示完成模块授权或交互",
+  "event.store.updates_available": "检测到 {count} 个商店扩展有可用更新",
+  "store.incompatible_detail": "最低要求平台版本为 {required}，当前为 {current}，无法安装"
 }

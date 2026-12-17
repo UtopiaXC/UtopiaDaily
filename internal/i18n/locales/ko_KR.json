@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "가져올 항목이 없습니다",
   "module.action.resolve_failed": "{value}의 표시 이름을 가져오지 못해 원본 값만 추가했습니다",
   "module.action.config_patched": "모듈 설정을 업데이트하고 저장했습니다",
-  "module.action.slot_default_desc": "안내에 따라 모듈 작업을 완료하세요"
+  "module.action.slot_default_desc": "안내에 따라 모듈 작업을 완료하세요",
+  "event.store.updates_available": "{count}개의 스토어 확장 업데이트가 있습니다",
+  "store.incompatible_detail": "최소 요구 플랫폼 버전은 {required}이며 현재 버전은 {current}이므로 설치할 수 없습니다"
 }

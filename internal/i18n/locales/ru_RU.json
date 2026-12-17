@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "Нет данных для импорта",
   "module.action.resolve_failed": "Не удалось получить имя для {value}; добавлено исходное значение",
   "module.action.config_patched": "Настройки модуля обновлены и сохранены",
-  "module.action.slot_default_desc": "Следуйте инструкциям ниже для завершения действия"
+  "module.action.slot_default_desc": "Следуйте инструкциям ниже для завершения действия",
+  "event.store.updates_available": "Доступно обновлений расширений магазина: {count}",
+  "store.incompatible_detail": "Требуется версия платформы не ниже {required} (текущая: {current}); установка невозможна"
 }

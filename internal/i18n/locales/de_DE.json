@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "Keine Einträge zum Importieren erhalten",
   "module.action.resolve_failed": "Anzeigename für {value} nicht gefunden; Rohwert hinzugefügt",
   "module.action.config_patched": "Modulkonfiguration aktualisiert und gespeichert",
-  "module.action.slot_default_desc": "Folgen Sie den Anweisungen für diese Modulaktion"
+  "module.action.slot_default_desc": "Folgen Sie den Anweisungen für diese Modulaktion",
+  "event.store.updates_available": "{count} Store-Erweiterungs-Update(s) verfügbar",
+  "store.incompatible_detail": "Mindestens Plattformversion {required} erforderlich (aktuell: {current}); Installation nicht möglich"
 }

@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "Aucun élément retourné",
   "module.action.resolve_failed": "Impossible de résoudre le nom pour {value} ; valeur brute ajoutée",
   "module.action.config_patched": "Configuration du module mise à jour et enregistrée",
-  "module.action.slot_default_desc": "Suivez les instructions pour terminer cette action"
+  "module.action.slot_default_desc": "Suivez les instructions pour terminer cette action",
+  "event.store.updates_available": "{count} mise(s) à jour d'extension(s) disponible(s)",
+  "store.incompatible_detail": "Nécessite la version minimale de plateforme {required} (actuelle : {current}) ; installation impossible"
 }

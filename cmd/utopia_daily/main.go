@@ -166,6 +166,7 @@ func main() {
 	}
 
 	go scraperSvc.ReconcileEnabledEnvironments(context.Background())
+	storeSvc.Start(context.Background())
 
 	sched := scheduler.NewScheduler(modRepo, pushRepo, dispatcher)
 	reloadSched := func() {
@@ -252,6 +253,7 @@ func main() {
 	<-stopCh
 
 	slog.Info("Shutting down server...")
+	storeSvc.Stop()
 	clsSvc.Stop()
 	sched.Stop()
 

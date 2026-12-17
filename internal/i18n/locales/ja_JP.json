@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "取り込める項目がありませんでした",
   "module.action.resolve_failed": "{value} の表示名を取得できなかったためそのまま追加しました",
   "module.action.config_patched": "モジュール設定を更新して保存しました",
-  "module.action.slot_default_desc": "案内に従ってモジュール操作を完了してください"
+  "module.action.slot_default_desc": "案内に従ってモジュール操作を完了してください",
+  "event.store.updates_available": "{count} 件のストア拡張アップデートが利用可能です",
+  "store.incompatible_detail": "必要なプラットフォーム最小バージョン: {required}（現在: {current}）のためインストールできません"
 }

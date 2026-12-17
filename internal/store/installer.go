@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -55,10 +56,14 @@ func ValidateHTTPURL(raw string) error {
 }
 
 func (in *Installer) FetchIndex(ctx context.Context, indexURL string) (*StoreIndex, error) {
+	return in.FetchIndexWithOptions(ctx, indexURL, false)
+}
+
+func (in *Installer) FetchIndexWithOptions(ctx context.Context, indexURL string, bypassCache bool) (*StoreIndex, error) {
 	if err := ValidateHTTPURL(indexURL); err != nil {
 		return nil, err
 	}
-	body, err := in.fetchBytesHTTP(ctx, indexURL, maxIndexBytes, "store index")
+	body, err := in.fetchBytesHTTPWithOptions(ctx, indexURL, maxIndexBytes, "store index", bypassCache)
 	if err != nil {
 		return nil, err
 	}
@@ -72,12 +77,56 @@ func (in *Installer) FetchIndex(ctx context.Context, indexURL string) (*StoreInd
 	return &idx, nil
 }
 
+func isCDNCacheHost(host string) bool {
+	h := strings.ToLower(strings.TrimSpace(host))
+	switch h {
+	case "raw.githubusercontent.com",
+		"gist.githubusercontent.com",
+		"cdn.jsdelivr.net",
+		"fastly.jsdelivr.net",
+		"gcore.jsdelivr.net":
+		return true
+	default:
+		return false
+	}
+}
+
+func appendCacheBusterURL(rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return rawURL
+	}
+	rawQuery := u.RawQuery
+	lowerQuery := strings.ToLower(rawQuery)
+	if strings.Contains(lowerQuery, "x-amz-") ||
+		strings.Contains(lowerQuery, "signature=") ||
+		strings.Contains(lowerQuery, "ossaccesskeyid=") {
+		return rawURL
+	}
+	q := u.Query()
+	q.Set("_cb", strconv.FormatInt(time.Now().UnixMilli(), 10))
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
 func (in *Installer) fetchBytesHTTP(ctx context.Context, rawURL string, limit int64, label string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	return in.fetchBytesHTTPWithOptions(ctx, rawURL, limit, label, false)
+}
+
+func (in *Installer) fetchBytesHTTPWithOptions(ctx context.Context, rawURL string, limit int64, label string, bypassCache bool) ([]byte, error) {
+	targetURL := rawURL
+	if parsed, err := url.Parse(rawURL); err == nil {
+		if bypassCache || isCDNCacheHost(parsed.Host) {
+			targetURL = appendCacheBusterURL(rawURL)
+		}
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "UtopiaDaily-Store/1.0")
+	req.Header.Set("Cache-Control", "no-cache")
+	req.Header.Set("Pragma", "no-cache")
 	client := netutil.NewHTTPClient(60 * time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
@@ -121,7 +170,7 @@ func (in *Installer) DownloadAndInstall(
 		return "", errors.New("invalid package id")
 	}
 
-	archiveBytes, err := in.fetchBytesHTTP(ctx, downloadURL, maxArchiveBytes, "archive download")
+	archiveBytes, err := in.fetchBytesHTTPWithOptions(ctx, downloadURL, maxArchiveBytes, "archive download", true)
 	if err != nil {
 		return "", err
 	}

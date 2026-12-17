@@ -5,16 +5,18 @@ export const storeUpdatesState = reactive({
     countsByKind: {},
     totalUpdates: 0,
     loaded: false,
+    loadedAt: 0,
     loading: false
 });
 
+const CLIENT_CACHE_TTL_MS = 60 * 1000;
 let pendingPromise = null;
 
 export async function fetchStoreUpdates(force = false) {
     if (pendingPromise) {
         if (!force) return pendingPromise;
     }
-    if (storeUpdatesState.loaded && !force) {
+    if (storeUpdatesState.loaded && !force && Date.now() - storeUpdatesState.loadedAt < CLIENT_CACHE_TTL_MS) {
         return storeUpdatesState;
     }
     storeUpdatesState.loading = true;
@@ -27,6 +29,7 @@ export async function fetchStoreUpdates(force = false) {
             storeUpdatesState.countsByKind = data.counts_by_kind || {};
             storeUpdatesState.totalUpdates = Number(data.update_count || 0);
             storeUpdatesState.loaded = true;
+            storeUpdatesState.loadedAt = Date.now();
             return storeUpdatesState;
         })
         .catch(() => storeUpdatesState)
@@ -57,6 +60,7 @@ export function syncStoreCatalogUpdates(kinds, items) {
     storeUpdatesState.countsByKind = next;
     storeUpdatesState.totalUpdates = Object.values(next).reduce((acc, n) => acc + Number(n || 0), 0);
     storeUpdatesState.loaded = true;
+    storeUpdatesState.loadedAt = Date.now();
 }
 
 export function countStoreUpdatesForKinds(kinds) {

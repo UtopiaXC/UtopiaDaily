@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "Nenhum item obtido",
   "module.action.resolve_failed": "Não foi possível resolver {value}; valor original adicionado",
   "module.action.config_patched": "Configuração do módulo atualizada e guardada",
-  "module.action.slot_default_desc": "Siga as instruções abaixo para concluir esta ação"
+  "module.action.slot_default_desc": "Siga as instruções abaixo para concluir esta ação",
+  "event.store.updates_available": "{count} atualização(ões) de extensão disponível(is)",
+  "store.incompatible_detail": "Requer versão mínima da plataforma {required} (atual: {current}); não é possível instalar"
 }

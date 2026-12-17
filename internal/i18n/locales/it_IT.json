@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "Nessun elemento restituito",
   "module.action.resolve_failed": "Impossibile risolvere il nome per {value}; aggiunto valore originale",
   "module.action.config_patched": "Configurazione del modulo aggiornata e salvata",
-  "module.action.slot_default_desc": "Segui le istruzioni per completare questa azione"
+  "module.action.slot_default_desc": "Segui le istruzioni per completare questa azione",
+  "event.store.updates_available": "{count} aggiornamento/i delle estensioni disponibile/i",
+  "store.incompatible_detail": "Richiede almeno la versione della piattaforma {required} (attuale: {current}); impossibile installare"
 }

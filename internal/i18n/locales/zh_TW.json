@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "未取得可匯入的資料",
   "module.action.resolve_failed": "無法解析 {value} 的顯示名稱，已直接新增",
   "module.action.config_patched": "已更新並儲存模組設定",
-  "module.action.slot_default_desc": "請依照操作提示完成模組授權或互動"
+  "module.action.slot_default_desc": "請依照操作提示完成模組授權或互動",
+  "event.store.updates_available": "偵測到 {count} 個商店擴充有可用更新",
+  "store.incompatible_detail": "最低需求平台版本為 {required}，目前為 {current}，無法安裝"
 }

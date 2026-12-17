@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "No se obtuvieron elementos para importar",
   "module.action.resolve_failed": "No se pudo resolver el nombre de {value}; se añadió el valor original",
   "module.action.config_patched": "Configuración del módulo actualizada y guardada",
-  "module.action.slot_default_desc": "Sigue las indicaciones para completar esta acción"
+  "module.action.slot_default_desc": "Sigue las indicaciones para completar esta acción",
+  "event.store.updates_available": "Hay {count} actualización(es) de extensiones disponibles",
+  "store.incompatible_detail": "Requiere versión mínima de plataforma {required} (actual: {current}); no se puede instalar"
 }

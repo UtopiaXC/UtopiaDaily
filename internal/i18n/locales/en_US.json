@@ -1152,5 +1152,7 @@
   "module.action.merge_array_empty": "No items returned to import",
   "module.action.resolve_failed": "Could not resolve display label for {value}; added raw value",
   "module.action.config_patched": "Module configuration updated and saved",
-  "module.action.slot_default_desc": "Follow the prompt below to complete this module action"
+  "module.action.slot_default_desc": "Follow the prompt below to complete this module action",
+  "event.store.updates_available": "{count} extension store update(s) available",
+  "store.incompatible_detail": "Requires platform version {required} or later (current: {current}); cannot install"
 }

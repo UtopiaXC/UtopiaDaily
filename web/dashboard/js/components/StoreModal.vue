@@ -1,7 +1,7 @@
 <template>
     <transition name="modal">
-        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div v-if="show" @click="activeIncompatibleTip = ''" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div @click.stop="activeIncompatibleTip = ''" class="bg-white dark:bg-[#18181c] rounded-lg border border-slate-200 dark:border-white/[0.09] w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
                 <!-- Modal Header -->
                 <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.09] flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
@@ -246,12 +246,24 @@
                                         >
                                             {{ t('store.installed') }}
                                         </span>
-                                        <span
+                                        <n-tooltip
                                             v-if="!item.compatible"
-                                            class="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900"
+                                            :show="activeIncompatibleTip === itemKey(item) ? true : undefined"
+                                            trigger="hover"
+                                            placement="top"
                                         >
-                                            {{ t('store.incompatible') }}
-                                        </span>
+                                            <template #trigger>
+                                                <button
+                                                    type="button"
+                                                    @click.stop="toggleIncompatibleTip(item)"
+                                                    class="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded border font-medium bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900 cursor-help"
+                                                >
+                                                    <span>{{ t('store.incompatible') }}</span>
+                                                    <span class="material-icons text-[11px] opacity-80">info_outline</span>
+                                                </button>
+                                            </template>
+                                            <div class="max-w-xs text-xs">{{ incompatibleMessage(item) }}</div>
+                                        </n-tooltip>
                                     </div>
 
                                     <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{{ localizedItemDesc(item) }}</p>
@@ -269,17 +281,28 @@
                                         >
                                             {{ t('store.uninstall') }}
                                         </button>
-                                        <button
+                                        <n-tooltip
                                             v-if="!item.installed || item.update_available"
-                                            @click="installItem(item)"
-                                            :disabled="busyKey === itemKey(item) || !item.compatible"
-                                            class="ui-btn-primary text-xs py-1 px-3"
+                                            :disabled="item.compatible"
+                                            trigger="hover"
+                                            placement="top"
                                         >
-                                            <span class="material-icons text-[14px]" :class="{ 'animate-spin': busyKey === itemKey(item) }">
-                                                {{ busyKey === itemKey(item) ? 'sync' : 'download' }}
-                                            </span>
-                                            <span>{{ item.update_available ? t('store.update') : t('store.install') }}</span>
-                                        </button>
+                                            <template #trigger>
+                                                <span class="inline-flex">
+                                                    <button
+                                                        @click="installItem(item)"
+                                                        :disabled="busyKey === itemKey(item) || !item.compatible"
+                                                        class="ui-btn-primary text-xs py-1 px-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    >
+                                                        <span class="material-icons text-[14px]" :class="{ 'animate-spin': busyKey === itemKey(item) }">
+                                                            {{ busyKey === itemKey(item) ? 'sync' : 'download' }}
+                                                        </span>
+                                                        <span>{{ item.update_available ? t('store.update') : t('store.install') }}</span>
+                                                    </button>
+                                                </span>
+                                            </template>
+                                            <div class="max-w-xs text-xs">{{ incompatibleMessage(item) }}</div>
+                                        </n-tooltip>
                                     </div>
                                 </div>
                             </div>
@@ -315,6 +338,8 @@ export default {
             managingSources: false,
             savingRepo: false,
             busyKey: '',
+            activeIncompatibleTip: '',
+            coreVersion: '',
             searchQuery: '',
             kindFilter: 'all',
             updatesOnly: false,
@@ -391,13 +416,27 @@ export default {
                 this.kindFilter = 'all';
                 this.updatesOnly = false;
                 this.searchQuery = '';
+                this.activeIncompatibleTip = '';
                 this.refreshAll(false);
+            } else {
+                this.activeIncompatibleTip = '';
             }
         }
     },
     methods: {
         itemKey(item) {
             return `${item.kind}:${item.id}`;
+        },
+        toggleIncompatibleTip(item) {
+            const k = this.itemKey(item);
+            this.activeIncompatibleTip = this.activeIncompatibleTip === k ? '' : k;
+        },
+        incompatibleMessage(item) {
+            const required = String(item?.min_core_version || '').trim() || '-';
+            const current = String(this.coreVersion || (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '') || '').trim() || '-';
+            return this.t('store.incompatible_detail')
+                .replace('{required}', required)
+                .replace('{current}', current);
         },
         pickLocalized(mapObj, fallback) {
             if (!mapObj || typeof mapObj !== 'object') return fallback;
@@ -433,6 +472,7 @@ export default {
                     http.get('/api/dashboard/store/catalog', { params })
                 ]);
                 this.repositories = repoRes.data || [];
+                this.coreVersion = catRes.data?.core_version || '';
                 this.items = catRes.data?.items || [];
                 this.repoErrors = catRes.data?.repo_errors || [];
                 syncStoreCatalogUpdates(this.kinds, this.items);

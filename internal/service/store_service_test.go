@@ -87,6 +87,9 @@ func TestStoreServiceCheckUpdates(t *testing.T) {
 	if res.CountsByKind[store.KindScraper] != 1 || res.CountsByKind[store.KindNewspaperTheme] != 1 {
 		t.Fatalf("unexpected counts_by_kind: %+v", res.CountsByKind)
 	}
+	if res.CheckedAt == nil {
+		t.Fatalf("expected non-nil CheckedAt after store update check")
+	}
 
 	// Upgrade bangumi_anime installation to 0.0.2 and ensure cached catalog recomputes live count cleanly
 	if err := storeRepo.SaveInstallation(&model.StoreInstallation{
