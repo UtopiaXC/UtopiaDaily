@@ -5,6 +5,10 @@
             :value="modelValue"
             @update:value="$emit('update:modelValue', $event)"
             :options="normalizedOptions"
+            :multiple="multiple"
+            :filterable="filterable"
+            :clearable="clearable"
+            :placeholder="placeholder || undefined"
             :disabled="disabled"
             :consistent-menu-width="false"
         />
@@ -49,10 +53,26 @@
 <script>
 export default {
     props: {
-        modelValue: [String, Number, Boolean],
+        modelValue: [String, Number, Boolean, Array],
         options: {
             type: Array,
             default: () => []
+        },
+        multiple: {
+            type: Boolean,
+            default: false
+        },
+        filterable: {
+            type: Boolean,
+            default: false
+        },
+        clearable: {
+            type: Boolean,
+            default: false
+        },
+        placeholder: {
+            type: String,
+            default: ''
         },
         variant: {
             type: String,

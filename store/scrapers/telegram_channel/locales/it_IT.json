@@ -5,10 +5,8 @@
   "module.telegram_channel.config.channels.hint": "Uno o più handle di canali pubblici o URL t.me",
   "module.telegram_channel.config.lookback_days.desc": "Giorni di ricerca",
   "module.telegram_channel.config.lookback_days.hint": "Raccoglie i messaggi pubblicati negli ultimi N giorni",
-  "module.telegram_channel.config.timezone.desc": "Scostamento fuso orario",
-  "module.telegram_channel.config.timezone.hint": "Scostamento orario UTC usato per i titoli di riserva dei post",
-  "module.telegram_channel.config.max_pages.desc": "Pagine massime",
-  "module.telegram_channel.config.max_pages.hint": "Numero massimo di richieste di impaginazione storica per canale",
   "module.telegram_channel.task.fetch_news.name": "Recupera messaggi",
-  "module.telegram_channel.task.fetch_news.desc": "Raccoglie gli ultimi messaggi pubblici dai canali configurati"
+  "module.telegram_channel.task.fetch_news.desc": "Raccoglie gli ultimi messaggi pubblici dai canali configurati",
+  "module.telegram_channel.config.items_per_channel.desc": "Elementi per canale",
+  "module.telegram_channel.config.items_per_channel.hint": "Numero massimo di messaggi validi per canale (predefinito 10). Sfogsia indietro solo se necessario e si ferma al limite di giorni."
 }

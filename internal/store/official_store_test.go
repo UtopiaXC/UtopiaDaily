@@ -33,6 +33,7 @@ func TestOfficialStoreIndexAndOnlineInstall(t *testing.T) {
 	}{
 		"bangumi_anime":               {version: "0.0.3", minCore: "0.2.2"},
 		"bilibili_ranking_and_update": {version: "0.0.3", minCore: "0.2.2"},
+		"telegram_channel":            {version: "0.0.2", minCore: "0.2.4"},
 		"feed":                        {version: "0.0.4", minCore: "0.2.3"},
 		"modern":                      {version: "0.0.4", minCore: "0.2.3"},
 		"push_modern":                 {version: "0.0.2", minCore: "0.2.3"},

@@ -5,10 +5,8 @@
   "module.telegram_channel.config.channels.hint": "填寫一個或多個公開頻道使用者名稱或 https://t.me/ 連結",
   "module.telegram_channel.config.lookback_days.desc": "回溯天數",
   "module.telegram_channel.config.lookback_days.hint": "僅擷取最近指定天數內發布的訊息",
-  "module.telegram_channel.config.timezone.desc": "時區偏移",
-  "module.telegram_channel.config.timezone.hint": "用於產生備選訊息標題日期的 UTC 小時偏移量",
-  "module.telegram_channel.config.max_pages.desc": "最大翻頁數",
-  "module.telegram_channel.config.max_pages.hint": "每個頻道最多向前翻頁載入的歷史頁數",
   "module.telegram_channel.task.fetch_news.name": "擷取頻道訊息",
-  "module.telegram_channel.task.fetch_news.desc": "取得已設定頻道的最新公開訊息"
+  "module.telegram_channel.task.fetch_news.desc": "取得已設定頻道的最新公開訊息",
+  "module.telegram_channel.config.items_per_channel.desc": "每個頻道取得條目數",
+  "module.telegram_channel.config.items_per_channel.hint": "每個頻道最多取得的有效訊息數量（預設 10）；不足時會自動向前翻頁，若回溯天數內不足則以回溯天數為準"
 }

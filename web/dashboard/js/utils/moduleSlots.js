@@ -23,6 +23,101 @@ export function formatSeparatedValue(rawVal, label, sep) {
     return `${cleanRaw}${sep}${cleanLabel}`;
 }
 
+export function evaluateFieldCondition(cond, values) {
+    if (!cond || typeof cond !== 'object') return true;
+    const vals = values || {};
+    if (Array.isArray(cond.all) && cond.all.length > 0) {
+        return cond.all.every(c => evaluateFieldCondition(c, vals));
+    }
+    if (Array.isArray(cond.any) && cond.any.length > 0) {
+        return cond.any.some(c => evaluateFieldCondition(c, vals));
+    }
+    const fieldName = String(cond.field || '').trim();
+    if (!fieldName) return true;
+    const actual = vals[fieldName];
+    const op = String(cond.operator || 'equals').trim().toLowerCase();
+
+    const actualStr = actual === null || actual === undefined ? '' : String(actual).trim();
+    const isActualArr = Array.isArray(actual);
+    const hasNonEmpty = isActualArr ? actual.length > 0 : actualStr !== '' && actualStr !== 'false';
+
+    if (op === 'empty') return isActualArr ? actual.length === 0 : actualStr === '';
+    if (op === 'not_empty') return hasNonEmpty;
+
+    const target = cond.value;
+    const targets = Array.isArray(cond.values) ? cond.values : (target !== undefined ? [target] : []);
+    const targetStrs = targets.map(v => String(v ?? '').trim());
+
+    if (op === 'contains') {
+        if (isActualArr) return actual.some(item => targetStrs.includes(String(item ?? '').trim()));
+        return targetStrs.some(t => t !== '' && actualStr.includes(t));
+    }
+    if (op === 'not_contains') {
+        if (isActualArr) return !actual.some(item => targetStrs.includes(String(item ?? '').trim()));
+        return !targetStrs.some(t => t !== '' && actualStr.includes(t));
+    }
+    if (op === 'in') {
+        if (isActualArr) return actual.some(item => targetStrs.includes(String(item ?? '').trim()));
+        return targetStrs.includes(actualStr);
+    }
+    if (op === 'not_in') {
+        if (isActualArr) return !actual.some(item => targetStrs.includes(String(item ?? '').trim()));
+        return !targetStrs.includes(actualStr);
+    }
+    if (op === 'not_equals') {
+        return !targetStrs.includes(actualStr);
+    }
+    return targetStrs.includes(actualStr);
+}
+
+export function hydrateModuleFormValues(fields) {
+    const vals = {};
+    const drafts = {};
+    (fields || []).forEach(f => {
+        if (f.type === 'array' || f.type === 'multiselect') {
+            vals[f.key] = Array.isArray(f.value) ? [...f.value] : [];
+            if (f.type === 'array') drafts[f.key] = '';
+        } else if (f.type === 'bool' || f.type === 'boolean') {
+            vals[f.key] = Boolean(f.value === true || f.value === 'true');
+        } else {
+            vals[f.key] = f.value ?? '';
+        }
+        const hasLinked = (Array.isArray(f.item_configs) && f.item_configs.length > 0) ||
+            Boolean(f.option_configs && Object.keys(f.option_configs).length > 0);
+        if (hasLinked) {
+            const optKey = `${f.key}__options`;
+            vals[optKey] = f.option_config_values && typeof f.option_config_values === 'object'
+                ? JSON.parse(JSON.stringify(f.option_config_values))
+                : {};
+        }
+    });
+    return { vals, drafts };
+}
+
+export function buildModuleConfigPayload(fields, formValues) {
+    const payload = {};
+    (fields || []).forEach(f => {
+        const val = formValues[f.key];
+        if (f.secret && val === '********') {
+            // omit masked top-level secrets
+        } else if (f.type === 'int') {
+            payload[f.key] = String(val ?? '0');
+        } else {
+            payload[f.key] = val;
+        }
+        const hasLinked = (Array.isArray(f.item_configs) && f.item_configs.length > 0) ||
+            Boolean(f.option_configs && Object.keys(f.option_configs).length > 0);
+        if (hasLinked) {
+            const optKey = `${f.key}__options`;
+            const rawOpts = formValues[optKey];
+            if (rawOpts && typeof rawOpts === 'object') {
+                payload[optKey] = rawOpts;
+            }
+        }
+    });
+    return payload;
+}
+
 export function createModuleSlotsMixin(moduleKind) {
     return {
         data() {
@@ -438,32 +533,34 @@ export function createModuleSlotsMixin(moduleKind) {
                     }
                 }
             },
-            async addArrayItemWithField(field) {
+            async addArrayItemWithField(field, targetValues = null, targetDrafts = null) {
                 const key = field.key;
-                const rawInput = (this.arrayDrafts[key] || '').trim();
+                const valuesObj = targetValues || this.formValues;
+                const draftsObj = targetDrafts || this.arrayDrafts;
+                const rawInput = (draftsObj[key] || '').trim();
                 if (!rawInput) return;
-                if (!Array.isArray(this.formValues[key])) {
-                    this.formValues[key] = [];
+                if (!Array.isArray(valuesObj[key])) {
+                    valuesObj[key] = [];
                 }
                 const sep = field.display_separator || '';
                 const resolveAct = field.resolve_action || '';
                 if (!resolveAct) {
-                    if (!this.formValues[key].includes(rawInput)) {
-                        this.formValues[key].push(rawInput);
+                    if (!valuesObj[key].includes(rawInput)) {
+                        valuesObj[key].push(rawInput);
                     }
-                    this.arrayDrafts[key] = '';
+                    draftsObj[key] = '';
                     return;
                 }
                 const parsed = parseSeparatedValue(rawInput, sep);
                 const rawVal = parsed.rawVal;
                 if (!rawVal) return;
-                if (this.formValues[key].some(entry => parseSeparatedValue(entry, sep).rawVal === rawVal)) {
-                    this.arrayDrafts[key] = '';
+                if (valuesObj[key].some(entry => parseSeparatedValue(entry, sep).rawVal === rawVal)) {
+                    draftsObj[key] = '';
                     return;
                 }
                 if (parsed.label) {
-                    this.formValues[key].push(formatSeparatedValue(rawVal, parsed.label, sep));
-                    this.arrayDrafts[key] = '';
+                    valuesObj[key].push(formatSeparatedValue(rawVal, parsed.label, sep));
+                    draftsObj[key] = '';
                     return;
                 }
                 const runKey = `resolve:${key}`;
@@ -474,17 +571,21 @@ export function createModuleSlotsMixin(moduleKind) {
                         field: key
                     });
                     const nextVal = String(res.item || formatSeparatedValue(rawVal, res.name, sep) || rawVal).trim();
-                    this.formValues[key].push(nextVal || rawVal);
+                    valuesObj[key].push(nextVal || rawVal);
                     if (!res.name && !res.item) {
                         this.showToast(this.t('module.action.resolve_failed').replace('{value}', rawVal), 'warning');
                     }
                 } catch {
-                    this.formValues[key].push(rawVal);
+                    valuesObj[key].push(rawVal);
                     this.showToast(this.t('module.action.resolve_failed').replace('{value}', rawVal), 'warning');
                 } finally {
                     this.slotRunning[runKey] = false;
-                    this.arrayDrafts[key] = '';
+                    draftsObj[key] = '';
                 }
+            },
+            async fetchFieldSuggestions(actionKey, payload) {
+                const res = await this.invokeModuleAction(actionKey, payload);
+                return Array.isArray(res?.suggestions) ? res.suggestions : (Array.isArray(res?.items) ? res.items : []);
             }
         }
     };

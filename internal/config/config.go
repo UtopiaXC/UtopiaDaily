@@ -13,7 +13,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var Version = "0.2.3"
+var Version = "0.2.4"
 
 type Config struct {
 	Site     SiteConfig     `yaml:"site"`

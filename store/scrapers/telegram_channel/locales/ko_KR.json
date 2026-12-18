@@ -5,10 +5,8 @@
   "module.telegram_channel.config.channels.hint": "하나 이상의 공개 채널 핸들 또는 t.me URL",
   "module.telegram_channel.config.lookback_days.desc": "조회 기간 일수",
   "module.telegram_channel.config.lookback_days.hint": "최근 N일 이내에 게시된 메시지를 수집합니다",
-  "module.telegram_channel.config.timezone.desc": "시간대 오프셋",
-  "module.telegram_channel.config.timezone.hint": "대체 게시물 제목 생성에 사용할 UTC 시간 오프셋",
-  "module.telegram_channel.config.max_pages.desc": "최대 페이지 수",
-  "module.telegram_channel.config.max_pages.hint": "채널당 과거 이력 페이지 요청의 최대 횟수",
   "module.telegram_channel.task.fetch_news.name": "메시지 가져오기",
-  "module.telegram_channel.task.fetch_news.desc": "설정된 채널에서 최신 공개 메시지를 수집합니다"
+  "module.telegram_channel.task.fetch_news.desc": "설정된 채널에서 최신 공개 메시지를 수집합니다",
+  "module.telegram_channel.config.items_per_channel.desc": "채널당 수집 항목 수",
+  "module.telegram_channel.config.items_per_channel.hint": "채널당 수집할 최대 유효 메시지 수(기본 10)입니다. 부족하면 이전 페이지를 탐색하며 조회 기간을 넘기면 중단합니다."
 }

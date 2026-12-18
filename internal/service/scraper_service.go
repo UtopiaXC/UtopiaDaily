@@ -14,6 +14,7 @@ import (
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/classification"
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
+	"github.com/UtopiaXC/UtopiaDaily/internal/config"
 	"github.com/UtopiaXC/UtopiaDaily/internal/event"
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module"
@@ -47,18 +48,24 @@ type ModuleActionView struct {
 }
 
 type ModuleFieldView struct {
-	Key              string             `json:"key"`
-	Type             string             `json:"type"`
-	Value            any                `json:"value"`
-	Description      string             `json:"description"`
-	Hint             string             `json:"hint,omitempty"`
-	Options          []string           `json:"options,omitempty"`
-	Secret           bool               `json:"secret,omitempty"`
-	OverrideSystem   bool               `json:"override_system,omitempty"`
-	DisplaySeparator string             `json:"display_separator,omitempty"`
-	ResolveAction    string             `json:"resolve_action,omitempty"`
-	Actions          []ModuleActionView `json:"actions,omitempty"`
-	SortOrder        int                `json:"sort_order"`
+	Key                string                       `json:"key"`
+	Type               string                       `json:"type"`
+	Value              any                          `json:"value"`
+	Description        string                       `json:"description"`
+	Hint               string                       `json:"hint,omitempty"`
+	Options            []string                     `json:"options,omitempty"`
+	Suggestions        []string                     `json:"suggestions,omitempty"`
+	SuggestAction      string                       `json:"suggest_action,omitempty"`
+	VisibleWhen        *module.FieldConditionSpec   `json:"visible_when,omitempty"`
+	ItemConfigs        []ModuleFieldView            `json:"item_configs,omitempty"`
+	OptionConfigs      map[string][]ModuleFieldView `json:"option_configs,omitempty"`
+	OptionConfigValues map[string]map[string]any    `json:"option_config_values,omitempty"`
+	Secret             bool                         `json:"secret,omitempty"`
+	OverrideSystem     bool                         `json:"override_system,omitempty"`
+	DisplaySeparator   string                       `json:"display_separator,omitempty"`
+	ResolveAction      string                       `json:"resolve_action,omitempty"`
+	Actions            []ModuleActionView           `json:"actions,omitempty"`
+	SortOrder          int                          `json:"sort_order"`
 }
 
 type ModuleTaskView struct {
@@ -314,6 +321,20 @@ func resolveModuleExecutionTimeout(cfgRepo *repository.ConfigRepository, mod *mo
 	return time.Duration(sec) * time.Second
 }
 
+func resolveSystemTimezoneName(cfgRepo *repository.ConfigRepository) string {
+	if cfgRepo != nil {
+		if raw, err := cfgRepo.Get("timezone"); err == nil {
+			tz := strings.TrimSpace(raw)
+			if tz != "" && !strings.EqualFold(tz, "auto") {
+				if loc, lErr := time.LoadLocation(tz); lErr == nil {
+					return loc.String()
+				}
+			}
+		}
+	}
+	return config.DetectDefaultTimezone()
+}
+
 func applyModuleRuntimeContext(
 	ctx context.Context,
 	cfgRepo *repository.ConfigRepository,
@@ -325,6 +346,9 @@ func applyModuleRuntimeContext(
 	}
 	if proxySvc != nil {
 		ctx = proxySvc.ResolveContextForModule(ctx, mod)
+	}
+	if tz := resolveSystemTimezoneName(cfgRepo); tz != "" {
+		ctx = runner.WithPluginTimezone(ctx, tz)
 	}
 	timeout := resolveModuleExecutionTimeout(cfgRepo, mod)
 	ctx = netutil.WithTimeout(ctx, timeout)
@@ -504,6 +528,28 @@ func (s *ScraperService) ExecuteAction(ctx context.Context, id, actionKey string
 	return executeModuleActionCommon(ctx, s.reg, s.modRepo, s.cfgRepo, s.proxySvc, module.KindScraper, id, actionKey, req)
 }
 
+func fieldDeclaresAction(fields []module.ConfigFieldSpec, actionKey string) bool {
+	for _, field := range fields {
+		if field.ResolveAction == actionKey || field.SuggestAction == actionKey {
+			return true
+		}
+		for _, act := range field.Actions {
+			if act.Key == actionKey || act.Action == actionKey || act.PollAction == actionKey {
+				return true
+			}
+		}
+		if len(field.ItemConfigs) > 0 && fieldDeclaresAction(field.ItemConfigs, actionKey) {
+			return true
+		}
+		for _, subFields := range field.OptionConfigs {
+			if fieldDeclaresAction(subFields, actionKey) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func isDeclaredAction(contract module.Module, actionKey string) bool {
 	if ap, ok := contract.(module.ActionProvider); ok {
 		for _, act := range ap.ModuleActions() {
@@ -512,17 +558,7 @@ func isDeclaredAction(contract module.Module, actionKey string) bool {
 			}
 		}
 	}
-	for _, field := range contract.ConfigSchema() {
-		if field.ResolveAction == actionKey {
-			return true
-		}
-		for _, act := range field.Actions {
-			if act.Key == actionKey || act.Action == actionKey || act.PollAction == actionKey {
-				return true
-			}
-		}
-	}
-	return false
+	return fieldDeclaresAction(contract.ConfigSchema(), actionKey)
 }
 
 // ResolvePluginUIAsset safely reads a static asset inside an external plugin's ui/ directory.
@@ -649,25 +685,21 @@ func executeModuleActionCommon(
 	return out, nil
 }
 
-func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []model.ModuleConfig, jobs []model.ScheduleJob) *ModuleDetailView {
-	rowMap := make(map[string]model.ModuleConfig, len(rows))
-	for _, r := range rows {
-		rowMap[r.ConfigKey] = r
+func buildModuleFieldView(modID string, i18nPrefix string, spec module.ConfigFieldSpec, rowMap map[string]model.ModuleConfig) ModuleFieldView {
+	var val any = spec.DefaultValue
+	if module.IsArrayFieldType(spec.Type) {
+		val = spec.DefaultItems
+		if val == nil {
+			val = []string{}
+		}
+	} else if spec.Type == "bool" || spec.Type == "boolean" {
+		val = spec.DefaultValue == "true" || spec.DefaultValue == "1"
 	}
 
-	schema := contract.ConfigSchema()
-	fields := make([]ModuleFieldView, 0, len(schema))
-	for _, spec := range schema {
-		var val any = spec.DefaultValue
-		if spec.Type == "array" {
-			val = spec.DefaultItems
-		} else if spec.Type == "bool" || spec.Type == "boolean" {
-			val = spec.DefaultValue == "true"
-		}
-
+	if rowMap != nil {
 		if row, ok := rowMap[spec.Key]; ok {
 			switch spec.Type {
-			case "array":
+			case "array", "multiselect":
 				arr := make([]string, 0, len(row.Items))
 				for _, it := range row.Items {
 					arr = append(arr, it.ItemValue)
@@ -687,47 +719,91 @@ func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []
 		} else if spec.Secret && spec.DefaultValue != "" {
 			val = "********"
 		}
+	} else if spec.Secret && spec.DefaultValue != "" {
+		val = "********"
+	}
 
-		var fieldActions []ModuleActionView
-		for _, a := range spec.Actions {
-			actType := a.Type
-			if actType == "" {
-				actType = "button"
-			}
-			actName := a.Action
-			if actName == "" && actType == "button" && a.UIEntry == "" {
-				actName = a.Key
-			}
-			fieldActions = append(fieldActions, ModuleActionView{
-				Key:         a.Key,
-				Slot:        "field",
-				Type:        actType,
-				Icon:        a.Icon,
-				Variant:     a.Variant,
-				Action:      actName,
-				Label:       fmt.Sprintf("module.%s.config.%s.action.%s.label", modRec.ID, spec.Key, a.Key),
-				ResultMode:  a.ResultMode,
-				TargetField: a.TargetField,
-				PollAction:  a.PollAction,
-				UIEntry:     a.UIEntry,
-				Height:      a.Height,
-			})
+	var fieldActions []ModuleActionView
+	for _, a := range spec.Actions {
+		actType := a.Type
+		if actType == "" {
+			actType = "button"
 		}
-
-		fields = append(fields, ModuleFieldView{
-			Key:              spec.Key,
-			Type:             spec.Type,
-			Value:            val,
-			Description:      fmt.Sprintf("module.%s.config.%s.desc", modRec.ID, spec.Key),
-			Hint:             fmt.Sprintf("module.%s.config.%s.hint", modRec.ID, spec.Key),
-			Options:          spec.Options,
-			Secret:           spec.Secret,
-			OverrideSystem:   spec.OverrideSystem,
-			DisplaySeparator: spec.DisplaySeparator,
-			ResolveAction:    spec.ResolveAction,
-			Actions:          fieldActions,
-			SortOrder:        spec.SortOrder,
+		actName := a.Action
+		if actName == "" && actType == "button" && a.UIEntry == "" {
+			actName = a.Key
+		}
+		fieldActions = append(fieldActions, ModuleActionView{
+			Key:         a.Key,
+			Slot:        "field",
+			Type:        actType,
+			Icon:        a.Icon,
+			Variant:     a.Variant,
+			Action:      actName,
+			Label:       fmt.Sprintf("module.%s.config.%s%s.action.%s.label", modID, i18nPrefix, spec.Key, a.Key),
+			ResultMode:  a.ResultMode,
+			TargetField: a.TargetField,
+			PollAction:  a.PollAction,
+			UIEntry:     a.UIEntry,
+			Height:      a.Height,
 		})
+	}
+
+	var itemCfgs []ModuleFieldView
+	subPrefix := i18nPrefix + spec.Key + ".sub."
+	for _, sub := range spec.ItemConfigs {
+		itemCfgs = append(itemCfgs, buildModuleFieldView(modID, subPrefix, sub, nil))
+	}
+	var optCfgs map[string][]ModuleFieldView
+	if len(spec.OptionConfigs) > 0 {
+		optCfgs = make(map[string][]ModuleFieldView, len(spec.OptionConfigs))
+		for optKey, subList := range spec.OptionConfigs {
+			views := make([]ModuleFieldView, 0, len(subList))
+			for _, sub := range subList {
+				views = append(views, buildModuleFieldView(modID, subPrefix, sub, nil))
+			}
+			optCfgs[optKey] = views
+		}
+	}
+	var optVals map[string]map[string]any
+	if rowMap != nil && (len(spec.ItemConfigs) > 0 || len(spec.OptionConfigs) > 0) {
+		if optRow, ok := rowMap[module.OptionConfigKey(spec.Key)]; ok && optRow.ScalarValue != "" {
+			optVals = repository.MaskOptionConfigsJSON(spec, optRow.ScalarValue)
+		}
+	}
+
+	return ModuleFieldView{
+		Key:                spec.Key,
+		Type:               spec.Type,
+		Value:              val,
+		Description:        fmt.Sprintf("module.%s.config.%s%s.desc", modID, i18nPrefix, spec.Key),
+		Hint:               fmt.Sprintf("module.%s.config.%s%s.hint", modID, i18nPrefix, spec.Key),
+		Options:            spec.Options,
+		Suggestions:        spec.Suggestions,
+		SuggestAction:      spec.SuggestAction,
+		VisibleWhen:        spec.VisibleWhen,
+		ItemConfigs:        itemCfgs,
+		OptionConfigs:      optCfgs,
+		OptionConfigValues: optVals,
+		Secret:             spec.Secret,
+		OverrideSystem:     spec.OverrideSystem,
+		DisplaySeparator:   spec.DisplaySeparator,
+		ResolveAction:      spec.ResolveAction,
+		Actions:            fieldActions,
+		SortOrder:          spec.SortOrder,
+	}
+}
+
+func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []model.ModuleConfig, jobs []model.ScheduleJob) *ModuleDetailView {
+	rowMap := make(map[string]model.ModuleConfig, len(rows))
+	for _, r := range rows {
+		rowMap[r.ConfigKey] = r
+	}
+
+	schema := contract.ConfigSchema()
+	fields := make([]ModuleFieldView, 0, len(schema))
+	for _, spec := range schema {
+		fields = append(fields, buildModuleFieldView(modRec.ID, "", spec, rowMap))
 	}
 
 	var modSlots []ModuleActionView

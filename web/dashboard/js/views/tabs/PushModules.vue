@@ -300,113 +300,25 @@
                                     {{ t('push.no_config') }}
                                 </div>
 
-                                <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div v-for="field in sortedConfigFields" :key="field.key" class="flex flex-col gap-1.5">
-                                        <div class="flex items-center gap-1.5">
-                                            <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                                {{ t(field.description, field.key) }}
-                                            </label>
-                                            <div v-if="hasTranslation(field.hint)" class="relative group flex items-center">
-                                                <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                                <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 w-64 p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                                                    {{ t(field.hint) }}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div v-if="field.type === 'array'" class="space-y-2">
-                                            <div class="flex flex-wrap gap-1.5">
-                                                <span
-                                                    v-for="(item, idx) in (formValues[field.key] || [])"
-                                                    :key="idx"
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-[#63e2b7]/[0.15] dark:text-emerald-300 border border-emerald-200 dark:border-[#63e2b7]/30 max-w-full"
-                                                >
-                                                    <template v-if="field.display_separator && parseFieldChip(field, item).label">
-                                                        <span class="break-all">{{ parseFieldChip(field, item).label }}</span>
-                                                        <span class="text-[11px] font-mono opacity-75">({{ parseFieldChip(field, item).rawVal }})</span>
-                                                    </template>
-                                                    <span v-else class="break-all">{{ item }}</span>
-                                                    <button
-                                                        v-if="canEdit && !isFieldDisabled(field)"
-                                                        type="button"
-                                                        @click="removeArrayItem(field.key, idx)"
-                                                        class="hover:text-rose-500 flex items-center shrink-0"
-                                                    >
-                                                        <span class="material-icons text-[14px]">close</span>
-                                                    </button>
-                                                </span>
-                                            </div>
-                                            <div v-if="canEdit && !isFieldDisabled(field)" class="flex flex-wrap gap-2">
-                                                <input
-                                                    v-model="arrayDrafts[field.key]"
-                                                    @keyup.enter.prevent="addArrayItemWithField(field)"
-                                                    type="text"
-                                                    :placeholder="t('scraper.array_placeholder')"
-                                                    class="ui-input flex-1 min-w-[140px] py-1.5"
-                                                >
-                                                <button
-                                                    type="button"
-                                                    @click="addArrayItemWithField(field)"
-                                                    :disabled="Boolean(slotRunning['resolve:' + field.key])"
-                                                    class="ui-btn-secondary py-1.5 px-3 text-xs shrink-0"
-                                                >
-                                                    <span class="material-icons text-[15px]" :class="{ 'animate-spin': Boolean(slotRunning['resolve:' + field.key]) }">
-                                                        {{ slotRunning['resolve:' + field.key] ? 'sync' : 'add' }}
-                                                    </span>
-                                                    <span>{{ t('common.add') }}</span>
-                                                </button>
-                                                <ModuleSlotArea
-                                                    v-if="field.actions && field.actions.length > 0"
-                                                    :items="field.actions"
-                                                    kind="push"
-                                                    :module-id="selectedModule.module_id"
-                                                    :running-map="slotRunning"
-                                                    :run-prefix="field.key + ':'"
-                                                    :frame-heights="slotFrameHeights"
-                                                    :register-frame="registerSlotFrame"
-                                                    compact
-                                                    :t="t"
-                                                    :has-translation="hasTranslation"
-                                                    @trigger="act => triggerSlotAction(act, field)"
-                                                    @frame-ready="notifyAllSlotFrames"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <CustomSelect
-                                            v-else-if="field.type === 'select'"
-                                            v-model="formValues[field.key]"
-                                            :options="field.options || []"
-                                            :disabled="!canEdit || isFieldDisabled(field)"
-                                        />
-
-                                        <CustomSelect
-                                            v-else-if="field.type === 'bool' || field.type === 'boolean'"
-                                            v-model="formValues[field.key]"
-                                            :options="[
-                                                { label: t('common.true'), value: true },
-                                                { label: t('common.false'), value: false }
-                                            ]"
-                                            :disabled="!canEdit || isFieldDisabled(field)"
-                                        />
-
-                                        <input
-                                            v-else-if="field.type === 'int'"
-                                            v-model="formValues[field.key]"
-                                            type="number"
-                                            :disabled="!canEdit || isFieldDisabled(field)"
-                                            class="ui-input"
-                                        >
-
-                                        <input
-                                            v-else
-                                            v-model="formValues[field.key]"
-                                            :type="field.secret || field.type === 'password' ? 'password' : 'text'"
-                                            :disabled="!canEdit || isFieldDisabled(field)"
-                                            class="ui-input"
-                                        >
-                                    </div>
-                                </div>
+                                <ModuleConfigFields
+                                    v-else
+                                    :fields="sortedConfigFields"
+                                    :model-value="formValues"
+                                    :drafts-map="arrayDrafts"
+                                    kind="push"
+                                    :module-id="selectedModule.module_id"
+                                    :disabled="!canEdit"
+                                    :field-disabled-fn="isFieldDisabled"
+                                    :slot-running="slotRunning"
+                                    :slot-frame-heights="slotFrameHeights"
+                                    :register-frame="registerSlotFrame"
+                                    :fetch-suggestions="fetchFieldSuggestions"
+                                    :on-resolve-array="addArrayItemWithField"
+                                    :t="t"
+                                    :has-translation="hasTranslation"
+                                    @trigger-action="(act, fld) => triggerSlotAction(act, fld)"
+                                    @frame-ready="notifyAllSlotFrames"
+                                />
                                 <div v-if="getSlotsFor('config_bottom').length > 0" class="flex flex-col gap-3 mt-4 pt-4 border-t border-slate-200 dark:border-white/[0.08]">
                                     <ModuleSlotArea
                                         :items="getSlotsFor('config_bottom')"
@@ -819,7 +731,7 @@
 
 <script>
 import http, { formatAPIError } from '../../utils/http.js';
-import { createModuleSlotsMixin } from '../../utils/moduleSlots.js';
+import { buildModuleConfigPayload, createModuleSlotsMixin, hydrateModuleFormValues } from '../../utils/moduleSlots.js';
 import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import InfoModal from '../../components/InfoModal.vue';
@@ -828,6 +740,7 @@ import StoreButton from '../../components/StoreButton.vue';
 import AutoSaveStatus from '../../components/AutoSaveStatus.vue';
 import ModuleSlotArea from '../../components/ModuleSlotArea.vue';
 import ModuleSlotModal from '../../components/ModuleSlotModal.vue';
+import ModuleConfigFields from '../../components/ModuleConfigFields.vue';
 
 const OVERRIDABLE_SMTP_KEYS = new Set([
     'smtp_host',
@@ -843,7 +756,7 @@ export default {
     mixins: [createModuleSlotsMixin('push')],
     components: {
         CustomSelect, ConfirmModal, InfoModal, StoreModal, StoreButton, AutoSaveStatus,
-        ModuleSlotArea, ModuleSlotModal
+        ModuleSlotArea, ModuleSlotModal, ModuleConfigFields
     },
     props: ['t', 'currentUser', 'currentLocale', 'subtab'],
     emits: ['update:subtab'],
@@ -1051,18 +964,7 @@ export default {
                 const ts = Number(res.data?.timeout_seconds || 0);
                 this.overrideTimeout = ts > 0;
                 this.timeoutSecondsValue = ts > 0 ? ts : 30;
-                const vals = {};
-                const drafts = {};
-                (res.data?.config || []).forEach(f => {
-                    if (f.type === 'array') {
-                        vals[f.key] = Array.isArray(f.value) ? [...f.value] : [];
-                        drafts[f.key] = '';
-                    } else if (f.type === 'bool' || f.type === 'boolean') {
-                        vals[f.key] = Boolean(f.value === true || f.value === 'true');
-                    } else {
-                        vals[f.key] = f.value ?? '';
-                    }
-                });
+                const { vals, drafts } = hydrateModuleFormValues(res.data?.config || []);
                 this.formValues = vals;
                 this.arrayDrafts = drafts;
             } catch (err) {
@@ -1172,13 +1074,7 @@ export default {
             }
         },
         buildConfigPayload() {
-            const payload = {};
-            (this.moduleDetail?.config || []).forEach(f => {
-                const val = this.formValues[f.key];
-                if (f.secret && val === '********') return;
-                payload[f.key] = f.type === 'int' ? String(val ?? '0') : val;
-            });
-            return payload;
+            return buildModuleConfigPayload(this.moduleDetail?.config || [], this.formValues);
         },
         async saveConfig() {
             if (!this.selectedModule) return;

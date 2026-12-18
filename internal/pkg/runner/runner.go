@@ -10,15 +10,23 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
+type TaskContext struct {
+	Timezone         string `json:"timezone,omitempty"`
+	UTCOffsetSeconds int    `json:"utc_offset_seconds"`
+	NowISO           string `json:"now_iso,omitempty"`
+}
+
 type TaskInput struct {
 	TaskID  string                 `json:"task_id"`
 	Config  map[string]interface{} `json:"config"`
 	Payload map[string]interface{} `json:"payload,omitempty"`
+	Context *TaskContext           `json:"context,omitempty"`
 }
 
 type TaskOutput struct {
@@ -74,6 +82,62 @@ func PluginTimeoutFromContext(ctx context.Context) (time.Duration, bool) {
 	return netutil.TimeoutFromContext(ctx)
 }
 
+type pluginTimezoneCtxKey struct{}
+
+// WithPluginTimezone attaches the system IANA timezone name to ctx for plugin subprocesses.
+func WithPluginTimezone(ctx context.Context, tz string) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	tz = strings.TrimSpace(tz)
+	if tz == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, pluginTimezoneCtxKey{}, tz)
+}
+
+// PluginTimezoneFromContext extracts the system timezone name from ctx if attached.
+func PluginTimezoneFromContext(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	if tz, ok := ctx.Value(pluginTimezoneCtxKey{}).(string); ok {
+		return strings.TrimSpace(tz)
+	}
+	return ""
+}
+
+func resolveRuntimeTaskContext(ctx context.Context) TaskContext {
+	tzName := PluginTimezoneFromContext(ctx)
+	var loc *time.Location
+	if tzName != "" {
+		if loaded, err := time.LoadLocation(tzName); err == nil {
+			loc = loaded
+		}
+	}
+	if loc == nil {
+		loc = time.Local
+		if loc == nil {
+			loc = time.UTC
+		}
+	}
+	now := time.Now().In(loc)
+	_, offset := now.Zone()
+	zoneLabel := loc.String()
+	if zoneLabel == "" || zoneLabel == "Local" {
+		if name, _ := now.Zone(); name != "" {
+			zoneLabel = name
+		} else {
+			zoneLabel = "UTC"
+		}
+	}
+	return TaskContext{
+		Timezone:         zoneLabel,
+		UTCOffsetSeconds: offset,
+		NowISO:           now.Format(time.RFC3339),
+	}
+}
+
 func (r *LocalPluginRunner) ExecutePlugin(
 	ctx context.Context,
 	workingDir string,
@@ -98,15 +162,22 @@ func (r *LocalPluginRunner) ExecutePlugin(
 	if proxyCleanup != nil {
 		defer proxyCleanup()
 	}
+	if proxyExtra == nil {
+		proxyExtra = make(map[string]string, 4)
+	}
 	if effectiveTimeout > 0 {
-		if proxyExtra == nil {
-			proxyExtra = make(map[string]string, 1)
-		}
 		sec := int(effectiveTimeout.Seconds())
 		if sec < 1 {
 			sec = 1
 		}
 		proxyExtra["UTOPIA_TASK_TIMEOUT"] = strconv.Itoa(sec)
+	}
+	rtCtx := resolveRuntimeTaskContext(ctx)
+	proxyExtra["TZ"] = rtCtx.Timezone
+	proxyExtra["UTOPIA_TIMEZONE"] = rtCtx.Timezone
+	proxyExtra["UTOPIA_UTC_OFFSET_SECONDS"] = strconv.Itoa(rtCtx.UTCOffsetSeconds)
+	if input.Context == nil {
+		input.Context = &rtCtx
 	}
 
 	cmd := exec.CommandContext(timeoutCtx, command[0], command[1:]...)

@@ -1186,5 +1186,7 @@
   "module.timeout.seconds_unit": "segundos (5–86400)",
   "module.timeout.follow_system": "Seguindo configuração global (padrão 30s)",
   "newspaper.author_filter_label": "Autor",
-  "newspaper.filter_all_authors": "Todos os autores"
+  "newspaper.filter_all_authors": "Todos os autores",
+  "module.multiselect.placeholder": "Selecione uma ou mais opções",
+  "module.linked.badge": "Configurações vinculadas"
 }

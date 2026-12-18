@@ -510,13 +510,13 @@
         "zh_CN": "抓取公开 Telegram 频道网页版消息",
         "zh_TW": "擷取公開 Telegram 頻道網頁版訊息"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.4",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/telegram_channel-0.0.1.zip",
-      "sha256": "4842115a22f0d14dde473f25e7b82b7a78ab8b76b4d574e61a91551e647d3635",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/telegram_channel-0.0.2.zip",
+      "sha256": "de5c7320d90f408fd6cf2925e2ba66f3223d3b4c14944efc1b79d7c240f80661",
       "tags": [
         "social",
         "telegram",

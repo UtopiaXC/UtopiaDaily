@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -90,7 +91,7 @@ func (r *ModuleRepository) SyncModule(mod module.Module, envReady bool, customNa
 		for _, field := range schema {
 			var cfgRec model.ModuleConfig
 			err := tx.Where("module_id = ? AND config_key = ?", meta.ID, field.Key).First(&cfgRec).Error
-			isArray := field.Type == "array"
+			isArray := module.IsArrayFieldType(field.Type)
 			if err != nil {
 				cfgRec = model.ModuleConfig{
 					ModuleID:    meta.ID,
@@ -317,6 +318,13 @@ func (r *ModuleRepository) SaveConfigValues(moduleID string, schema []module.Con
 		for key, rawVal := range payload {
 			spec, ok := specMap[key]
 			if !ok {
+				if baseKey := strings.TrimSuffix(key, "__options"); baseKey != key {
+					if parentSpec, hasParent := specMap[baseKey]; hasParent && hasLinkedSubConfigs(parentSpec) {
+						if err := saveOptionConfigsValue(tx, moduleID, key, parentSpec, rawVal, now); err != nil {
+							return err
+						}
+					}
+				}
 				continue
 			}
 
@@ -326,7 +334,7 @@ func (r *ModuleRepository) SaveConfigValues(moduleID string, schema []module.Con
 				cfgRec = model.ModuleConfig{
 					ModuleID:  moduleID,
 					ConfigKey: key,
-					IsArray:   spec.Type == "array",
+					IsArray:   module.IsArrayFieldType(spec.Type),
 					UpdatedAt: now,
 				}
 				if err := tx.Create(&cfgRec).Error; err != nil {
@@ -334,7 +342,7 @@ func (r *ModuleRepository) SaveConfigValues(moduleID string, schema []module.Con
 				}
 			}
 
-			if spec.Type == "array" {
+			if module.IsArrayFieldType(spec.Type) {
 				if err := tx.Where("module_config_id = ?", cfgRec.ID).Delete(&model.ModuleConfigItem{}).Error; err != nil {
 					return err
 				}
@@ -495,7 +503,7 @@ func NewMemoryConfigAccessor(schema []module.ConfigFieldSpec, overrides map[stri
 		}
 		row := base.rows[s.Key]
 		row.ConfigKey = s.Key
-		if s.Type == "array" {
+		if module.IsArrayFieldType(s.Type) {
 			row.IsArray = true
 			items := coerceStringSlice(rawVal)
 			row.Items = make([]model.ModuleConfigItem, 0, len(items))
@@ -509,6 +517,28 @@ func NewMemoryConfigAccessor(schema []module.ConfigFieldSpec, overrides map[stri
 			row.ScalarValue = coerceScalarString(rawVal)
 		}
 		base.rows[s.Key] = row
+	}
+	for _, s := range schema {
+		if !hasLinkedSubConfigs(s) {
+			continue
+		}
+		optKey := module.OptionConfigKey(s.Key)
+		rawOpt, ok := overrides[optKey]
+		if !ok {
+			continue
+		}
+		var prevMap map[string]map[string]any
+		if prevRow, hasPrev := base.rows[optKey]; hasPrev && strings.TrimSpace(prevRow.ScalarValue) != "" {
+			_ = json.Unmarshal([]byte(prevRow.ScalarValue), &prevMap)
+		}
+		merged := normalizeOptionConfigsMap(s, rawOpt, prevMap)
+		encoded, err := json.Marshal(merged)
+		if err == nil {
+			base.rows[optKey] = model.ModuleConfig{
+				ConfigKey:   optKey,
+				ScalarValue: string(encoded),
+			}
+		}
 	}
 	if rawVal, ok := overrides["test_recipient"]; ok {
 		base.rows["test_recipient"] = model.ModuleConfig{
@@ -581,11 +611,27 @@ func (a *DBConfigAccessor) GetStringSlice(key string) []string {
 	return nil
 }
 
+func (a *DBConfigAccessor) GetOptionConfigs(key string) map[string]map[string]any {
+	s, ok := a.specs[key]
+	if !ok || !hasLinkedSubConfigs(s) {
+		return nil
+	}
+	row, hasRow := a.rows[module.OptionConfigKey(key)]
+	if !hasRow || strings.TrimSpace(row.ScalarValue) == "" {
+		return nil
+	}
+	var parsed map[string]map[string]any
+	if err := json.Unmarshal([]byte(row.ScalarValue), &parsed); err != nil {
+		return nil
+	}
+	return typeOptionConfigsMap(s, parsed)
+}
+
 func (a *DBConfigAccessor) RawMap() map[string]any {
 	out := make(map[string]any, len(a.specs))
 	for key, spec := range a.specs {
 		switch spec.Type {
-		case "array":
+		case "array", "multiselect":
 			out[key] = a.GetStringSlice(key)
 		case "int":
 			out[key] = a.GetInt(key, 0)
@@ -594,11 +640,202 @@ func (a *DBConfigAccessor) RawMap() map[string]any {
 		default:
 			out[key] = a.GetString(key)
 		}
+		if hasLinkedSubConfigs(spec) {
+			if opts := a.GetOptionConfigs(key); len(opts) > 0 {
+				out[module.OptionConfigKey(key)] = opts
+			}
+		}
 	}
 	if r, ok := a.rows["install_check"]; ok && strings.EqualFold(strings.TrimSpace(r.ScalarValue), "true") {
 		out["install_check"] = true
 	}
 	return out
+}
+
+func hasLinkedSubConfigs(spec module.ConfigFieldSpec) bool {
+	return len(spec.ItemConfigs) > 0 || len(spec.OptionConfigs) > 0
+}
+
+func subSpecMapForOption(spec module.ConfigFieldSpec, optionVal string) map[string]module.ConfigFieldSpec {
+	out := make(map[string]module.ConfigFieldSpec)
+	for _, sub := range spec.ItemConfigs {
+		out[sub.Key] = sub
+	}
+	if specific, ok := spec.OptionConfigs[optionVal]; ok {
+		for _, sub := range specific {
+			out[sub.Key] = sub
+		}
+	}
+	return out
+}
+
+func normalizeOptionConfigsMap(spec module.ConfigFieldSpec, rawVal any, prevMap map[string]map[string]any) map[string]map[string]any {
+	inputMap, ok := rawVal.(map[string]any)
+	if !ok {
+		return map[string]map[string]any{}
+	}
+	out := make(map[string]map[string]any, len(inputMap))
+	for optKey, rawSub := range inputMap {
+		subInput, ok := rawSub.(map[string]any)
+		if !ok {
+			continue
+		}
+		subSpecs := subSpecMapForOption(spec, optKey)
+		if len(subSpecs) == 0 {
+			continue
+		}
+		prevSub := prevMap[optKey]
+		cleanSub := make(map[string]any, len(subInput))
+		for k, v := range subInput {
+			subSpec, exists := subSpecs[k]
+			if !exists {
+				continue
+			}
+			if module.IsArrayFieldType(subSpec.Type) {
+				cleanSub[k] = coerceStringSlice(v)
+				continue
+			}
+			str := coerceScalarString(v)
+			if (subSpec.Secret || subSpec.Type == "password") && str == "********" {
+				if prevSub != nil {
+					if oldVal, hadOld := prevSub[k]; hadOld {
+						cleanSub[k] = oldVal
+					}
+				}
+				continue
+			}
+			switch subSpec.Type {
+			case "bool", "boolean":
+				cleanSub[k] = strings.EqualFold(strings.TrimSpace(str), "true") || strings.TrimSpace(str) == "1"
+			default:
+				cleanSub[k] = str
+			}
+		}
+		if len(cleanSub) > 0 {
+			out[optKey] = cleanSub
+		}
+	}
+	return out
+}
+
+func typeOptionConfigsMap(spec module.ConfigFieldSpec, stored map[string]map[string]any) map[string]map[string]any {
+	if len(stored) == 0 {
+		return nil
+	}
+	out := make(map[string]map[string]any, len(stored))
+	for optKey, rawSub := range stored {
+		subSpecs := subSpecMapForOption(spec, optKey)
+		typed := make(map[string]any)
+		for k, subSpec := range subSpecs {
+			rawVal, exists := rawSub[k]
+			if !exists {
+				switch subSpec.Type {
+				case "array", "multiselect":
+					if len(subSpec.DefaultItems) > 0 {
+						cp := make([]string, len(subSpec.DefaultItems))
+						copy(cp, subSpec.DefaultItems)
+						typed[k] = cp
+					}
+				case "bool", "boolean":
+					typed[k] = subSpec.DefaultValue == "true" || subSpec.DefaultValue == "1"
+				case "int":
+					if n, err := strconv.Atoi(strings.TrimSpace(subSpec.DefaultValue)); err == nil {
+						typed[k] = n
+					} else {
+						typed[k] = 0
+					}
+				default:
+					if subSpec.DefaultValue != "" {
+						typed[k] = subSpec.DefaultValue
+					}
+				}
+				continue
+			}
+			switch subSpec.Type {
+			case "array", "multiselect":
+				typed[k] = coerceStringSlice(rawVal)
+			case "bool", "boolean":
+				s := strings.ToLower(strings.TrimSpace(coerceScalarString(rawVal)))
+				typed[k] = s == "true" || s == "1"
+			case "int":
+				if n, err := strconv.Atoi(strings.TrimSpace(coerceScalarString(rawVal))); err == nil {
+					typed[k] = n
+				} else {
+					typed[k] = 0
+				}
+			default:
+				typed[k] = coerceScalarString(rawVal)
+			}
+		}
+		if len(typed) > 0 {
+			out[optKey] = typed
+		}
+	}
+	return out
+}
+
+// MaskOptionConfigsJSON parses a stored option-configs JSON payload and masks secret/password sub-fields.
+func MaskOptionConfigsJSON(spec module.ConfigFieldSpec, rawJSON string) map[string]map[string]any {
+	if strings.TrimSpace(rawJSON) == "" || !hasLinkedSubConfigs(spec) {
+		return nil
+	}
+	var parsed map[string]map[string]any
+	if err := json.Unmarshal([]byte(rawJSON), &parsed); err != nil {
+		return nil
+	}
+	out := make(map[string]map[string]any, len(parsed))
+	for optKey, rawSub := range parsed {
+		subSpecs := subSpecMapForOption(spec, optKey)
+		masked := make(map[string]any, len(rawSub))
+		for k, v := range rawSub {
+			subSpec, ok := subSpecs[k]
+			if !ok {
+				continue
+			}
+			if (subSpec.Secret || subSpec.Type == "password") && strings.TrimSpace(coerceScalarString(v)) != "" {
+				masked[k] = "********"
+			} else if module.IsArrayFieldType(subSpec.Type) {
+				masked[k] = coerceStringSlice(v)
+			} else if subSpec.Type == "bool" || subSpec.Type == "boolean" {
+				s := strings.ToLower(strings.TrimSpace(coerceScalarString(v)))
+				masked[k] = s == "true" || s == "1"
+			} else {
+				masked[k] = coerceScalarString(v)
+			}
+		}
+		if len(masked) > 0 {
+			out[optKey] = masked
+		}
+	}
+	return out
+}
+
+func saveOptionConfigsValue(tx *gorm.DB, moduleID, optConfigKey string, parentSpec module.ConfigFieldSpec, rawVal any, now time.Time) error {
+	var cfgRec model.ModuleConfig
+	err := tx.Where("module_id = ? AND config_key = ?", moduleID, optConfigKey).First(&cfgRec).Error
+	var prevMap map[string]map[string]any
+	if err == nil && strings.TrimSpace(cfgRec.ScalarValue) != "" {
+		_ = json.Unmarshal([]byte(cfgRec.ScalarValue), &prevMap)
+	}
+	cleaned := normalizeOptionConfigsMap(parentSpec, rawVal, prevMap)
+	encoded, mErr := json.Marshal(cleaned)
+	if mErr != nil {
+		return mErr
+	}
+	if err != nil {
+		return tx.Create(&model.ModuleConfig{
+			ModuleID:    moduleID,
+			ConfigKey:   optConfigKey,
+			ScalarValue: string(encoded),
+			IsArray:     false,
+			UpdatedAt:   now,
+		}).Error
+	}
+	return tx.Model(&model.ModuleConfig{}).Where("id = ?", cfgRec.ID).Updates(map[string]any{
+		"is_array":     false,
+		"scalar_value": string(encoded),
+		"updated_at":   now,
+	}).Error
 }
 
 func (a *DBConfigAccessor) GetSystemConfig(key string) string {

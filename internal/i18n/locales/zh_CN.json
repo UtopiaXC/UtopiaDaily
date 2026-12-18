@@ -1186,5 +1186,7 @@
   "module.timeout.seconds_unit": "秒（有效范围 5～86400）",
   "module.timeout.follow_system": "当前跟随系统全局网络配置（默认 30 秒）",
   "newspaper.author_filter_label": "作者",
-  "newspaper.filter_all_authors": "全部作者"
+  "newspaper.filter_all_authors": "全部作者",
+  "module.multiselect.placeholder": "请选择一项或多项",
+  "module.linked.badge": "联动设置"
 }

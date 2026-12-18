@@ -226,3 +226,91 @@ func TestBilibiliManifestDeclaresDecoupledSlots(t *testing.T) {
 		t.Fatalf("expected localized slot label in zh_CN")
 	}
 }
+
+func TestModuleMultiselectAndLinkedOptionConfigs(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&model.Module{}, &model.ModuleConfig{}, &model.ModuleConfigItem{}); err != nil {
+		t.Fatal(err)
+	}
+	modRepo := repository.NewModuleRepository(db)
+	_ = db.Create(&model.Module{ID: "linked_test", Kind: module.KindScraper}).Error
+
+	schema := []module.ConfigFieldSpec{
+		{
+			Key:          "sources",
+			Type:         "multiselect",
+			Options:      []string{"alpha", "beta"},
+			DefaultItems: []string{"alpha"},
+			ItemConfigs: []module.ConfigFieldSpec{
+				{Key: "limit", Type: "int", DefaultValue: "10"},
+				{Key: "token", Type: "password", Secret: true},
+			},
+			OptionConfigs: map[string][]module.ConfigFieldSpec{
+				"beta": {
+					{Key: "beta_flag", Type: "bool", DefaultValue: "false"},
+				},
+			},
+		},
+		{
+			Key:           "keyword",
+			Type:          "string",
+			Suggestions:   []string{"news", "tech"},
+			SuggestAction: "suggest_kw",
+		},
+	}
+
+	if err := modRepo.SaveConfigValues("linked_test", schema, map[string]any{
+		"sources": []string{"alpha", "beta"},
+		"sources__options": map[string]any{
+			"alpha": map[string]any{"limit": "25", "token": "secret-alpha"},
+			"beta":  map[string]any{"limit": "5", "beta_flag": true},
+		},
+	}); err != nil {
+		t.Fatalf("SaveConfigValues: %v", err)
+	}
+
+	// Re-saving with masked secret preserves original secret
+	if err := modRepo.SaveConfigValues("linked_test", schema, map[string]any{
+		"sources": []string{"alpha", "beta"},
+		"sources__options": map[string]any{
+			"alpha": map[string]any{"limit": "30", "token": "********"},
+		},
+	}); err != nil {
+		t.Fatalf("SaveConfigValues masked preserve: %v", err)
+	}
+
+	rows, err := modRepo.GetConfigRows("linked_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	acc := repository.NewDBConfigAccessor(schema, rows, nil)
+	if slice := acc.GetStringSlice("sources"); len(slice) != 2 || slice[0] != "alpha" || slice[1] != "beta" {
+		t.Fatalf("expected multiselect slice [alpha beta], got %v", slice)
+	}
+	opts := acc.GetOptionConfigs("sources")
+	if opts["alpha"]["limit"] != 30 || opts["alpha"]["token"] != "secret-alpha" {
+		t.Fatalf("expected preserved alpha linked config, got %+v", opts["alpha"])
+	}
+
+	detail := buildModuleDetailView(&model.Module{ID: "linked_test"}, &linkedSchemaStub{schema: schema}, rows, nil)
+	if detail.Config[0].OptionConfigValues["alpha"]["token"] != "********" {
+		t.Fatalf("expected masked sub-secret in detail view, got %+v", detail.Config[0].OptionConfigValues)
+	}
+	if !fieldDeclaresAction(schema, "suggest_kw") {
+		t.Fatalf("expected suggest_action to be recognized as declared action")
+	}
+}
+
+type linkedSchemaStub struct {
+	schema []module.ConfigFieldSpec
+}
+
+func (l *linkedSchemaStub) Meta() module.Metadata                  { return module.Metadata{ID: "linked_test"} }
+func (l *linkedSchemaStub) ConfigSchema() []module.ConfigFieldSpec { return l.schema }
+func (l *linkedSchemaStub) Tasks() []module.TaskSpec               { return nil }
+func (l *linkedSchemaStub) Locales() map[string]map[string]string  { return nil }

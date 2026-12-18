@@ -49,7 +49,8 @@ If `runtime` is omitted in `manifest.json`, UtopiaDaily infers it from `entry`, 
 Notes:
 - Either `entry` (preferred) or `command` (`["python3", "main.py"]`) may be provided.
 - Push plugins (`"kind": "push"`) should omit `tasks`, because push schedules are configured per user task in My Push Settings.
-- Supported config field types: `string`, `int`, `bool`, `select`, `password`, `array`.
+- Supported config field types: `string`, `int`, `bool`, `select`, `multiselect`, `password`, `array`.
+- Multi-select (`type: "multiselect"`) uses `options` (`[]string`) and `default_items` (`[]string`), storing selected items as a string slice and optionally reading localized labels from `module.<id>.config.<field_key>.option.<option_value>`.
 
 ### 1.2.1 Optional Built-in Classification Taxonomy (`taxonomy`)
 
@@ -130,11 +131,18 @@ Plugins (`scraper` and `push`) are completely decoupled from Core UI. Instead of
 2. **Config Field Extensions (`configs[]`)**:
    - `display_separator` (e.g. `"|"`): Splits `array` item strings `<raw>|<label>` into a human-friendly badge showing `<label> (<raw>)`.
    - `resolve_action`: Invokes `action:<resolve_action>` with `{ "value": "<input>", "field": "<key>" }` when adding an `array` item (or resolving unlabelled items), using returned `data.item` (or `<raw><sep><name>`).
+   - `suggestions`: Static array of autocomplete option strings (or `{ "value", "label", "description" }`) displayed on focus/input for `string` and `array` inputs.
+   - `suggest_action`: Dynamic module action invoked on input focus with `{ "field_key": "<key>", "query": "<text>" }`, returning `{ "status": "ok", "data": { "suggestions": [...] } }`.
+   - `visible_when`: Conditional visibility rule `{ "field", "operator", "value", "values", "all", "any" }` supporting operators `equals` (default), `not_equals`, `in`, `not_in`, `contains`, `not_contains`, `empty`, and `not_empty`.
+   - `item_configs`: Array of nested `ConfigFieldSpec` sub-fields configurable independently for every active `select`, `multiselect`, or `array` item.
+   - `option_configs`: Map of `<option_value> -> ConfigFieldSpec[]` defining option-specific sub-fields that expand below matching selections. Per-option sub-settings are stored as `<field_key>__options` and passed to plugins in `config["<field_key>__options"]` (e.g. `{ "optA": { "subKey": "val" } }`).
    - `actions`: Array of inline field slot buttons rendered next to an `array` input (`key`, `icon`, `variant`, `result_mode`, `target_field`, `poll_action`, `ui_entry`).
 
-3. **Slot Localization (`locales/*.json`)**:
+3. **Slot & Sub-Field Localization (`locales/*.json`)**:
    - Module slots: `module.<id>.slot.<slot_key>.label` (or `.action.<key>.label`), plus optional `.title`, `.desc`, `.refresh` for modals.
    - Field actions: `module.<id>.config.<field_key>.action.<action_key>.label`.
+   - Multi-select/select option labels: `module.<id>.config.<field_key>.option.<value>`.
+   - Nested linked sub-fields (`item_configs` / `option_configs`): `module.<id>.config.<field_key>.sub.<sub_key>.desc` and `.hint`.
 
 4. **Sandboxed Custom UI Slot Bridge (`ui/` + `postMessage`)**:
    Static assets placed under `<plugin_dir>/ui/` are served read-only at `/plugins/<kind>/<id>/ui/<file>` inside `<iframe sandbox="allow-scripts allow-popups">` (no direct access to tokens, cookies, or admin endpoints):
@@ -150,9 +158,11 @@ Plugins (`scraper` and `push`) are completely decoupled from Core UI. Instead of
 
 ### 1.3 Stdio Execution Contract
 
-- **stdin**: One JSON object `{ "task_id": "<task_key>", "config": { ... }, "payload": { ... } }`.
+- **stdin**: One JSON object `{ "task_id": "<task_key>", "config": { ... }, "payload": { ... }, "context": { "timezone": "Asia/Tokyo", "utc_offset_seconds": 32400, "now_iso": "..." } }`.
+  - `context` supplies generic runtime metadata injected by Core without coupling plugins to Core internals (and subprocess environment variables `TZ`, `UTOPIA_TIMEZONE`, `UTOPIA_UTC_OFFSET_SECONDS`, and `UTOPIA_TASK_TIMEOUT` are also populated).
   - Connection test invokes the plugin with `"task_id": "test"`. For push plugins, `"test_recipient"` may be present in `config`.
   - Interactive UI slot actions invoke the plugin with `"task_id": "action:<action_key>"` and action parameters in `"payload"`. Core merges non-secret/unsaved form values with stored database config (including existing secrets) before launching the plugin.
+  - When `suggest_action` is invoked, `payload` contains `{ "field_key": "<key>", "query": "<text>" }` and stdout `data.suggestions` returns candidate strings or `{ "value", "label", "description" }` entries.
   - Action responses may return `{ "status": "ok", "data": { ... }, "message": "..." }`; if `data.config_patch` is present, Core persists it to `module_configs` and masks any secret fields before returning to the frontend.
   - For push delivery, `config` includes:
     - `recipient`: Target address or webhook identifier

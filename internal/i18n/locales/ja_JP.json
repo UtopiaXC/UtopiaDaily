@@ -1186,5 +1186,7 @@
   "module.timeout.seconds_unit": "秒（範囲 5～86400）",
   "module.timeout.follow_system": "システムのグローバル設定に従う（既定 30 秒）",
   "newspaper.author_filter_label": "著者",
-  "newspaper.filter_all_authors": "すべての著者"
+  "newspaper.filter_all_authors": "すべての著者",
+  "module.multiselect.placeholder": "1つ以上選択してください",
+  "module.linked.badge": "連動設定"
 }

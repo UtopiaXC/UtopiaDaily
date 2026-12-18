@@ -3,8 +3,11 @@ import hashlib
 import html
 import html.parser
 import json
+import os
 import re
 import sys
+import time
+
 
 def _ensure_utf8_stdio():
     for s in (sys.stdin, sys.stdout, sys.stderr):
@@ -15,9 +18,15 @@ def _ensure_utf8_stdio():
 _ensure_utf8_stdio()
 import urllib.request
 
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    ZoneInfo = None
+
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
 BG_IMG_RE = re.compile(r"background-image:\s*url\(['\"]?(https?://[^)'\"]+)['\"]?\)", re.I)
 SPACE_RE = re.compile(r"\s+")
+MAX_PAGE_GUARD = 50
 
 
 def extract_handle(raw):
@@ -27,6 +36,30 @@ def extract_handle(raw):
             s = s[len(p):]
     s = s.lstrip("@").strip("/")
     return s.split("/")[0] if s else ""
+
+
+def resolve_system_timezone(inp):
+    ctx = inp.get("context") or {}
+    tz_name = str(
+        ctx.get("timezone")
+        or os.environ.get("UTOPIA_TIMEZONE")
+        or os.environ.get("TZ")
+        or ""
+    ).strip()
+    if tz_name and ZoneInfo is not None:
+        try:
+            return ZoneInfo(tz_name)
+        except Exception:
+            pass
+    raw_offset = ctx.get("utc_offset_seconds")
+    if raw_offset is None or raw_offset == "":
+        raw_offset = os.environ.get("UTOPIA_UTC_OFFSET_SECONDS")
+    if raw_offset is not None and str(raw_offset).strip() != "":
+        try:
+            return datetime.timezone(datetime.timedelta(seconds=int(raw_offset)))
+        except Exception:
+            pass
+    return datetime.datetime.now().astimezone().tzinfo or datetime.timezone.utc
 
 
 class TgWebParser(html.parser.HTMLParser):
@@ -152,13 +185,17 @@ def build_title(md_text, ch_title, pub_dt):
     return f"{ch_title} {pub_dt.strftime('%Y-%m-%d %H:%M')}"
 
 
-def scrape_channel(handle, lookback_days, tz_offset, max_pages):
-    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=max(1, lookback_days))
-    tz = datetime.timezone(datetime.timedelta(hours=tz_offset))
+def scrape_channel(handle, lookback_days, items_per_channel, sys_tz):
+    now_local = datetime.datetime.now(sys_tz)
+    cutoff = now_local.astimezone(datetime.timezone.utc) - datetime.timedelta(days=max(1, lookback_days))
+    target_count = max(1, items_per_channel)
     before_id = 0
     out = []
     ch_title = handle
-    for _ in range(max(1, max_pages)):
+
+    for page_idx in range(MAX_PAGE_GUARD):
+        if page_idx > 0:
+            time.sleep(0.25)
         url = f"https://t.me/s/{handle}" + (f"?before={before_id}" if before_id > 0 else "")
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=20) as resp:
@@ -169,8 +206,8 @@ def scrape_channel(handle, lookback_days, tz_offset, max_pages):
             ch_title = parser.channel_title
         if not parser.messages:
             break
+
         lowest_id = before_id
-        has_recent = False
         for m in parser.messages:
             post_attr = m["data_post"]
             try:
@@ -179,20 +216,25 @@ def scrape_channel(handle, lookback_days, tz_offset, max_pages):
                     lowest_id = pid
             except ValueError:
                 pass
+
+        reached_cutoff = False
+        # Walk newest-to-oldest so lookback cutoff and target_count stop accurately without extra paging.
+        for m in reversed(parser.messages):
             dt_str = m["datetime"]
             try:
                 pub_dt = datetime.datetime.fromisoformat(dt_str.replace("Z", "+00:00")).astimezone(datetime.timezone.utc)
             except Exception:
                 pub_dt = datetime.datetime.now(datetime.timezone.utc)
             if pub_dt < cutoff:
-                continue
-            has_recent = True
+                reached_cutoff = True
+                break
             md_text = "".join(m["text_parts"]).strip()
             if not md_text and not m["media"]:
                 continue
+            post_attr = m["data_post"]
             post_url = f"https://t.me/{post_attr}"
             item = {
-                "title": build_title(md_text, ch_title, pub_dt.astimezone(tz)),
+                "title": build_title(md_text, ch_title, pub_dt.astimezone(sys_tz)),
                 "summary": md_text.replace("\n", " ")[:220],
                 "content": md_text,
                 "content_type": "markdown",
@@ -212,7 +254,10 @@ def scrape_channel(handle, lookback_days, tz_offset, max_pages):
                     "url": m["reply_href"],
                 }
             out.append(item)
-        if not has_recent or lowest_id <= 1 or lowest_id == before_id:
+            if len(out) >= target_count:
+                break
+
+        if len(out) >= target_count or reached_cutoff or lowest_id <= 1 or lowest_id == before_id:
             break
         before_id = lowest_id
     return out
@@ -240,14 +285,14 @@ def run():
         return
 
     lookback = int(str(cfg.get("lookback_days") or "3"))
-    tz_offset = int(str(cfg.get("timezone") or "0"))
-    max_pages = int(str(cfg.get("max_pages") or "5"))
+    items_per_channel = int(str(cfg.get("items_per_channel") or "10"))
+    sys_tz = resolve_system_timezone(inp)
 
     out = []
     errors = []
     for h in handles:
         try:
-            out.extend(scrape_channel(h, lookback, tz_offset, max_pages))
+            out.extend(scrape_channel(h, lookback, items_per_channel, sys_tz))
         except Exception as e:
             errors.append(f"{h}: {e}")
     if not out and errors:

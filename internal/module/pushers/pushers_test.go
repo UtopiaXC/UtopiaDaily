@@ -44,9 +44,10 @@ func (s stubConfig) GetBool(key string) bool {
 	return b
 }
 
-func (s stubConfig) GetStringSlice(string) []string { return nil }
-func (s stubConfig) RawMap() map[string]any         { return s.vals }
-func (s stubConfig) GetSystemConfig(string) string  { return "" }
+func (s stubConfig) GetStringSlice(string) []string                    { return nil }
+func (s stubConfig) GetOptionConfigs(string) map[string]map[string]any { return nil }
+func (s stubConfig) RawMap() map[string]any                            { return s.vals }
+func (s stubConfig) GetSystemConfig(string) string                     { return "" }
 
 func TestSMTPPushModuleMetadataAndValidation(t *testing.T) {
 	mod := NewSMTPPushModule()

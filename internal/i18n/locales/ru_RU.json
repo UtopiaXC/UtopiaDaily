@@ -1186,5 +1186,7 @@
   "module.timeout.seconds_unit": "сек. (5–86400)",
   "module.timeout.follow_system": "По глобальной настройке (по умолчанию 30 с)",
   "newspaper.author_filter_label": "Автор",
-  "newspaper.filter_all_authors": "Все авторы"
+  "newspaper.filter_all_authors": "Все авторы",
+  "module.multiselect.placeholder": "Выберите один или несколько вариантов",
+  "module.linked.badge": "Связанные параметры"
 }

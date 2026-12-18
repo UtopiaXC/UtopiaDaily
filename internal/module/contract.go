@@ -54,18 +54,42 @@ type ModuleActionSpec struct {
 	Height      string `json:"height,omitempty"`
 }
 
+type FieldConditionSpec struct {
+	Field    string               `json:"field,omitempty"`
+	Operator string               `json:"operator,omitempty"`
+	Value    any                  `json:"value,omitempty"`
+	Values   []any                `json:"values,omitempty"`
+	All      []FieldConditionSpec `json:"all,omitempty"`
+	Any      []FieldConditionSpec `json:"any,omitempty"`
+}
+
 type ConfigFieldSpec struct {
-	Key              string            `json:"key"`
-	Type             string            `json:"type"`
-	DefaultValue     string            `json:"default_value,omitempty"`
-	DefaultItems     []string          `json:"default_items,omitempty"`
-	Options          []string          `json:"options,omitempty"`
-	Secret           bool              `json:"secret,omitempty"`
-	OverrideSystem   bool              `json:"override_system,omitempty"`
-	DisplaySeparator string            `json:"display_separator,omitempty"`
-	ResolveAction    string            `json:"resolve_action,omitempty"`
-	Actions          []FieldActionSpec `json:"actions,omitempty"`
-	SortOrder        int               `json:"sort_order"`
+	Key              string                       `json:"key"`
+	Type             string                       `json:"type"`
+	DefaultValue     string                       `json:"default_value,omitempty"`
+	DefaultItems     []string                     `json:"default_items,omitempty"`
+	Options          []string                     `json:"options,omitempty"`
+	Suggestions      []string                     `json:"suggestions,omitempty"`
+	SuggestAction    string                       `json:"suggest_action,omitempty"`
+	VisibleWhen      *FieldConditionSpec          `json:"visible_when,omitempty"`
+	ItemConfigs      []ConfigFieldSpec            `json:"item_configs,omitempty"`
+	OptionConfigs    map[string][]ConfigFieldSpec `json:"option_configs,omitempty"`
+	Secret           bool                         `json:"secret,omitempty"`
+	OverrideSystem   bool                         `json:"override_system,omitempty"`
+	DisplaySeparator string                       `json:"display_separator,omitempty"`
+	ResolveAction    string                       `json:"resolve_action,omitempty"`
+	Actions          []FieldActionSpec            `json:"actions,omitempty"`
+	SortOrder        int                          `json:"sort_order"`
+}
+
+// IsArrayFieldType returns true when a config field stores a multi-value string slice.
+func IsArrayFieldType(fieldType string) bool {
+	return fieldType == "array" || fieldType == "multiselect"
+}
+
+// OptionConfigKey returns the companion config key storing per-option linked settings.
+func OptionConfigKey(fieldKey string) string {
+	return fieldKey + "__options"
 }
 
 type TaskSpec struct {
@@ -126,6 +150,7 @@ type ConfigAccessor interface {
 	GetInt(key string, fallback int) int
 	GetBool(key string) bool
 	GetStringSlice(key string) []string
+	GetOptionConfigs(key string) map[string]map[string]any
 	RawMap() map[string]any
 	GetSystemConfig(key string) string
 }
