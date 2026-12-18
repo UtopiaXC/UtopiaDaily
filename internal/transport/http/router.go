@@ -211,6 +211,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				scraperEdit.POST("/modules/:id/config", deps.Scraper.SaveConfig)
 				scraperEdit.PUT("/modules/:id/access", deps.Scraper.SaveModuleAccess)
 				scraperEdit.PUT("/modules/:id/proxy", deps.Scraper.SetModuleProxy)
+				scraperEdit.PUT("/modules/:id/timeout", deps.Scraper.SetModuleTimeout)
 				scraperEdit.POST("/modules/:id/test", deps.Scraper.TestConfig)
 				scraperEdit.POST("/modules/:id/tasks/:task/run", deps.Scraper.RunTask)
 				scraperEdit.POST("/modules/:id/actions/:action", deps.Scraper.ExecuteAction)
@@ -239,6 +240,7 @@ func NewRouter(deps RouterDependencies) *gin.Engine {
 				pushEdit.POST("/modules/:id/prepare-env", deps.Push.PrepareEnv)
 				pushEdit.POST("/modules/:id/config", deps.Push.SaveConfig)
 				pushEdit.PUT("/modules/:id/proxy", deps.Push.SetModuleProxy)
+				pushEdit.PUT("/modules/:id/timeout", deps.Push.SetModuleTimeout)
 				pushEdit.POST("/modules/:id/test", deps.Push.TestConfig)
 				pushEdit.POST("/modules/:id/actions/:action", deps.Push.ExecuteAction)
 				if deps.Theme != nil {

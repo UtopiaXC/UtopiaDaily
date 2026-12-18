@@ -517,6 +517,21 @@ export default {
                 };
             }
         },
+        async refreshProxyDrivenConfigs() {
+            try {
+                const cfgRes = await http.get('/api/dashboard/system-config');
+                const fresh = (cfgRes.data || []).find(item => item.key === 'global_proxy_id');
+                if (!fresh) return;
+                this.configs = this.configs.map(item => (
+                    item.key === 'global_proxy_id'
+                        ? { ...item, options: fresh.options || [], value: fresh.value ?? '0' }
+                        : item
+                ));
+                this.originalValues.global_proxy_id = fresh.value ?? '0';
+            } catch (_) {
+                // ignore background option sync errors
+            }
+        },
         async saveProxy() {
             this.savingProxy = true;
             try {
@@ -529,6 +544,7 @@ export default {
                 this.showToast(this.t('common.saved_success'), 'success');
                 const res = await http.get('/api/dashboard/system-config/proxies');
                 this.proxies = Array.isArray(res.data) ? res.data : [];
+                await this.refreshProxyDrivenConfigs();
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             } finally {
@@ -546,6 +562,7 @@ export default {
                 });
                 px.is_enable = Boolean(val);
                 this.showToast(this.t('common.saved_success'), 'success');
+                await this.refreshProxyDrivenConfigs();
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             }
@@ -594,6 +611,7 @@ export default {
                 await http.delete(`/api/dashboard/system-config/proxies/${px.id}`);
                 this.proxies = this.proxies.filter(item => item.id !== px.id);
                 this.showToast(this.t('common.saved_success'), 'success');
+                await this.refreshProxyDrivenConfigs();
             } catch (err) {
                 this.showToast(formatAPIError(err, this.t), 'error');
             }

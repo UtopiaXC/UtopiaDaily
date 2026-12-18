@@ -108,11 +108,15 @@
                                 >
                             </td>
                             <td class="px-4 py-3.5 align-top">
-                                <label class="inline-flex items-center cursor-pointer pt-1">
+                                <label
+                                    class="inline-flex items-center pt-1"
+                                    :class="(!canEdit || !job.module_enabled) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+                                    :title="!job.module_enabled ? t('schedule.enable_module_first') : ''"
+                                >
                                     <input
                                         type="checkbox"
                                         v-model="job.enabled"
-                                        :disabled="!canEdit"
+                                        :disabled="!canEdit || !job.module_enabled"
                                         class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                                     >
                                 </label>
@@ -138,7 +142,8 @@
                             <td v-if="canEdit" class="px-4 py-3.5 align-top whitespace-nowrap text-right">
                                 <button
                                     @click="runJob(job)"
-                                    :disabled="runningId === job.id"
+                                    :disabled="runningId === job.id || !job.module_enabled"
+                                    :title="!job.module_enabled ? t('schedule.enable_module_first') : ''"
                                     class="ui-btn-secondary text-xs py-1 px-2.5"
                                 >
                                     <span class="material-icons text-[14px]" :class="{ 'animate-spin': runningId === job.id }">
@@ -176,11 +181,15 @@
                                 {{ t(job.description_key) }}
                             </div>
                         </div>
-                        <label class="inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                        <label
+                            class="inline-flex items-center gap-1.5 shrink-0"
+                            :class="(!canEdit || !job.module_enabled) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+                            :title="!job.module_enabled ? t('schedule.enable_module_first') : ''"
+                        >
                             <input
                                 type="checkbox"
                                 v-model="job.enabled"
-                                :disabled="!canEdit"
+                                :disabled="!canEdit || !job.module_enabled"
                                 class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
                             >
                         </label>
@@ -218,7 +227,8 @@
                         <button
                             v-if="canEdit"
                             @click="runJob(job)"
-                            :disabled="runningId === job.id"
+                            :disabled="runningId === job.id || !job.module_enabled"
+                            :title="!job.module_enabled ? t('schedule.enable_module_first') : ''"
                             class="ui-btn-secondary text-xs py-1 px-2.5"
                         >
                             <span class="material-icons text-[14px]" :class="{ 'animate-spin': runningId === job.id }">
@@ -508,7 +518,7 @@ export default {
         async runJob(job) {
             this.runningId = job.id;
             try {
-                await http.post(`/api/dashboard/schedule/${job.id}/run`);
+                await http.post(`/api/dashboard/schedule/${job.id}/run`, null, { timeout: 0 });
                 this.showToast(this.t('scraper.task_started'), 'success');
                 await this.fetchJobs();
             } catch (err) {

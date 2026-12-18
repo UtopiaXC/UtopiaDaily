@@ -451,6 +451,51 @@
                             </div>
                         </div>
 
+                        <div class="ui-card">
+                            <div class="ui-card-header flex-wrap gap-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">timer</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                        {{ t('module.timeout.card_title') }}
+                                    </span>
+                                    <n-tooltip trigger="hover" placement="right">
+                                        <template #trigger>
+                                            <span class="material-icons-outlined text-zinc-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] text-[15px] cursor-help">info</span>
+                                        </template>
+                                        <div class="max-w-xs text-xs">{{ t('module.timeout.card_hint') }}</div>
+                                    </n-tooltip>
+                                </div>
+                                <AutoSaveStatus v-if="canEdit" :status="timeoutSaveStatus" :t="t" />
+                            </div>
+                            <div class="p-4 space-y-3">
+                                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        v-model="overrideTimeout"
+                                        :disabled="!canEdit"
+                                        @change="onToggleTimeoutOverride"
+                                        class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
+                                    >
+                                    <span class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ t('module.timeout.override') }}</span>
+                                </label>
+                                <div v-if="overrideTimeout" class="flex flex-wrap items-center gap-2">
+                                    <input
+                                        v-model.number="timeoutSecondsValue"
+                                        type="number"
+                                        min="5"
+                                        max="86400"
+                                        :disabled="!canEdit"
+                                        @change="saveModuleTimeout"
+                                        class="ui-input w-40 font-mono text-sm"
+                                    >
+                                    <span class="text-xs text-slate-500 dark:text-slate-400">{{ t('module.timeout.seconds_unit') }}</span>
+                                </div>
+                                <div v-else class="text-xs text-slate-500 dark:text-slate-400">
+                                    {{ t('module.timeout.follow_system') }}
+                                </div>
+                            </div>
+                        </div>
+
                         <div v-if="getSlotsFor('detail_bottom').length > 0" class="flex flex-col gap-3">
                             <ModuleSlotArea
                                 :items="getSlotsFor('detail_bottom')"
@@ -843,7 +888,10 @@ export default {
             storeOpen: false,
             proxyOptions: [],
             selectedProxyId: 0,
-            proxySaveStatus: 'idle'
+            proxySaveStatus: 'idle',
+            overrideTimeout: false,
+            timeoutSecondsValue: 30,
+            timeoutSaveStatus: 'idle'
         };
     },
     computed: {
@@ -990,6 +1038,7 @@ export default {
             this.hydrating = true;
             this.configSaveStatus = 'idle';
             this.proxySaveStatus = 'idle';
+            this.timeoutSaveStatus = 'idle';
             clearTimeout(this.configSaveTimer);
             try {
                 const [res, proxyRes] = await Promise.all([
@@ -999,6 +1048,9 @@ export default {
                 this.moduleDetail = res.data;
                 this.proxyOptions = Array.isArray(proxyRes?.data) ? proxyRes.data : [];
                 this.selectedProxyId = Number(res.data?.proxy_id || 0);
+                const ts = Number(res.data?.timeout_seconds || 0);
+                this.overrideTimeout = ts > 0;
+                this.timeoutSecondsValue = ts > 0 ? ts : 30;
                 const vals = {};
                 const drafts = {};
                 (res.data?.config || []).forEach(f => {
@@ -1043,7 +1095,7 @@ export default {
             this.externalConfirm.show = false;
             this.enabling = true;
             try {
-                await http.post(`/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/enable`);
+                await http.post(`/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/enable`, null, { timeout: 0 });
                 await this.fetchModules();
                 await this.fetchModuleDetail(this.selectedModule.module_id);
                 this.showToast(this.t('scraper.status.enabled'), 'success');
@@ -1070,7 +1122,7 @@ export default {
             if (!this.selectedModule) return;
             this.preparingEnv = true;
             try {
-                await http.post(`/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/prepare-env`);
+                await http.post(`/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/prepare-env`, null, { timeout: 0 });
                 await this.fetchModules();
                 this.showToast(this.t('scraper.env.ready'), 'success');
             } catch (err) {
@@ -1092,6 +1144,30 @@ export default {
                 this.showToast(this.t('common.saved_success'), 'success');
             } catch (err) {
                 this.proxySaveStatus = 'error';
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
+        onToggleTimeoutOverride() {
+            if (this.overrideTimeout && (!this.timeoutSecondsValue || this.timeoutSecondsValue < 5)) {
+                this.timeoutSecondsValue = 60;
+            }
+            this.saveModuleTimeout();
+        },
+        async saveModuleTimeout() {
+            if (!this.selectedModule || !this.canEdit || this.hydrating) return;
+            const sec = this.overrideTimeout ? Math.max(5, Math.min(86400, parseInt(this.timeoutSecondsValue, 10) || 30)) : null;
+            if (this.overrideTimeout) {
+                this.timeoutSecondsValue = sec;
+            }
+            this.timeoutSaveStatus = 'saving';
+            try {
+                await http.put(`/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/timeout`, {
+                    timeout_seconds: sec
+                });
+                this.timeoutSaveStatus = 'saved';
+                this.showToast(this.t('common.saved_success'), 'success');
+            } catch (err) {
+                this.timeoutSaveStatus = 'error';
                 this.showToast(formatAPIError(err, this.t), 'error');
             }
         },
@@ -1138,7 +1214,8 @@ export default {
                 }
                 const res = await http.post(
                     `/api/dashboard/push/modules/${encodeURIComponent(this.selectedModule.module_id)}/test`,
-                    payload
+                    payload,
+                    { timeout: 0 }
                 );
                 this.testModal.show = false;
                 const result = res.data || {};

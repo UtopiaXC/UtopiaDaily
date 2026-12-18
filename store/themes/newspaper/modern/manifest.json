@@ -3,7 +3,7 @@
   "kind": "newspaper_theme",
   "name": "Modern Minimalist",
   "description": "Clean modern masonry waterfall layout",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "author": "UtopiaXC",
   "entry": "index.html",
   "owns_controls": true,

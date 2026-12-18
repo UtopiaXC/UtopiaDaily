@@ -132,6 +132,9 @@ func main() {
 	authSvc.AttachClassificationService(clsSvc)
 	cfgSvc.AttachClassificationService(clsSvc)
 	proxySvc := service.NewProxyService(proxyRepo, modRepo, bus)
+	proxySvc.AttachConfigRepository(cfgRepo)
+	cfgSvc.AttachProxyService(proxySvc)
+	clsSvc.AttachProxyService(proxySvc)
 	scraperSvc := service.NewScraperService(modRegistry, modRepo, scraperRepo, cfgRepo, classifier, bus)
 	scraperSvc.AttachClassificationService(clsSvc)
 	scraperSvc.AttachRoleRepository(roleRepo)
@@ -151,6 +154,7 @@ func main() {
 	dataSvc.AttachModuleRepository(modRepo)
 	storeSvc := service.NewStoreService(storeRepo, modRepo, themeRepo, scraperSvc, themeSvc, cfg, bus)
 	storeSvc.AttachPushService(pushSvc)
+	storeSvc.AttachProxyService(proxySvc)
 	mcpServer := mcp.NewServer(scraperRepo, clsRepo, modRepo, cfgRepo)
 	mcpSvc := service.NewMCPService(mcpRepo, cfgRepo, mcpServer)
 

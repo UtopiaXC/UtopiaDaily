@@ -38,30 +38,57 @@
       </div>
     </header>
 
-    <nav
-      v-if="config.show_source_filter !== false && (sources.length > 1 || selectedSource !== '')"
-      class="source-filter-bar"
-      aria-label="Sources"
+    <div
+      v-if="config.show_source_filter !== false && (normalizedSourceFilters.length > 1 || selectedSource !== '')"
+      class="source-filter-container"
     >
-      <button
-        type="button"
-        class="filter-pill"
-        :class="{ active: selectedSource === '' }"
-        @click="$emit('select-source', '')"
+      <nav class="source-filter-bar" aria-label="Sources">
+        <button
+          type="button"
+          class="filter-pill"
+          :class="{ active: selectedSource === '' }"
+          @click="$emit('select-source', '')"
+        >
+          {{ t('newspaper.filter_all', 'All Sources') }}
+        </button>
+        <button
+          v-for="src in normalizedSourceFilters"
+          :key="src.id"
+          type="button"
+          class="filter-pill"
+          :class="{ active: selectedSource === src.id }"
+          @click="$emit('select-source', src.id)"
+        >
+          {{ src.label }}
+        </button>
+      </nav>
+
+      <nav
+        v-if="selectedSource !== '' && authors.length > 1"
+        class="author-filter-bar"
+        aria-label="Authors"
       >
-        {{ t('newspaper.filter_all', 'All Sources') }}
-      </button>
-      <button
-        v-for="src in sources"
-        :key="src"
-        type="button"
-        class="filter-pill"
-        :class="{ active: selectedSource === src }"
-        @click="$emit('select-source', src)"
-      >
-        {{ src }}
-      </button>
-    </nav>
+        <span class="author-filter-label">{{ t('newspaper.author_filter_label', 'Author') }}:</span>
+        <button
+          type="button"
+          class="filter-pill filter-pill-sub"
+          :class="{ active: selectedAuthor === '' }"
+          @click="$emit('select-author', '')"
+        >
+          {{ t('newspaper.filter_all_authors', 'All Authors') }}
+        </button>
+        <button
+          v-for="au in authors"
+          :key="au"
+          type="button"
+          class="filter-pill filter-pill-sub"
+          :class="{ active: selectedAuthor === au }"
+          @click="$emit('select-author', au)"
+        >
+          {{ au }}
+        </button>
+      </nav>
+    </div>
 
     <div v-if="loading" class="state-box">
       {{ t('newspaper.loading', 'Loading articles...') }}
@@ -86,7 +113,7 @@
             <span class="channel-count">{{ items.length }}</span>
           </h2>
 
-          <article v-for="item in items" :key="item.id" class="article-entry">
+          <article v-for="(item, idx) in items" :key="item.id || idx" class="article-entry">
             <h3 class="news-title">{{ plainText(item.title) }}</h3>
 
             <div v-if="showTags(item) && item.tags && item.tags.length > 0" class="tags-container">
@@ -120,26 +147,51 @@
               </p>
             </blockquote>
 
-            <div
-              v-if="isHtml(item)"
-              class="article-body"
-              v-html="cleanHtml(item.content)"
-            ></div>
-            <div
-              v-else
-              class="article-body"
-              v-html="mdHtml(item.content || item.summary || '')"
-            ></div>
+            <template v-if="shouldHideBody(item, source + ':' + idx)">
+              <p v-if="collapseInfo(item).preview" class="article-collapsed-preview">{{ collapseInfo(item).preview }}</p>
+              <div class="article-collapse-bar">
+                <button
+                  type="button"
+                  class="article-collapse-btn"
+                  @click="toggleExpand(item, source + ':' + idx)"
+                >
+                  {{ t('newspaper.expand_content', 'Expand') }}
+                </button>
+                <span class="article-collapse-meta">{{ collapsedHintText(collapseInfo(item)) }}</span>
+              </div>
+            </template>
+            <template v-else>
+              <div
+                v-if="isHtml(item)"
+                class="article-body"
+                v-html="cleanHtml(item.content)"
+              ></div>
+              <div
+                v-else
+                class="article-body"
+                v-html="mdHtml(item.content || item.summary || '')"
+              ></div>
 
-            <div v-if="!isHtml(item) && attachments(item).length > 0" class="article-attachments">
-              <img
-                v-for="(att, idx) in attachments(item)"
-                :key="idx"
-                :src="att.url"
-                loading="lazy"
-                :alt="plainText(item.title)"
-              />
-            </div>
+              <div v-if="!isHtml(item) && attachments(item).length > 0" class="article-attachments">
+                <img
+                  v-for="(att, aIdx) in attachments(item)"
+                  :key="aIdx"
+                  :src="att.url"
+                  loading="lazy"
+                  :alt="plainText(item.title)"
+                />
+              </div>
+
+              <div v-if="collapseInfo(item).shouldCollapse" class="article-collapse-bar">
+                <button
+                  type="button"
+                  class="article-collapse-btn"
+                  @click="toggleExpand(item, source + ':' + idx)"
+                >
+                  {{ t('newspaper.collapse_content', 'Collapse') }}
+                </button>
+              </div>
+            </template>
 
             <p v-if="safeUrl(item.from_url)" class="original-link-wrap">
               <a
@@ -161,7 +213,7 @@
       </template>
 
       <template v-else>
-        <article v-for="item in newsList" :key="item.id" class="article-entry">
+        <article v-for="(item, idx) in newsList" :key="item.id || idx" class="article-entry">
           <div v-if="item.source" class="article-source-kicker">{{ item.source }}</div>
           <h3 class="news-title">{{ plainText(item.title) }}</h3>
 
@@ -196,26 +248,51 @@
             </p>
           </blockquote>
 
-          <div
-            v-if="isHtml(item)"
-            class="article-body"
-            v-html="cleanHtml(item.content)"
-          ></div>
-          <div
-            v-else
-            class="article-body"
-            v-html="mdHtml(item.content || item.summary || '')"
-          ></div>
+          <template v-if="shouldHideBody(item, 'list:' + idx)">
+            <p v-if="collapseInfo(item).preview" class="article-collapsed-preview">{{ collapseInfo(item).preview }}</p>
+            <div class="article-collapse-bar">
+              <button
+                type="button"
+                class="article-collapse-btn"
+                @click="toggleExpand(item, 'list:' + idx)"
+              >
+                {{ t('newspaper.expand_content', 'Expand') }}
+              </button>
+              <span class="article-collapse-meta">{{ collapsedHintText(collapseInfo(item)) }}</span>
+            </div>
+          </template>
+          <template v-else>
+            <div
+              v-if="isHtml(item)"
+              class="article-body"
+              v-html="cleanHtml(item.content)"
+            ></div>
+            <div
+              v-else
+              class="article-body"
+              v-html="mdHtml(item.content || item.summary || '')"
+            ></div>
 
-          <div v-if="!isHtml(item) && attachments(item).length > 0" class="article-attachments">
-            <img
-              v-for="(att, idx) in attachments(item)"
-              :key="idx"
-              :src="att.url"
-              loading="lazy"
-              :alt="plainText(item.title)"
-            />
-          </div>
+            <div v-if="!isHtml(item) && attachments(item).length > 0" class="article-attachments">
+              <img
+                v-for="(att, aIdx) in attachments(item)"
+                :key="aIdx"
+                :src="att.url"
+                loading="lazy"
+                :alt="plainText(item.title)"
+              />
+            </div>
+
+            <div v-if="collapseInfo(item).shouldCollapse" class="article-collapse-bar">
+              <button
+                type="button"
+                class="article-collapse-btn"
+                @click="toggleExpand(item, 'list:' + idx)"
+              >
+                {{ t('newspaper.collapse_content', 'Collapse') }}
+              </button>
+            </div>
+          </template>
 
           <p v-if="safeUrl(item.from_url)" class="original-link-wrap">
             <a
@@ -256,7 +333,8 @@ import {
   formatDateTime,
   normalizeThemeOptions,
   buildThemeControlVars,
-  shouldShowDashboardLink
+  shouldShowDashboardLink,
+  articleCollapseMeta
 } from '../utils/render.js'
 
 export default {
@@ -271,7 +349,10 @@ export default {
     newsList: Array,
     groupedNews: Object,
     sources: Array,
+    sourceFilters: { type: Array, default: () => [] },
     selectedSource: String,
+    authors: { type: Array, default: () => [] },
+    selectedAuthor: { type: String, default: '' },
     config: Object,
     languages: Array,
     currentLocale: String,
@@ -283,10 +364,21 @@ export default {
     browserLocaleTag: String,
     t: Function
   },
-  emits: ['select-source', 'change-locale', 'switch-theme', 'retry'],
+  emits: ['select-source', 'select-author', 'change-locale', 'switch-theme', 'retry'],
+  data() {
+    return {
+      expandedMap: {}
+    }
+  },
   computed: {
     themeOptions() {
       return normalizeThemeOptions(this.availableThemes)
+    },
+    normalizedSourceFilters() {
+      if (Array.isArray(this.sourceFilters) && this.sourceFilters.length > 0) {
+        return this.sourceFilters
+      }
+      return (this.sources || []).map((s) => ({ id: s, label: s }))
     },
     controlsStyle() {
       return buildThemeControlVars(this.themeConfig, {
@@ -338,6 +430,25 @@ export default {
     },
     formatTime(iso) {
       return formatDateTime(iso, this.browserLocaleTag)
+    },
+    expandKey(item, fallbackKey) {
+      return String(item?.id || fallbackKey || '')
+    },
+    collapseInfo(item) {
+      return articleCollapseMeta(item, this.config)
+    },
+    shouldHideBody(item, fallbackKey) {
+      const info = this.collapseInfo(item)
+      return info.shouldCollapse && !this.expandedMap[this.expandKey(item, fallbackKey)]
+    },
+    toggleExpand(item, fallbackKey) {
+      const k = this.expandKey(item, fallbackKey)
+      this.expandedMap = { ...this.expandedMap, [k]: !this.expandedMap[k] }
+    },
+    collapsedHintText(info) {
+      return this.t('newspaper.collapsed_hint', '{chars} chars · {images} images')
+        .replace('{chars}', String(info.textLen || 0))
+        .replace('{images}', String(info.imgCount || 0))
     }
   }
 }

@@ -407,6 +407,51 @@
                             </div>
                         </div>
 
+                        <div class="ui-card">
+                            <div class="ui-card-header flex-wrap gap-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-icons text-slate-500 dark:text-slate-400 text-[18px]">timer</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                        {{ t('module.timeout.card_title') }}
+                                    </span>
+                                    <n-tooltip trigger="hover" placement="right">
+                                        <template #trigger>
+                                            <span class="material-icons-outlined text-zinc-400 hover:text-[#18a058] dark:hover:text-[#63e2b7] text-[15px] cursor-help">info</span>
+                                        </template>
+                                        <div class="max-w-xs text-xs">{{ t('module.timeout.card_hint') }}</div>
+                                    </n-tooltip>
+                                </div>
+                                <AutoSaveStatus v-if="canEdit" :status="timeoutSaveStatus" :t="t" />
+                            </div>
+                            <div class="p-4 space-y-3">
+                                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        v-model="overrideTimeout"
+                                        :disabled="!canEdit"
+                                        @change="onToggleTimeoutOverride"
+                                        class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4"
+                                    >
+                                    <span class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ t('module.timeout.override') }}</span>
+                                </label>
+                                <div v-if="overrideTimeout" class="flex flex-wrap items-center gap-2">
+                                    <input
+                                        v-model.number="timeoutSecondsValue"
+                                        type="number"
+                                        min="5"
+                                        max="86400"
+                                        :disabled="!canEdit"
+                                        @change="saveModuleTimeout"
+                                        class="ui-input w-40 font-mono text-sm"
+                                    >
+                                    <span class="text-xs text-slate-500 dark:text-slate-400">{{ t('module.timeout.seconds_unit') }}</span>
+                                </div>
+                                <div v-else class="text-xs text-slate-500 dark:text-slate-400">
+                                    {{ t('module.timeout.follow_system') }}
+                                </div>
+                            </div>
+                        </div>
+
                         <div v-if="canViewClassification" class="ui-card">
                             <div class="ui-card-header">
                                 <div class="flex items-center gap-2">
@@ -571,8 +616,8 @@
                                     <button
                                         v-if="canEdit"
                                         @click="runTask(task.task_key)"
-                                        :disabled="runningTask === task.task_key || (selectedModule.source === 'external' && !selectedModule.env_ready)"
-                                        :title="selectedModule.source === 'external' && !selectedModule.env_ready ? t('scraper.env_required_hint') : ''"
+                                        :disabled="runningTask === task.task_key || !selectedModule.is_enable || (selectedModule.source === 'external' && !selectedModule.env_ready)"
+                                        :title="!selectedModule.is_enable ? t('scraper.enable_required_hint') : (selectedModule.source === 'external' && !selectedModule.env_ready ? t('scraper.env_required_hint') : '')"
                                         class="ui-btn-secondary text-xs py-1.5 px-3 text-[#18a058] dark:text-[#63e2b7] border-emerald-200 dark:border-emerald-900/60 flex-shrink-0"
                                     >
                                         <span class="material-icons text-[15px]" :class="{ 'animate-spin': runningTask === task.task_key }">
@@ -721,7 +766,10 @@ export default {
             savingAccess: false,
             proxyOptions: [],
             selectedProxyId: 0,
-            proxySaveStatus: 'idle'
+            proxySaveStatus: 'idle',
+            overrideTimeout: false,
+            timeoutSecondsValue: 30,
+            timeoutSaveStatus: 'idle'
         };
     },
     computed: {
@@ -919,6 +967,7 @@ export default {
             this.clsSaveStatus = 'idle';
             this.accessSaveStatus = 'idle';
             this.proxySaveStatus = 'idle';
+            this.timeoutSaveStatus = 'idle';
             clearTimeout(this.configSaveTimer);
             clearTimeout(this.clsSaveTimer);
             clearTimeout(this.accessSaveTimer);
@@ -939,6 +988,9 @@ export default {
                 this.roleAccessList = Array.isArray(accessRes?.data) ? accessRes.data : [];
                 this.proxyOptions = Array.isArray(proxyRes?.data) ? proxyRes.data : [];
                 this.selectedProxyId = Number(detailRes.data?.proxy_id || 0);
+                const ts = Number(detailRes.data?.timeout_seconds || 0);
+                this.overrideTimeout = ts > 0;
+                this.timeoutSecondsValue = ts > 0 ? ts : 30;
                 const vals = {};
                 const drafts = {};
                 (detailRes.data?.config || []).forEach(f => {
@@ -1004,7 +1056,7 @@ export default {
             this.externalConfirm.show = false;
             this.enabling = true;
             try {
-                await http.post(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/enable`);
+                await http.post(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/enable`, null, { timeout: 0 });
                 await this.fetchModules();
                 await this.fetchModuleDetail(this.selectedModule.module_id);
                 this.showToast(this.t('scraper.status.enabled'), 'success');
@@ -1031,7 +1083,7 @@ export default {
             if (!this.selectedModule) return;
             this.preparingEnv = true;
             try {
-                await http.post(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/prepare-env`);
+                await http.post(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/prepare-env`, null, { timeout: 0 });
                 await this.fetchModules();
                 this.showToast(this.t('scraper.env.ready'), 'success');
             } catch (err) {
@@ -1089,13 +1141,38 @@ export default {
                 this.saving = false;
             }
         },
+        onToggleTimeoutOverride() {
+            if (this.overrideTimeout && (!this.timeoutSecondsValue || this.timeoutSecondsValue < 5)) {
+                this.timeoutSecondsValue = 60;
+            }
+            this.saveModuleTimeout();
+        },
+        async saveModuleTimeout() {
+            if (!this.selectedModule || !this.canEdit || this.hydrating) return;
+            const sec = this.overrideTimeout ? Math.max(5, Math.min(86400, parseInt(this.timeoutSecondsValue, 10) || 30)) : null;
+            if (this.overrideTimeout) {
+                this.timeoutSecondsValue = sec;
+            }
+            this.timeoutSaveStatus = 'saving';
+            try {
+                await http.put(`/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/timeout`, {
+                    timeout_seconds: sec
+                });
+                this.timeoutSaveStatus = 'saved';
+                this.showToast(this.t('common.saved_success'), 'success');
+            } catch (err) {
+                this.timeoutSaveStatus = 'error';
+                this.showToast(formatAPIError(err, this.t), 'error');
+            }
+        },
         async testModule() {
             if (!this.selectedModule) return;
             this.testing = true;
             try {
                 const res = await http.post(
                     `/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/test`,
-                    this.buildConfigPayload()
+                    this.buildConfigPayload(),
+                    { timeout: 0 }
                 );
                 const result = res.data || {};
                 const baseMsg = this.t(result.message_key, result.success ? this.t('module.test.passed') : this.t('module.test.failed'));
@@ -1158,7 +1235,9 @@ export default {
             this.runningTask = taskKey;
             try {
                 const res = await http.post(
-                    `/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/tasks/${encodeURIComponent(taskKey)}/run`
+                    `/api/dashboard/scraper/modules/${encodeURIComponent(this.selectedModule.module_id)}/tasks/${encodeURIComponent(taskKey)}/run`,
+                    null,
+                    { timeout: 0 }
                 );
                 const fetched = Number(res.data?.fetched ?? 0);
                 const inserted = Number(res.data?.inserted ?? 0);

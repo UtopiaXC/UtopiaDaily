@@ -3,7 +3,7 @@
   "kind": "push_theme",
   "name": "Modern Card Brief",
   "description": "Crisp slate header with card-styled digest blocks",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "author": "UtopiaXC",
   "formats": ["html", "markdown", "text"],
   "configs": [

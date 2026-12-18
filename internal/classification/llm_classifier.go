@@ -19,6 +19,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
 var (
@@ -782,6 +784,16 @@ func (l *LLMClassifier) callOpenAIChat(ctx context.Context, baseURL, apiKey, mod
 	return parsed.Choices[0].Message.Content, nil
 }
 
+func (l *LLMClassifier) clientForContext(ctx context.Context, timeout time.Duration) *http.Client {
+	if cfg, ok := netutil.ProxyConfigFromContext(ctx); ok && cfg.Enabled {
+		return netutil.NewHTTPClientWithProxy(cfg, timeout)
+	}
+	if l != nil && l.client != nil && timeout == l.client.Timeout {
+		return l.client
+	}
+	return &http.Client{Timeout: timeout}
+}
+
 func (l *LLMClassifier) postJSON(ctx context.Context, endpoint, apiKey string, build func(bool) ([]byte, error), flag bool) ([]byte, int, error) {
 	return l.postJSONPayload(ctx, endpoint, apiKey, func() ([]byte, error) {
 		return build(flag)
@@ -801,7 +813,7 @@ func (l *LLMClassifier) postJSONPayload(ctx context.Context, endpoint, apiKey st
 	if strings.TrimSpace(apiKey) != "" {
 		req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(apiKey))
 	}
-	resp, err := l.client.Do(req)
+	resp, err := l.clientForContext(ctx, 120*time.Second).Do(req)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -1643,7 +1655,7 @@ func (l *LLMClassifier) ListOllamaModels(ctx context.Context, baseURL string) ([
 	if err != nil {
 		return nil, err
 	}
-	resp, err := l.client.Do(req)
+	resp, err := l.clientForContext(ctx, 120*time.Second).Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -1707,7 +1719,6 @@ func (l *LLMClassifier) PullOllamaModel(ctx context.Context, baseURL, modelName 
 		})
 	}
 
-	pullClient := &http.Client{Timeout: 0}
 	body, _ := json.Marshal(map[string]any{
 		"name":   modelName,
 		"stream": true,
@@ -1717,7 +1728,7 @@ func (l *LLMClassifier) PullOllamaModel(ctx context.Context, baseURL, modelName 
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := pullClient.Do(req)
+	resp, err := l.clientForContext(pullCtx, 0).Do(req)
 	if err != nil {
 		return err
 	}
@@ -2056,7 +2067,7 @@ func (l *LLMClassifier) callClaudeChat(ctx context.Context, baseURL, apiKey, mod
 	if key := strings.TrimSpace(apiKey); key != "" {
 		req.Header.Set("x-api-key", key)
 	}
-	resp, err := l.client.Do(req)
+	resp, err := l.clientForContext(ctx, 120*time.Second).Do(req)
 	if err != nil {
 		return "", err
 	}
@@ -2155,7 +2166,7 @@ func (l *LLMClassifier) ProbeLLMEndpoint(ctx context.Context, protocol, baseURL,
 		req.Header.Set("anthropic-version", "2023-06-01")
 	}
 
-	resp, err := l.client.Do(req)
+	resp, err := l.clientForContext(ctx, 120*time.Second).Do(req)
 	if err != nil {
 		return nil, err
 	}

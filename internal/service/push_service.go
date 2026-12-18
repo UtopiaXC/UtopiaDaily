@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/common"
 	"github.com/UtopiaXC/UtopiaDaily/internal/event"
@@ -38,6 +40,9 @@ type PushSourceRuleDTO struct {
 	UseTranslatedTitle    bool   `json:"use_translated_title"`
 	UseAISummary          bool   `json:"use_ai_summary"`
 	UseTranslatedSummary  bool   `json:"use_translated_summary"`
+	CollapseLongContent   bool   `json:"collapse_long_content"`
+	MaxContentLength      int    `json:"max_content_length"`
+	MaxImageCount         int    `json:"max_image_count"`
 	SummaryOnly           bool   `json:"summary_only"`
 	TagMatchMode          string `json:"tag_match_mode"`
 	TagIDs                []uint `json:"tag_ids"`
@@ -63,6 +68,9 @@ type UserPushSubscriptionDTO struct {
 	UseTranslatedTitle   bool                `json:"use_translated_title"`
 	UseAISummary         bool                `json:"use_ai_summary"`
 	UseTranslatedSummary bool                `json:"use_translated_summary"`
+	CollapseLongContent  bool                `json:"collapse_long_content"`
+	MaxContentLength     int                 `json:"max_content_length"`
+	MaxImageCount        int                 `json:"max_image_count"`
 	SourceIDs            []string            `json:"source_ids,omitempty"`
 	SourceRules          []PushSourceRuleDTO `json:"source_rules"`
 	LastPushedAt         *time.Time          `json:"last_pushed_at,omitempty"`
@@ -208,7 +216,7 @@ func (s *PushService) ReloadAll() error {
 }
 
 func (s *PushService) PrepareEnv(ctx context.Context, id string) (string, error) {
-	return prepareEnvCommon(ctx, s.reg, s.modRepo, s.bus, module.KindPush, id)
+	return prepareEnvCommon(ctx, s.reg, s.modRepo, s.proxySvc, s.bus, module.KindPush, id)
 }
 
 func (s *PushService) GetModuleDetail(id string) (*ModuleDetailView, error) {
@@ -225,7 +233,7 @@ func (s *PushService) GetModuleDetail(id string) (*ModuleDetailView, error) {
 }
 
 func (s *PushService) EnableModule(ctx context.Context, id string) error {
-	return enableModuleCommon(ctx, s.reg, s.modRepo, s.bus, s.onReload, module.KindPush, id)
+	return enableModuleCommon(ctx, s.reg, s.modRepo, s.cfgRepo, s.proxySvc, s.bus, s.onReload, module.KindPush, id)
 }
 
 func (s *PushService) DisableModule(id string) error {
@@ -248,13 +256,13 @@ func (s *PushService) TestConfig(ctx context.Context, id string, overrides map[s
 	if !ok {
 		return module.TestResult{}, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
-	if s.proxySvc != nil {
-		ctx = s.proxySvc.ResolveContextForModuleID(ctx, id)
-	}
+	modRec, _ := s.modRepo.GetByID(id)
+	testCtx, cancel := applyModuleRuntimeContext(ctx, s.cfgRepo, s.proxySvc, modRec)
+	defer cancel()
 	rows, _ := s.modRepo.GetConfigRows(id)
 	sysMap, _ := s.cfgRepo.GetMap()
 	acc := repository.NewMemoryConfigAccessor(contract.ConfigSchema(), overrides, rows, sysMap)
-	return contract.TestConfig(ctx, acc), nil
+	return contract.TestConfig(testCtx, acc), nil
 }
 
 func (s *PushService) ExecuteAction(ctx context.Context, id, actionKey string, req ModuleActionRequest) (map[string]any, error) {
@@ -272,6 +280,25 @@ func (s *PushService) SetModuleProxy(moduleID string, proxyID *uint) error {
 		}
 	}
 	if err := s.modRepo.SetProxyID(moduleID, proxyID); err != nil {
+		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	return nil
+}
+
+func (s *PushService) SetModuleTimeout(moduleID string, timeoutSeconds *int) error {
+	modRec, err := s.modRepo.GetByID(moduleID)
+	if err != nil || modRec.Kind != module.KindPush {
+		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	if timeoutSeconds != nil && *timeoutSeconds > 0 {
+		v := *timeoutSeconds
+		if v < 5 || v > 86400 {
+			return common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
+		}
+	} else {
+		timeoutSeconds = nil
+	}
+	if err := s.modRepo.SetTimeoutSeconds(moduleID, timeoutSeconds); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	return nil
@@ -360,6 +387,9 @@ func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
 			UseTranslatedTitle:    src.UseTranslatedTitle,
 			UseAISummary:          src.UseAISummary,
 			UseTranslatedSummary:  src.UseTranslatedSummary,
+			CollapseLongContent:   src.CollapseLongContent,
+			MaxContentLength:      src.MaxContentLength,
+			MaxImageCount:         src.MaxImageCount,
 			SummaryOnly:           src.SummaryOnly,
 			TagMatchMode:          matchMode,
 			TagIDs:                tagIDs,
@@ -402,6 +432,9 @@ func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
 		UseTranslatedTitle:   sub.UseTranslatedTitle,
 		UseAISummary:         sub.UseAISummary,
 		UseTranslatedSummary: sub.UseTranslatedSummary,
+		CollapseLongContent:  sub.CollapseLongContent,
+		MaxContentLength:     sub.MaxContentLength,
+		MaxImageCount:        sub.MaxImageCount,
 		SourceIDs:            srcIDs,
 		SourceRules:          rules,
 		LastPushedAt:         sub.LastPushedAt,
@@ -527,6 +560,14 @@ func normalizeSourceRules(dto UserPushSubscriptionDTO) []repository.PushSourceRu
 			if lbOvr < 0 {
 				lbOvr = 0
 			}
+			maxLen := r.MaxContentLength
+			if maxLen < 0 {
+				maxLen = 0
+			}
+			maxImg := r.MaxImageCount
+			if maxImg < 0 {
+				maxImg = 0
+			}
 			out = append(out, repository.PushSourceRuleInput{
 				ScraperModuleID:       id,
 				OverrideGlobal:        r.OverrideGlobal,
@@ -539,6 +580,9 @@ func normalizeSourceRules(dto UserPushSubscriptionDTO) []repository.PushSourceRu
 				UseTranslatedTitle:    r.UseTranslatedTitle,
 				UseAISummary:          r.UseAISummary,
 				UseTranslatedSummary:  r.UseTranslatedSummary,
+				CollapseLongContent:   r.CollapseLongContent,
+				MaxContentLength:      maxLen,
+				MaxImageCount:         maxImg,
 				SummaryOnly:           r.SummaryOnly,
 				TagMatchMode:          matchMode,
 				TagIDs:                dedupUintSlice(r.TagIDs),
@@ -556,11 +600,13 @@ func normalizeSourceRules(dto UserPushSubscriptionDTO) []repository.PushSourceRu
 		}
 		seen[id] = true
 		out = append(out, repository.PushSourceRuleInput{
-			ScraperModuleID: id,
-			ShowTags:        true,
-			ShowSummary:     true,
-			ShowAuthor:      true,
-			TagMatchMode:    "any",
+			ScraperModuleID:  id,
+			MaxContentLength: 200,
+			MaxImageCount:    3,
+			ShowTags:         true,
+			ShowSummary:      true,
+			ShowAuthor:       true,
+			TagMatchMode:     "any",
 		})
 	}
 	return out
@@ -670,6 +716,15 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 		themePtr = &trimmedTheme
 	}
 
+	maxContentLen := dto.MaxContentLength
+	if maxContentLen < 0 {
+		maxContentLen = 0
+	}
+	maxImageCount := dto.MaxImageCount
+	if maxImageCount < 0 {
+		maxImageCount = 0
+	}
+
 	sub := &model.UserPushSubscription{
 		ID:                   dto.ID,
 		UserID:               userID,
@@ -689,6 +744,9 @@ func (s *PushService) buildSubscriptionModel(userID uint, dto UserPushSubscripti
 		UseTranslatedTitle:   dto.UseTranslatedTitle,
 		UseAISummary:         dto.UseAISummary,
 		UseTranslatedSummary: dto.UseTranslatedSummary,
+		CollapseLongContent:  dto.CollapseLongContent,
+		MaxContentLength:     maxContentLen,
+		MaxImageCount:        maxImageCount,
 	}
 	sourceRules := normalizeSourceRules(dto)
 	return sub, channelIDs, schedules, sourceRules, nil
@@ -832,6 +890,13 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 	sub.UseTranslatedTitle = req.UseTranslatedTitle
 	sub.UseAISummary = req.UseAISummary
 	sub.UseTranslatedSummary = req.UseTranslatedSummary
+	sub.CollapseLongContent = req.CollapseLongContent
+	if req.MaxContentLength >= 0 {
+		sub.MaxContentLength = req.MaxContentLength
+	}
+	if req.MaxImageCount >= 0 {
+		sub.MaxImageCount = req.MaxImageCount
+	}
 	rules := normalizeSourceRules(req)
 	isAdmin, allowedSet := s.resolveUserAllowedModules(user.ID)
 	if !isAdmin {
@@ -870,6 +935,9 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 				UseTranslatedTitle:    r.UseTranslatedTitle,
 				UseAISummary:          r.UseAISummary,
 				UseTranslatedSummary:  r.UseTranslatedSummary,
+				CollapseLongContent:   r.CollapseLongContent,
+				MaxContentLength:      r.MaxContentLength,
+				MaxImageCount:         r.MaxImageCount,
 				SummaryOnly:           r.SummaryOnly,
 				TagMatchMode:          r.TagMatchMode,
 				Tags:                  tags,
@@ -898,15 +966,18 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 	}
 
 	type articleEntry struct {
-		result          model.ScraperResult
-		summaryOnly     bool
-		showTags        bool
-		showSummary     bool
-		showAuthor      bool
-		useAITitle      bool
-		useTransTitle   bool
-		useAISummary    bool
-		useTransSummary bool
+		result              model.ScraperResult
+		summaryOnly         bool
+		showTags            bool
+		showSummary         bool
+		showAuthor          bool
+		useAITitle          bool
+		useTransTitle       bool
+		useAISummary        bool
+		useTransSummary     bool
+		collapseLongContent bool
+		maxContentLength    int
+		maxImageCount       int
 	}
 	var merged []articleEntry
 	seenID := make(map[uint]bool)
@@ -925,15 +996,18 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			if !seenID[r.ID] {
 				seenID[r.ID] = true
 				merged = append(merged, articleEntry{
-					result:          r,
-					summaryOnly:     false,
-					showTags:        sub.ShowTags,
-					showSummary:     sub.ShowSummary,
-					showAuthor:      sub.ShowAuthor,
-					useAITitle:      sub.UseAITitle,
-					useTransTitle:   sub.UseTranslatedTitle,
-					useAISummary:    sub.UseAISummary,
-					useTransSummary: sub.UseTranslatedSummary,
+					result:              r,
+					summaryOnly:         false,
+					showTags:            sub.ShowTags,
+					showSummary:         sub.ShowSummary,
+					showAuthor:          sub.ShowAuthor,
+					useAITitle:          sub.UseAITitle,
+					useTransTitle:       sub.UseTranslatedTitle,
+					useAISummary:        sub.UseAISummary,
+					useTransSummary:     sub.UseTranslatedSummary,
+					collapseLongContent: sub.CollapseLongContent,
+					maxContentLength:    sub.MaxContentLength,
+					maxImageCount:       sub.MaxImageCount,
 				})
 			}
 		}
@@ -951,6 +1025,9 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			useTransTitle := sub.UseTranslatedTitle
 			useAISummary := sub.UseAISummary
 			useTransSummary := sub.UseTranslatedSummary
+			collapseLong := sub.CollapseLongContent
+			maxContentLen := sub.MaxContentLength
+			maxImageCount := sub.MaxImageCount
 			if src.OverrideGlobal {
 				if src.LookbackHoursOverride > 0 {
 					lb = src.LookbackHoursOverride
@@ -965,6 +1042,9 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 				useTransTitle = src.UseTranslatedTitle
 				useAISummary = src.UseAISummary
 				useTransSummary = src.UseTranslatedSummary
+				collapseLong = src.CollapseLongContent
+				maxContentLen = src.MaxContentLength
+				maxImageCount = src.MaxImageCount
 			}
 			tagIDs := make([]uint, 0, len(src.Tags))
 			for _, t := range src.Tags {
@@ -979,15 +1059,18 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 				if !seenID[r.ID] {
 					seenID[r.ID] = true
 					merged = append(merged, articleEntry{
-						result:          r,
-						summaryOnly:     src.SummaryOnly,
-						showTags:        showTags,
-						showSummary:     showSummary,
-						showAuthor:      showAuthor,
-						useAITitle:      useAITitle,
-						useTransTitle:   useTransTitle,
-						useAISummary:    useAISummary,
-						useTransSummary: useTransSummary,
+						result:              r,
+						summaryOnly:         src.SummaryOnly,
+						showTags:            showTags,
+						showSummary:         showSummary,
+						showAuthor:          showAuthor,
+						useAITitle:          useAITitle,
+						useTransTitle:       useTransTitle,
+						useAISummary:        useAISummary,
+						useTransSummary:     useTransSummary,
+						collapseLongContent: collapseLong,
+						maxContentLength:    maxContentLen,
+						maxImageCount:       maxImageCount,
 					})
 				}
 			}
@@ -1006,7 +1089,7 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 
 	articles := make([]mailer.DigestArticle, 0, len(merged))
 	for _, entry := range merged {
-		articles = append(articles, toDigestArticleWithDisplay(
+		articles = append(articles, toDigestArticleWithCollapse(
 			entry.result,
 			entry.summaryOnly,
 			entry.showTags,
@@ -1016,6 +1099,9 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			entry.useTransTitle,
 			entry.useAISummary,
 			entry.useTransSummary,
+			entry.collapseLongContent,
+			entry.maxContentLength,
+			entry.maxImageCount,
 		))
 	}
 
@@ -1096,16 +1182,15 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			Articles:  articles,
 			Rendered:  rendered,
 		}
-		pushCtx := ctx
-		if s.proxySvc != nil {
-			pushCtx = s.proxySvc.ResolveContextForModule(ctx, modRec)
-		}
+		pushCtx, cancelPush := applyModuleRuntimeContext(ctx, s.cfgRepo, s.proxySvc, modRec)
 
 		logRecipient := chTarget
 		if logRecipient == "" {
 			logRecipient = chID
 		}
-		if err := contract.Push(pushCtx, "user_digest", acc, payload); err != nil {
+		err = contract.Push(pushCtx, "user_digest", acc, payload)
+		cancelPush()
+		if err != nil {
 			_ = s.pushRepo.CreateDeliveryLog(&model.PushDeliveryLog{
 				UserID:       &uid,
 				PushModuleID: chID,
@@ -1176,6 +1261,60 @@ func toDigestArticle(r model.ScraperResult, summaryOnly bool) mailer.DigestArtic
 }
 
 func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, showTags, showSummary, showAuthor, useAITitle, useTransTitle, useAISummary, useTransSummary bool) mailer.DigestArticle {
+	return toDigestArticleWithCollapse(r, summaryOnly, showTags, showSummary, showAuthor, useAITitle, useTransTitle, useAISummary, useTransSummary, false, 200, 3)
+}
+
+var (
+	digestMdImgRe   = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)`)
+	digestHTMLImgRe = regexp.MustCompile(`(?i)<img[^>]+src\s*=\s*['"]([^'"]+)['"]`)
+	digestHTMLTagRe = regexp.MustCompile(`<[^>]+>`)
+)
+
+func countResultImages(content string, atts []model.ScraperResultAttachment) int {
+	seen := make(map[string]bool)
+	for _, m := range digestMdImgRe.FindAllStringSubmatch(content, -1) {
+		if len(m) > 1 && strings.TrimSpace(m[1]) != "" {
+			seen[strings.TrimSpace(m[1])] = true
+		}
+	}
+	for _, m := range digestHTMLImgRe.FindAllStringSubmatch(content, -1) {
+		if len(m) > 1 && strings.TrimSpace(m[1]) != "" {
+			seen[strings.TrimSpace(m[1])] = true
+		}
+	}
+	for _, att := range atts {
+		if att.MediaType == "" || strings.EqualFold(att.MediaType, "image") {
+			if u := strings.TrimSpace(att.OriginalURL); u != "" {
+				seen[u] = true
+			}
+		}
+	}
+	return len(seen)
+}
+
+func stripPlainBody(raw string) string {
+	s := digestMdImgRe.ReplaceAllString(raw, "")
+	s = digestHTMLTagRe.ReplaceAllString(s, " ")
+	s = strings.Join(strings.Fields(s), " ")
+	return strings.TrimSpace(s)
+}
+
+func truncateRunesDigest(s string, maxLen int) string {
+	if maxLen <= 0 {
+		return ""
+	}
+	runes := []rune(s)
+	if len(runes) <= maxLen {
+		return s
+	}
+	return strings.TrimSpace(string(runes[:maxLen])) + "..."
+}
+
+func toDigestArticleWithCollapse(
+	r model.ScraperResult,
+	summaryOnly, showTags, showSummary, showAuthor, useAITitle, useTransTitle, useAISummary, useTransSummary bool,
+	collapseLongContent bool, maxContentLength, maxImageCount int,
+) mailer.DigestArticle {
 	var tags []string
 	if showTags {
 		tags = make([]string, 0, len(r.ResultTags)*2)
@@ -1210,6 +1349,26 @@ func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, showTags, sh
 	if showAuthor {
 		author = r.Author
 	}
+	imgCount := 0
+	bodyCollapsed := false
+	collapsedPreview := ""
+	if !summaryOnly {
+		imgCount = countResultImages(content, r.Attachments)
+		if collapseLongContent {
+			plain := stripPlainBody(content)
+			textLen := utf8.RuneCountInString(plain)
+			exceedsLen := maxContentLength > 0 && textLen > maxContentLength
+			exceedsImg := maxImageCount > 0 && imgCount > maxImageCount
+			if exceedsLen || exceedsImg {
+				bodyCollapsed = true
+				previewLimit := maxContentLength
+				if previewLimit <= 0 {
+					previewLimit = 200
+				}
+				collapsedPreview = truncateRunesDigest(plain, previewLimit)
+			}
+		}
+	}
 	return mailer.DigestArticle{
 		Title:                    resolved.Title,
 		Summary:                  summary,
@@ -1221,5 +1380,11 @@ func toDigestArticleWithDisplay(r model.ScraperResult, summaryOnly, showTags, sh
 		SummaryOnly:              summaryOnly,
 		ShowSummaryBeforeContent: resolved.ShowSummaryBeforeContent,
 		Tags:                     tags,
+		CollapseLongContent:      collapseLongContent,
+		MaxContentLength:         maxContentLength,
+		MaxImageCount:            maxImageCount,
+		ImageCount:               imgCount,
+		BodyCollapsed:            bodyCollapsed,
+		CollapsedPreview:         collapsedPreview,
 	}
 }

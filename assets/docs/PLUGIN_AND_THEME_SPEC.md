@@ -212,15 +212,19 @@ Because external themes run inside a sandboxed `iframe`, they cannot access auth
    Listen for `window.addEventListener('message', (e) => ...)` where `e.data.type` is `utopia:init` or `utopia:update`. `e.data.payload` contains:
    - `mastheadTitle`, `mastheadSubtitle`, `footerPublisher`
    - `formattedCurrentDate`, `lastUpdatedText`
-   - `news`: Array of articles (`id`, `title`, `summary`, `content`, `content_type`, `render_type`, `source`, `module_id`, `author`, `from_url`, `datetime_released`, `tags`, `attachments`, `quotation`)
+   - `news`: Array of articles (`id`, `title`, `summary`, `content`, `content_type`, `render_type`, `source`, `module_id`, `module_name`, `author`, `from_url`, `datetime_released`, `tags`, `attachments`, `quotation`, `collapse_long_content`, `max_content_length`, `max_image_count`)
    - `groupedNews`: Map of `source -> articles[]`
-   - `sources`: Available source filter list
+   - `sources`: Available source filter label list (compat fallback)
+   - `sourceFilters`: Structured top-level source filter list (`[{ id, label }]`)
    - `selectedSource`: Currently active source filter
-   - `config`: Newspaper display settings (`show_tags`, `show_summary`, `show_author`, `show_source_filter`, `allow_theme_switch`)
+   - `authors`: Distinct secondary author/sub-source filter list when a specific source has multiple authors (`string[]`)
+   - `selectedAuthor`: Currently active secondary author filter
+   - `config`: Newspaper display settings (`show_tags`, `show_summary`, `show_author`, `show_source_filter`, `allow_theme_switch`, `collapse_long_content`, `max_content_length`, `max_image_count`)
    - `themeConfig`: Map of custom values configured by the admin for this theme
    - `themes`, `availableThemes`, `activeTheme`, `dashboardUrl`, `isPreviewMode`, `languages`, `currentLocale`, `messages`, `loading`, `error`
 3. **Interactive Commands** (`iframe -> host`):
    - Filter by source: `window.parent.postMessage({ type: 'utopia:select-source', payload: sourceId }, '*')`
+   - Filter by secondary author: `window.parent.postMessage({ type: 'utopia:select-author', payload: authorName }, '*')`
    - Change language: `window.parent.postMessage({ type: 'utopia:change-locale', payload: 'zh_CN' }, '*')`
    - Switch theme: `window.parent.postMessage({ type: 'utopia:switch-theme', payload: themeId }, '*')`
    - Open dashboard: `window.parent.postMessage({ type: 'utopia:open-dashboard' }, '*')`
@@ -278,7 +282,8 @@ Available context fields inside `template.html`, `template.md`, and `template.tx
 - `.DigestTitle`: User task digest title
 - `.Subject`: Formatted subject line
 - `.GeneratedDate`: `YYYY-MM-DD`
-- `.Articles`: Slice of articles (`Title`, `Summary`, `SourceName`, `Author`, `ExternalURL`, `PublishedAt`)
+- `.Articles`: Slice of articles (`Title`, `Summary`, `Content`, `SourceName`, `Author`, `ExternalURL`, `PublishedAt`, `BodyCollapsed`, `CollapsedPreview`, `ImageCount`)
+- `.SourceGroups`: Slice of source groups (`Anchor`, `Name`, `Count`, `Articles`) for HTML source navigation
 - `.Config`: Map of theme configuration values
 
 Available template helper functions:
@@ -286,3 +291,4 @@ Available template helper functions:
 - `truncate <str> <maxRunes>`
 - `upper <str>`
 - `add <a> <b>`
+- `dict <k1> <v1> ...`

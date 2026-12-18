@@ -16,13 +16,47 @@ import (
 	builtinpush "github.com/UtopiaXC/UtopiaDaily/internal/theme/builtin_push"
 )
 
+type PushSourceGroup struct {
+	Anchor   string
+	Name     string
+	Count    int
+	Articles []mailer.DigestArticle
+}
+
 type PushRenderContext struct {
 	SiteName      string
 	DigestTitle   string
 	Subject       string
 	GeneratedDate string
 	Articles      []mailer.DigestArticle
+	SourceGroups  []PushSourceGroup
 	Config        map[string]any
+}
+
+func buildPushSourceGroups(articles []mailer.DigestArticle) []PushSourceGroup {
+	if len(articles) == 0 {
+		return nil
+	}
+	indexByName := make(map[string]int)
+	groups := make([]PushSourceGroup, 0)
+	for _, art := range articles {
+		name := strings.TrimSpace(art.SourceName)
+		if name == "" {
+			name = "Other"
+		}
+		idx, ok := indexByName[name]
+		if !ok {
+			idx = len(groups)
+			indexByName[name] = idx
+			groups = append(groups, PushSourceGroup{
+				Anchor: fmt.Sprintf("ud-src-%d", idx),
+				Name:   name,
+			})
+		}
+		groups[idx].Articles = append(groups[idx].Articles, art)
+		groups[idx].Count = len(groups[idx].Articles)
+	}
+	return groups
 }
 
 type PushRenderer struct {
@@ -78,6 +112,7 @@ func (pr *PushRenderer) Render(themeID string, siteName, digestTitle string, art
 		Subject:       subject,
 		GeneratedDate: time.Now().Format("2006-01-02"),
 		Articles:      articles,
+		SourceGroups:  buildPushSourceGroups(articles),
 		Config:        cfgMap,
 	}
 
@@ -115,6 +150,7 @@ func (pr *PushRenderer) renderFile(desc Descriptor, filename string, isHTML bool
 			"truncate":      truncateStr,
 			"upper":         strings.ToUpper,
 			"add":           func(a, b int) int { return a + b },
+			"dict":          templateDict,
 		}).Parse(string(raw))
 		if err != nil {
 			return "", err
@@ -130,6 +166,7 @@ func (pr *PushRenderer) renderFile(desc Descriptor, filename string, isHTML bool
 		"truncate":      truncateStr,
 		"upper":         strings.ToUpper,
 		"add":           func(a, b int) int { return a + b },
+		"dict":          templateDict,
 	}).Parse(string(raw))
 	if err != nil {
 		return "", err
@@ -138,6 +175,15 @@ func (pr *PushRenderer) renderFile(desc Descriptor, filename string, isHTML bool
 		return "", err
 	}
 	return buf.String(), nil
+}
+
+func templateDict(values ...any) map[string]any {
+	out := make(map[string]any, len(values)/2)
+	for i := 0; i+1 < len(values); i += 2 {
+		key := fmt.Sprintf("%v", values[i])
+		out[key] = values[i+1]
+	}
+	return out
 }
 
 func findConfigSpec(specs []module.ConfigFieldSpec, key string) (module.ConfigFieldSpec, bool) {

@@ -46,10 +46,13 @@
       :footer-publisher="footerPublisher"
       :formatted-current-date="formattedCurrentDate"
       :last-updated-text="lastUpdatedText"
-      :news-list="newsList"
+      :news-list="filteredNewsList"
       :grouped-news="groupedNews"
-      :sources="sources"
+      :sources="topSourceLabels"
+      :source-filters="topSources"
       :selected-source="selectedSource"
+      :authors="availableAuthors"
+      :selected-author="selectedAuthor"
       :config="newsConfig"
       :languages="languages"
       :current-locale="currentLocale"
@@ -61,6 +64,7 @@
       :browser-locale-tag="browserLocaleTag"
       :t="t"
       @select-source="selectSource"
+      @select-author="selectAuthor"
       @change-locale="changeLocale"
       @switch-theme="switchTheme"
       @retry="fetchNews"
@@ -138,7 +142,9 @@ export default {
       currentLocale: 'en_US',
       messages: {},
       sources: [],
+      sourceModules: [],
       selectedSource: '',
+      selectedAuthor: '',
       newsList: [],
       lastFetchedAt: null
     }
@@ -234,10 +240,47 @@ export default {
         return ''
       }
     },
+    topSources() {
+      const list = Array.isArray(this.sourceModules) && this.sourceModules.length > 0
+        ? this.sourceModules.map((sm) => ({
+            id: String(sm.id || ''),
+            label: this.t(sm.name, sm.id || '')
+          }))
+        : (this.sources || []).map((src) => ({ id: src, label: src }))
+      return list
+        .filter((s) => s.id)
+        .sort((a, b) => a.label.localeCompare(b.label, this.browserLocaleTag))
+    },
+    topSourceLabels() {
+      return this.topSources.map((s) => s.label)
+    },
+    selectedSourceLabel() {
+      if (!this.selectedSource) return ''
+      const found = this.topSources.find((s) => s.id === this.selectedSource)
+      return found ? found.label : this.selectedSource
+    },
+    availableAuthors() {
+      if (!this.selectedSource) return []
+      const modLabel = this.selectedSourceLabel
+      const seen = new Set()
+      for (const item of this.newsList) {
+        const key = this.resolveArticleAuthorLabel(item, modLabel)
+        if (key) seen.add(key)
+      }
+      if (seen.size <= 1) return []
+      return Array.from(seen).sort((a, b) => a.localeCompare(b, this.browserLocaleTag))
+    },
+    filteredNewsList() {
+      if (!this.selectedSource || !this.selectedAuthor) {
+        return this.newsList
+      }
+      const modLabel = this.selectedSourceLabel
+      return this.newsList.filter((item) => this.resolveArticleAuthorLabel(item, modLabel) === this.selectedAuthor)
+    },
     groupedNews() {
       const groups = {}
-      for (const item of this.newsList) {
-        const key = item.source || item.module_id || 'Unknown'
+      for (const item of this.filteredNewsList) {
+        const key = this.resolveTopSourceLabel(item)
         if (!groups[key]) {
           groups[key] = []
         }
@@ -275,6 +318,20 @@ export default {
     t(key, fallback) {
       return this.messages[key] || fallback || key
     },
+    resolveTopSourceLabel(item) {
+      if (item?.module_name) {
+        return this.t(item.module_name, item.module_id || item.source || 'Unknown')
+      }
+      return item?.source || item?.module_id || 'Unknown'
+    },
+    resolveArticleAuthorLabel(item, modLabelOverride) {
+      const author = String(item?.author || '').trim()
+      if (author) return author
+      const modLabel = modLabelOverride || this.resolveTopSourceLabel(item)
+      const src = String(item?.source || '').trim()
+      if (src && src !== modLabel && src !== item?.module_id) return src
+      return ''
+    },
     buildBridgePayload() {
       return {
         mastheadTitle: this.mastheadTitle,
@@ -282,10 +339,13 @@ export default {
         footerPublisher: this.footerPublisher,
         formattedCurrentDate: this.formattedCurrentDate,
         lastUpdatedText: this.lastUpdatedText,
-        news: this.newsList,
+        news: this.filteredNewsList,
         groupedNews: this.groupedNews,
-        sources: this.sources,
+        sources: this.topSourceLabels,
+        sourceFilters: this.topSources,
         selectedSource: this.selectedSource,
+        authors: this.availableAuthors,
+        selectedAuthor: this.selectedAuthor,
         config: this.newsConfig,
         themeConfig: this.activeThemeConfig,
         themes: this.availableThemes,
@@ -340,6 +400,9 @@ export default {
           break
         case 'utopia:select-source':
           this.selectSource(String(msg.payload || ''))
+          break
+        case 'utopia:select-author':
+          this.selectAuthor(String(msg.payload || ''))
           break
         case 'utopia:change-locale':
           this.changeLocale(String(msg.payload || 'en_US'))
@@ -477,9 +540,27 @@ export default {
       this.postToThemeFrame('utopia:update')
     },
     async selectSource(source) {
-      if (this.selectedSource === source && !this.error) return
-      this.selectedSource = source
+      let target = String(source || '').trim()
+      if (target) {
+        const matched = this.topSources.find((s) => s.id === target || s.label === target)
+        if (matched) target = matched.id
+      }
+      if (this.selectedSource === target && !this.error) {
+        if (this.selectedAuthor) {
+          this.selectedAuthor = ''
+          this.postToThemeFrame('utopia:update')
+        }
+        return
+      }
+      this.selectedSource = target
+      this.selectedAuthor = ''
       await this.fetchNews()
+    },
+    selectAuthor(author) {
+      const next = String(author || '').trim()
+      if (this.selectedAuthor === next) return
+      this.selectedAuthor = next
+      this.postToThemeFrame('utopia:update')
     },
     async tryRefreshAccessToken() {
       const refreshToken = getStoredToken(REFRESH_KEY)
@@ -550,7 +631,15 @@ export default {
         if (Array.isArray(data.sources)) {
           this.sources = data.sources
         }
+        if (Array.isArray(data.source_modules)) {
+          this.sourceModules = data.source_modules
+        } else {
+          this.sourceModules = []
+        }
         this.newsList = Array.isArray(data.news) ? data.news : []
+        if (this.selectedAuthor && !this.availableAuthors.includes(this.selectedAuthor)) {
+          this.selectedAuthor = ''
+        }
         this.lastFetchedAt = new Date()
       } catch (err) {
         this.error = err?.message || this.t('newspaper.load_error', 'Failed to load articles')

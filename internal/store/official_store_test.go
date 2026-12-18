@@ -27,19 +27,23 @@ func TestOfficialStoreIndexAndOnlineInstall(t *testing.T) {
 	}
 
 	var rssItem, modernTheme *StoreItem
-	updatedV3 := map[string]bool{
-		"bangumi_anime":               true,
-		"bilibili_ranking_and_update": true,
-		"feed":                        true,
-		"modern":                      true,
+	expectedMeta := map[string]struct {
+		version string
+		minCore string
+	}{
+		"bangumi_anime":               {version: "0.0.3", minCore: "0.2.2"},
+		"bilibili_ranking_and_update": {version: "0.0.3", minCore: "0.2.2"},
+		"feed":                        {version: "0.0.4", minCore: "0.2.3"},
+		"modern":                      {version: "0.0.4", minCore: "0.2.3"},
+		"push_modern":                 {version: "0.0.2", minCore: "0.2.3"},
 	}
 	for i := range idx.Items {
 		it := &idx.Items[i]
 		expectedVer := "0.0.1"
-		if updatedV3[it.ID] {
-			expectedVer = "0.0.3"
-			if it.MinCoreVersion != "0.2.2" {
-				t.Fatalf("expected item %s min_core_version 0.2.2, got %s", it.ID, it.MinCoreVersion)
+		if meta, ok := expectedMeta[it.ID]; ok {
+			expectedVer = meta.version
+			if it.MinCoreVersion != meta.minCore {
+				t.Fatalf("expected item %s min_core_version %s, got %s", it.ID, meta.minCore, it.MinCoreVersion)
 			}
 		}
 		if it.Version != expectedVer {

@@ -109,8 +109,12 @@ type ScheduleBatchUpdateItem struct {
 }
 
 func (s *ScheduleService) UpdateJob(id uint, cronExpr string, enabled bool) error {
-	if _, err := s.modRepo.GetScheduleJob(id); err != nil {
+	job, err := s.modRepo.GetScheduleJob(id)
+	if err != nil {
 		return common.NewAPIError(http.StatusNotFound, common.ErrScheduleTaskNotFound)
+	}
+	if enabled && (job.Module == nil || !job.Module.Enabled) {
+		return common.NewAPIError(http.StatusPreconditionFailed, common.ErrModuleNotEnabled)
 	}
 	if err := scheduler.ValidateCron(cronExpr); err != nil {
 		return common.NewAPIError(http.StatusBadRequest, common.ErrScheduleCronInvalid)
@@ -126,8 +130,12 @@ func (s *ScheduleService) UpdateJob(id uint, cronExpr string, enabled bool) erro
 
 func (s *ScheduleService) BatchUpdateJobs(items []ScheduleBatchUpdateItem) error {
 	for _, it := range items {
-		if _, err := s.modRepo.GetScheduleJob(it.ID); err != nil {
+		job, err := s.modRepo.GetScheduleJob(it.ID)
+		if err != nil {
 			return common.NewAPIError(http.StatusNotFound, common.ErrScheduleTaskNotFound)
+		}
+		if it.Enabled && (job.Module == nil || !job.Module.Enabled) {
+			return common.NewAPIError(http.StatusPreconditionFailed, common.ErrModuleNotEnabled)
 		}
 		if err := scheduler.ValidateCron(it.CronExpr); err != nil {
 			return common.NewAPIError(http.StatusBadRequest, common.ErrScheduleCronInvalid)
@@ -149,10 +157,10 @@ func (s *ScheduleService) TriggerJob(ctx context.Context, id uint) error {
 	if err != nil {
 		return common.NewAPIError(http.StatusNotFound, common.ErrScheduleTaskNotFound)
 	}
-	kind := module.KindScraper
-	if job.Module != nil {
-		kind = job.Module.Kind
+	if job.Module == nil || !job.Module.Enabled {
+		return common.NewAPIError(http.StatusPreconditionFailed, common.ErrModuleNotEnabled)
 	}
+	kind := job.Module.Kind
 	return s.dispatcher.ExecuteModuleTask(WithScheduleTrigger(ctx, "manual"), kind, job.ModuleID, job.TaskKey)
 }
 

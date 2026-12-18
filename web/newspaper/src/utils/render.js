@@ -254,3 +254,42 @@ export function shouldShowDashboardLink(themeConfig) {
   return true
 }
 
+export function countArticleImages(item) {
+  if (!item) return 0
+  const raw = String(item.content || '')
+  const htmlMatches = raw.match(/<img\b/gi)
+  const mdMatches = isHtmlArticle(item) ? null : raw.match(/!\[[^\]]*\]\([^)]+\)/g)
+  const extraAtts = isHtmlArticle(item) ? 0 : imageAttachments(item).length
+  return (htmlMatches ? htmlMatches.length : 0) + (mdMatches ? mdMatches.length : 0) + extraAtts
+}
+
+export function articleCollapseMeta(item, config) {
+  const enabled = typeof item?.collapse_long_content === 'boolean'
+    ? item.collapse_long_content
+    : Boolean(config?.collapse_long_content)
+  const maxLen = typeof item?.max_content_length === 'number'
+    ? item.max_content_length
+    : (Number(config?.max_content_length) || 200)
+  const maxImgs = typeof item?.max_image_count === 'number'
+    ? item.max_image_count
+    : (Number(config?.max_image_count) || 3)
+
+  const bodySource = isHtmlArticle(item)
+    ? String(item?.content || '').replace(/<[^>]+>/g, ' ')
+    : String(item?.content || item?.summary || '')
+  const plain = stripMarkdownPlain(bodySource)
+  const chars = Array.from(plain)
+  const textLen = chars.length
+  const imgCount = countArticleImages(item)
+  const exceedsLen = maxLen > 0 && textLen > maxLen
+  const exceedsImgs = maxImgs > 0 && imgCount > maxImgs
+  const shouldCollapse = Boolean(enabled && (exceedsLen || exceedsImgs))
+  let preview = ''
+  if (shouldCollapse && textLen > 0) {
+    preview = exceedsLen
+      ? chars.slice(0, maxLen).join('').trim() + '...'
+      : plain
+  }
+  return { shouldCollapse, textLen, imgCount, preview }
+}
+

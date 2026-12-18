@@ -170,6 +170,48 @@ func (r *ModuleRepository) ListByKind(kind string) ([]model.Module, error) {
 	return list, err
 }
 
+func (r *ModuleRepository) DeleteModuleCascade(moduleID string) error {
+	id := strings.TrimSpace(moduleID)
+	if id == "" {
+		return nil
+	}
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if tx.Migrator().HasTable(&model.ModuleConfigItem{}) && tx.Migrator().HasTable(&model.ModuleConfig{}) {
+			sub := tx.Model(&model.ModuleConfig{}).Select("id").Where("module_id = ?", id)
+			if err := tx.Where("module_config_id IN (?)", sub).Delete(&model.ModuleConfigItem{}).Error; err != nil {
+				return err
+			}
+		}
+		for _, spec := range []struct {
+			model any
+			col   string
+		}{
+			{&model.ScheduleJob{}, "module_id"},
+			{&model.RoleModuleAccess{}, "module_id"},
+			{&model.NewspaperModuleTag{}, "module_id"},
+			{&model.NewspaperModuleConfig{}, "module_id"},
+			{&model.ModuleClassificationConfig{}, "module_id"},
+			{&model.ClassificationTask{}, "module_id"},
+			{&model.UserPushChannel{}, "push_module_id"},
+			{&model.UserPushSourceTag{}, "scraper_module_id"},
+			{&model.UserPushSource{}, "scraper_module_id"},
+			{&model.ModuleConfig{}, "module_id"},
+		} {
+			if tx.Migrator().HasTable(spec.model) {
+				if err := tx.Where(spec.col+" = ?", id).Delete(spec.model).Error; err != nil {
+					return err
+				}
+			}
+		}
+		if tx.Migrator().HasTable(&model.ScraperResult{}) {
+			if err := tx.Where("module_id = ?", id).Delete(&model.ScraperResult{}).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Where("id = ?", id).Delete(&model.Module{}).Error
+	})
+}
+
 func (r *ModuleRepository) ReconcileMissingModules(loadedIDs map[string]bool) error {
 	var mods []model.Module
 	if err := r.db.Find(&mods).Error; err != nil {
@@ -178,6 +220,12 @@ func (r *ModuleRepository) ReconcileMissingModules(loadedIDs map[string]bool) er
 	now := time.Now().UTC()
 	for _, m := range mods {
 		if loadedIDs[m.ID] {
+			continue
+		}
+		if m.Source == model.ModuleSourceExternal {
+			if err := r.DeleteModuleCascade(m.ID); err != nil {
+				return err
+			}
 			continue
 		}
 		if m.Source == model.ModuleSourceBuiltin || m.Enabled {
@@ -209,6 +257,18 @@ func (r *ModuleRepository) SetProxyID(id string, proxyID *uint) error {
 	return r.db.Model(&model.Module{}).Where("id = ?", id).Updates(map[string]any{
 		"proxy_id":   val,
 		"updated_at": time.Now().UTC(),
+	}).Error
+}
+
+func (r *ModuleRepository) SetTimeoutSeconds(id string, timeoutSeconds *int) error {
+	var val any
+	if timeoutSeconds != nil && *timeoutSeconds > 0 {
+		v := *timeoutSeconds
+		val = v
+	}
+	return r.db.Model(&model.Module{}).Where("id = ?", id).Updates(map[string]any{
+		"timeout_seconds": val,
+		"updated_at":      time.Now().UTC(),
 	}).Error
 }
 

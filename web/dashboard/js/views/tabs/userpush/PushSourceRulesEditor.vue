@@ -211,6 +211,44 @@
                                 >
                                 <span>{{ t('user_push.use_translated_summary') }}</span>
                             </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                <input
+                                    type="checkbox"
+                                    :checked="Boolean(ruleFor(mod.module_id).collapse_long_content)"
+                                    @change="updateRule(mod.module_id, 'collapse_long_content', $event.target.checked)"
+                                    class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0"
+                                >
+                                <span>{{ t('user_push.collapse_long_content') }}</span>
+                            </label>
+                        </div>
+
+                        <div v-if="ruleFor(mod.module_id).collapse_long_content" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                    {{ t('user_push.max_content_length') }}
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="20000"
+                                    :value="ruleFor(mod.module_id).max_content_length ?? 200"
+                                    @input="updateRule(mod.module_id, 'max_content_length', Math.max(0, parseInt($event.target.value, 10) || 0))"
+                                    class="ui-input py-1 text-xs font-mono"
+                                >
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                    {{ t('user_push.max_image_count') }}
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    :value="ruleFor(mod.module_id).max_image_count ?? 3"
+                                    @input="updateRule(mod.module_id, 'max_image_count', Math.max(0, parseInt($event.target.value, 10) || 0))"
+                                    class="ui-input py-1 text-xs font-mono"
+                                >
+                            </div>
                         </div>
                     </div>
 
@@ -264,6 +302,9 @@ export default {
                 use_translated_title: false,
                 use_ai_summary: false,
                 use_translated_summary: false,
+                collapse_long_content: false,
+                max_content_length: 200,
+                max_image_count: 3,
                 summary_only: false,
                 tag_match_mode: 'any',
                 tag_ids: []
@@ -295,6 +336,9 @@ export default {
                         use_translated_title: false,
                         use_ai_summary: false,
                         use_translated_summary: false,
+                        collapse_long_content: false,
+                        max_content_length: 200,
+                        max_image_count: 3,
                         summary_only: false,
                         tag_match_mode: 'any',
                         tag_ids: []
@@ -324,7 +368,10 @@ export default {
                     use_ai_title: Boolean(g.use_ai_title),
                     use_translated_title: Boolean(g.use_translated_title),
                     use_ai_summary: Boolean(g.use_ai_summary),
-                    use_translated_summary: Boolean(g.use_translated_summary)
+                    use_translated_summary: Boolean(g.use_translated_summary),
+                    collapse_long_content: Boolean(g.collapse_long_content),
+                    max_content_length: Number.isFinite(Number(g.max_content_length)) ? Number(g.max_content_length) : 200,
+                    max_image_count: Number.isFinite(Number(g.max_image_count)) ? Number(g.max_image_count) : 3
                 };
             });
             this.$emit('update:modelValue', next);

@@ -51,6 +51,7 @@ type ProxyOptionView struct {
 type ProxyService struct {
 	proxyRepo *repository.ProxyRepository
 	modRepo   *repository.ModuleRepository
+	cfgRepo   *repository.ConfigRepository
 	bus       *event.Bus
 }
 
@@ -60,6 +61,10 @@ func NewProxyService(proxyRepo *repository.ProxyRepository, modRepo *repository.
 		modRepo:   modRepo,
 		bus:       bus,
 	}
+}
+
+func (s *ProxyService) AttachConfigRepository(cfgRepo *repository.ConfigRepository) {
+	s.cfgRepo = cfgRepo
 }
 
 func (s *ProxyService) List() ([]model.NetworkProxy, error) {
@@ -183,6 +188,11 @@ func (s *ProxyService) Delete(id uint) error {
 	if err := s.proxyRepo.Delete(id); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
+	if s.cfgRepo != nil {
+		if rawGlobal, err := s.cfgRepo.Get("global_proxy_id"); err == nil && strings.TrimSpace(rawGlobal) == strconv.FormatUint(uint64(id), 10) {
+			_ = s.cfgRepo.Set("global_proxy_id", "0")
+		}
+	}
 	return nil
 }
 
@@ -263,31 +273,73 @@ func resolveProxyHostPort(parsed *url.URL) string {
 	return net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(defaultPort))
 }
 
-// ResolveContextForModule returns a context configured with the module's bound outbound proxy,
-// or the original context untouched if no proxy is bound or the bound proxy is disabled.
-func (s *ProxyService) ResolveContextForModule(ctx context.Context, mod *model.Module) context.Context {
-	if s == nil || s.proxyRepo == nil || mod == nil || mod.ProxyID == nil || *mod.ProxyID == 0 {
-		return ctx
+// ResolveGlobalProxyConfig returns the active system-wide global proxy configuration, if enabled.
+func (s *ProxyService) ResolveGlobalProxyConfig() (netutil.ProxyConfig, bool) {
+	if s == nil || s.proxyRepo == nil || s.cfgRepo == nil {
+		return netutil.ProxyConfig{}, false
 	}
-	p, err := s.proxyRepo.GetByID(*mod.ProxyID)
+	rawID, err := s.cfgRepo.Get("global_proxy_id")
+	if err != nil {
+		return netutil.ProxyConfig{}, false
+	}
+	id64, err := strconv.ParseUint(strings.TrimSpace(rawID), 10, 64)
+	if err != nil || id64 == 0 {
+		return netutil.ProxyConfig{}, false
+	}
+	p, err := s.proxyRepo.GetByID(uint(id64))
 	if err != nil || p == nil || !p.Enabled || strings.TrimSpace(p.ProxyURL) == "" {
-		return ctx
+		return netutil.ProxyConfig{}, false
 	}
-	return netutil.WithProxyConfig(ctx, netutil.ProxyConfig{
+	return netutil.ProxyConfig{
 		Enabled: true,
 		URL:     p.ProxyURL,
 		NoProxy: p.NoProxy,
-	})
+	}, true
 }
 
-// ResolveContextForModuleID loads module metadata and attaches any enabled module proxy to ctx.
+// ResolveContextForGlobal attaches the system-wide global proxy to ctx when configured and active.
+func (s *ProxyService) ResolveContextForGlobal(ctx context.Context) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if existing, ok := netutil.ProxyConfigFromContext(ctx); ok && existing.Enabled {
+		return ctx
+	}
+	cfg, ok := s.ResolveGlobalProxyConfig()
+	if !ok {
+		return ctx
+	}
+	return netutil.WithProxyConfig(ctx, cfg)
+}
+
+// ResolveContextForModule returns a context configured with the module's bound outbound proxy,
+// falling back to the active system global proxy when the module has no dedicated proxy bound.
+func (s *ProxyService) ResolveContextForModule(ctx context.Context, mod *model.Module) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if s != nil && s.proxyRepo != nil && mod != nil && mod.ProxyID != nil && *mod.ProxyID > 0 {
+		p, err := s.proxyRepo.GetByID(*mod.ProxyID)
+		if err == nil && p != nil && p.Enabled && strings.TrimSpace(p.ProxyURL) != "" {
+			return netutil.WithProxyConfig(ctx, netutil.ProxyConfig{
+				Enabled: true,
+				URL:     p.ProxyURL,
+				NoProxy: p.NoProxy,
+			})
+		}
+	}
+	return s.ResolveContextForGlobal(ctx)
+}
+
+// ResolveContextForModuleID loads module metadata and attaches any enabled module proxy (or global proxy) to ctx.
 func (s *ProxyService) ResolveContextForModuleID(ctx context.Context, moduleID string) context.Context {
-	if s == nil || s.modRepo == nil || moduleID == "" {
+	if s == nil {
 		return ctx
 	}
-	mod, err := s.modRepo.GetByID(moduleID)
-	if err != nil {
-		return ctx
+	if s.modRepo != nil && moduleID != "" {
+		if mod, err := s.modRepo.GetByID(moduleID); err == nil {
+			return s.ResolveContextForModule(ctx, mod)
+		}
 	}
-	return s.ResolveContextForModule(ctx, mod)
+	return s.ResolveContextForGlobal(ctx)
 }

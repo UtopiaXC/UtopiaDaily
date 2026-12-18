@@ -38,6 +38,9 @@ type githubReleaseEntry struct {
 }
 
 func (s *ConfigService) CheckSystemUpdate(ctx context.Context, includePrerelease bool) (*UpdateCheckResult, error) {
+	if s.proxySvc != nil {
+		ctx = s.proxySvc.ResolveContextForGlobal(ctx)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubReleasesAPIURL, nil)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrOperationFailed)
@@ -45,7 +48,7 @@ func (s *ConfigService) CheckSystemUpdate(ctx context.Context, includePrerelease
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", fmt.Sprintf("UtopiaDaily/%s", config.Version))
 
-	client := netutil.NewHTTPClient(10 * time.Second)
+	client := netutil.NewHTTPClientWithContext(ctx, 10*time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrOperationFailed, map[string]any{"detail": err.Error()})

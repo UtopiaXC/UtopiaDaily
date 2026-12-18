@@ -221,6 +221,27 @@
                                         <input type="checkbox" v-model="form.use_translated_summary" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
                                         <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.use_translated_summary') }}</span>
                                     </label>
+                                    <label class="p-2.5 rounded-md border border-slate-200 dark:border-white/[0.09] bg-slate-50/50 dark:bg-[#18181c]/60 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="form.collapse_long_content" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] focus:ring-emerald-500 h-4 w-4 shrink-0">
+                                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ t('user_push.collapse_long_content') }}</span>
+                                    </label>
+                                </div>
+
+                                <div v-if="form.collapse_long_content" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                            {{ t('user_push.max_content_length') }}
+                                            <span class="text-[11px] font-normal text-slate-400">({{ t('user_push.threshold_zero_hint') }})</span>
+                                        </label>
+                                        <input v-model.number="form.max_content_length" type="number" min="0" max="20000" class="ui-input font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                            {{ t('user_push.max_image_count') }}
+                                            <span class="text-[11px] font-normal text-slate-400">({{ t('user_push.threshold_zero_hint') }})</span>
+                                        </label>
+                                        <input v-model.number="form.max_image_count" type="number" min="0" max="100" class="ui-input font-mono">
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -390,6 +411,9 @@ function defaultForm(moduleId, userEmail) {
         use_translated_title: false,
         use_ai_summary: false,
         use_translated_summary: false,
+        collapse_long_content: false,
+        max_content_length: 200,
+        max_image_count: 3,
         source_rules: []
     };
 }
@@ -454,7 +478,10 @@ export default {
                 use_ai_title: Boolean(this.form.use_ai_title),
                 use_translated_title: Boolean(this.form.use_translated_title),
                 use_ai_summary: Boolean(this.form.use_ai_summary),
-                use_translated_summary: Boolean(this.form.use_translated_summary)
+                use_translated_summary: Boolean(this.form.use_translated_summary),
+                collapse_long_content: Boolean(this.form.collapse_long_content),
+                max_content_length: Math.max(0, Number(this.form.max_content_length) || 0),
+                max_image_count: Math.max(0, Number(this.form.max_image_count) || 0)
             };
         },
         hasActiveForm() {
@@ -522,6 +549,9 @@ export default {
                     use_translated_title: Boolean(r.use_translated_title),
                     use_ai_summary: Boolean(r.use_ai_summary),
                     use_translated_summary: Boolean(r.use_translated_summary),
+                    collapse_long_content: Boolean(r.collapse_long_content),
+                    max_content_length: typeof r.max_content_length === 'number' ? r.max_content_length : 200,
+                    max_image_count: typeof r.max_image_count === 'number' ? r.max_image_count : 3,
                     summary_only: Boolean(r.summary_only),
                     tag_match_mode: r.tag_match_mode === 'all' ? 'all' : 'any',
                     tag_ids: Array.isArray(r.tag_ids) ? [...r.tag_ids] : []
@@ -538,6 +568,9 @@ export default {
                     use_translated_title: false,
                     use_ai_summary: false,
                     use_translated_summary: false,
+                    collapse_long_content: false,
+                    max_content_length: 200,
+                    max_image_count: 3,
                     summary_only: false,
                     tag_match_mode: 'any',
                     tag_ids: []
@@ -568,6 +601,9 @@ export default {
                 use_translated_title: Boolean(sub.use_translated_title),
                 use_ai_summary: Boolean(sub.use_ai_summary),
                 use_translated_summary: Boolean(sub.use_translated_summary),
+                collapse_long_content: Boolean(sub.collapse_long_content),
+                max_content_length: typeof sub.max_content_length === 'number' ? sub.max_content_length : 200,
+                max_image_count: typeof sub.max_image_count === 'number' ? sub.max_image_count : 3,
                 source_rules: rules
             };
         },
@@ -606,6 +642,9 @@ export default {
                 use_translated_title: Boolean(this.form.use_translated_title),
                 use_ai_summary: Boolean(this.form.use_ai_summary),
                 use_translated_summary: Boolean(this.form.use_translated_summary),
+                collapse_long_content: Boolean(this.form.collapse_long_content),
+                max_content_length: Math.max(0, Number(this.form.max_content_length) || 0),
+                max_image_count: Math.max(0, Number(this.form.max_image_count) || 0),
                 source_rules: this.form.source_rules || []
             };
         },

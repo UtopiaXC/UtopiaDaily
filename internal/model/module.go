@@ -23,6 +23,7 @@ type Module struct {
 	EnvReady       bool          `gorm:"default:true;not null" json:"env_ready"`
 	ProxyID        *uint         `gorm:"index" json:"proxy_id,omitempty"`
 	Proxy          *NetworkProxy `gorm:"foreignKey:ProxyID;references:ID;constraint:OnDelete:SET NULL;" json:"proxy,omitempty"`
+	TimeoutSeconds *int          `json:"timeout_seconds,omitempty"`
 	CreatedAt      time.Time     `json:"created_at"`
 	UpdatedAt      time.Time     `json:"updated_at"`
 }

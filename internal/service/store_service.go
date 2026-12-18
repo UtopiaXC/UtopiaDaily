@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -55,6 +56,12 @@ const (
 	storeBackgroundCheckInterval = 5 * time.Minute
 )
 
+type StoreInstallResult struct {
+	*model.StoreInstallation
+	EnvReady   bool   `json:"env_ready"`
+	EnvWarning string `json:"env_warning,omitempty"`
+}
+
 type StoreService struct {
 	repo         *repository.StoreRepository
 	modRepo      *repository.ModuleRepository
@@ -62,6 +69,7 @@ type StoreService struct {
 	scraperSvc   *ScraperService
 	pushSvc      *PushService
 	themeSvc     *ThemeService
+	proxySvc     *ProxyService
 	installer    *store.Installer
 	baseCfg      *config.Config
 	bus          *event.Bus
@@ -73,6 +81,20 @@ type StoreService struct {
 	lastNotified string
 	bgCancel     context.CancelFunc
 	bgWg         sync.WaitGroup
+}
+
+func (s *StoreService) AttachProxyService(proxySvc *ProxyService) {
+	s.proxySvc = proxySvc
+}
+
+func (s *StoreService) resolveOutboundContext(ctx context.Context) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if s.proxySvc != nil {
+		return s.proxySvc.ResolveContextForGlobal(ctx)
+	}
+	return ctx
 }
 
 func (s *StoreService) InvalidateCatalogCache() {
@@ -247,6 +269,7 @@ func (s *StoreService) RefreshRepository(ctx context.Context, id uint) (*store.S
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
 	}
+	ctx = s.resolveOutboundContext(ctx)
 	idx, err := s.installer.FetchIndexWithOptions(ctx, rec.URL, true)
 	if err != nil {
 		_ = s.repo.RecordSyncResult(id, err.Error())
@@ -265,11 +288,26 @@ func (s *StoreService) ListInstallations(kind string) ([]model.StoreInstallation
 	return list, nil
 }
 
+func (s *StoreService) isPackageActuallyPresent(packageID, kind string) bool {
+	if (kind == store.KindScraper || kind == store.KindPush) && s.scraperSvc != nil && s.scraperSvc.reg != nil {
+		_, ok := s.scraperSvc.reg.GetModule(packageID)
+		return ok
+	}
+	if (kind == store.KindNewspaperTheme || kind == store.KindPushTheme) && s.themeSvc != nil && s.themeSvc.reg != nil {
+		_, ok := s.themeSvc.reg.Get(packageID)
+		return ok
+	}
+	return true
+}
+
 func (s *StoreService) buildInstalledVersionMap() map[string]string {
 	out := make(map[string]string)
 	if s.repo != nil {
 		if installs, err := s.repo.ListInstallations(""); err == nil {
 			for _, inst := range installs {
+				if !s.isPackageActuallyPresent(inst.PackageID, inst.Kind) {
+					continue
+				}
 				out[inst.Kind+":"+inst.PackageID] = strings.TrimSpace(inst.InstalledVersion)
 			}
 		}
@@ -285,6 +323,9 @@ func (s *StoreService) buildInstalledVersionMap() map[string]string {
 			if mods, err := s.modRepo.ListByKind(pair.modKind); err == nil {
 				for _, m := range mods {
 					if m.Source != model.ModuleSourceExternal {
+						continue
+					}
+					if !s.isPackageActuallyPresent(m.ID, pair.storeKind) {
 						continue
 					}
 					key := pair.storeKind + ":" + m.ID
@@ -306,6 +347,9 @@ func (s *StoreService) buildInstalledVersionMap() map[string]string {
 			if themes, err := s.themeRepo.ListByKind(pair.themeKind, false); err == nil {
 				for _, th := range themes {
 					if th.Source != model.ThemeSourceExternal {
+						continue
+					}
+					if !s.isPackageActuallyPresent(th.ID, pair.storeKind) {
 						continue
 					}
 					key := pair.storeKind + ":" + th.ID
@@ -341,9 +385,10 @@ func (s *StoreService) loadRemoteCatalog(ctx context.Context, forceRefresh bool)
 	seen := make(map[string]bool)
 	items := make([]CatalogEntryView, 0)
 	var repoErrs []CatalogRepoError
+	fetchCtx := s.resolveOutboundContext(ctx)
 
 	for _, r := range repos {
-		idx, fetchErr := s.installer.FetchIndexWithOptions(ctx, r.URL, true)
+		idx, fetchErr := s.installer.FetchIndexWithOptions(fetchCtx, r.URL, true)
 		if fetchErr != nil {
 			_ = s.repo.RecordSyncResult(r.ID, fetchErr.Error())
 			repoErrs = append(repoErrs, CatalogRepoError{
@@ -495,7 +540,7 @@ type StoreInstallInput struct {
 	Kind         string `json:"kind"`
 }
 
-func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput) (*model.StoreInstallation, error) {
+func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput) (*StoreInstallResult, error) {
 	if !store.IsValidKind(in.Kind) || strings.TrimSpace(in.PackageID) == "" {
 		return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
 	}
@@ -504,7 +549,8 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrRecordNotFound)
 	}
 
-	idx, err := s.installer.FetchIndexWithOptions(ctx, repoRec.URL, true)
+	outCtx := s.resolveOutboundContext(ctx)
+	idx, err := s.installer.FetchIndexWithOptions(outCtx, repoRec.URL, true)
 	if err != nil {
 		_ = s.repo.RecordSyncResult(repoRec.ID, err.Error())
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrOperationFailed, map[string]any{"detail": err.Error()})
@@ -555,7 +601,7 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 	}
 
 	actualSHA, err := s.installer.DownloadAndInstall(
-		ctx,
+		outCtx,
 		targetItem.DownloadURL,
 		targetItem.SHA256,
 		targetItem.ID,
@@ -571,49 +617,32 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 		if hadExisting && backupDir != "" {
 			_ = copyDirRecursive(filepath.Join(backupDir, targetItem.ID), targetDir)
 		}
+		if in.Kind == store.KindScraper || in.Kind == store.KindPush {
+			if !hadExisting && s.modRepo != nil {
+				_ = s.modRepo.DeleteModuleCascade(targetItem.ID)
+			}
+		}
 		s.reloadTargetSubsystem(in.Kind)
 	}
 
 	s.reloadTargetSubsystem(in.Kind)
 
-	if in.Kind == store.KindScraper {
-		if s.scraperSvc != nil {
-			if _, prepErr := s.scraperSvc.PrepareEnv(ctx, targetItem.ID); prepErr != nil {
-				rollback()
-				return nil, prepErr
-			}
-			testRes, testErr := s.scraperSvc.TestConfig(ctx, targetItem.ID, map[string]any{"install_check": true})
-			if testErr != nil {
-				rollback()
-				return nil, testErr
-			}
-			if !testRes.Success {
-				rollback()
-				detail := strings.TrimSpace(testRes.Detail)
-				if detail == "" {
-					detail = testRes.MessageKey
-				}
-				return nil, common.NewAPIError(http.StatusBadRequest, common.ErrModuleTestFailed, map[string]any{"detail": detail})
+	envReady := true
+	envWarning := ""
+	if in.Kind == store.KindScraper && s.scraperSvc != nil {
+		if _, prepErr := s.scraperSvc.PrepareEnv(outCtx, targetItem.ID); prepErr != nil {
+			envReady = false
+			envWarning = extractErrDetail(prepErr)
+			if s.modRepo != nil {
+				_ = s.modRepo.SetEnvReady(targetItem.ID, false)
 			}
 		}
-	} else if in.Kind == store.KindPush {
-		if s.pushSvc != nil {
-			if _, prepErr := s.pushSvc.PrepareEnv(ctx, targetItem.ID); prepErr != nil {
-				rollback()
-				return nil, prepErr
-			}
-			testRes, testErr := s.pushSvc.TestConfig(ctx, targetItem.ID, map[string]any{"install_check": true})
-			if testErr != nil {
-				rollback()
-				return nil, testErr
-			}
-			if !testRes.Success {
-				rollback()
-				detail := strings.TrimSpace(testRes.Detail)
-				if detail == "" {
-					detail = testRes.MessageKey
-				}
-				return nil, common.NewAPIError(http.StatusBadRequest, common.ErrModuleTestFailed, map[string]any{"detail": detail})
+	} else if in.Kind == store.KindPush && s.pushSvc != nil {
+		if _, prepErr := s.pushSvc.PrepareEnv(outCtx, targetItem.ID); prepErr != nil {
+			envReady = false
+			envWarning = extractErrDetail(prepErr)
+			if s.modRepo != nil {
+				_ = s.modRepo.SetEnvReady(targetItem.ID, false)
 			}
 		}
 	}
@@ -642,7 +671,11 @@ func (s *StoreService) InstallPackage(ctx context.Context, in StoreInstallInput)
 			"version": targetItem.Version,
 		}, nil, "store", targetItem.ID)
 	}
-	return inst, nil
+	return &StoreInstallResult{
+		StoreInstallation: inst,
+		EnvReady:          envReady,
+		EnvWarning:        envWarning,
+	}, nil
 }
 
 func (s *StoreService) UninstallPackage(packageID, kind string) error {
@@ -660,6 +693,9 @@ func (s *StoreService) UninstallPackage(packageID, kind string) error {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrOperationFailed, map[string]any{"detail": err.Error()})
 	}
 	_ = s.repo.DeleteInstallation(packageID, kind)
+	if (kind == store.KindScraper || kind == store.KindPush) && s.modRepo != nil {
+		_ = s.modRepo.DeleteModuleCascade(packageID)
+	}
 	s.InvalidateCatalogCache()
 
 	s.reloadTargetSubsystem(kind)
@@ -723,6 +759,19 @@ func (s *StoreService) reloadTargetSubsystem(kind string) {
 	if s.themeSvc != nil {
 		_ = s.themeSvc.SyncAllThemes()
 	}
+}
+
+func extractErrDetail(err error) string {
+	if err == nil {
+		return ""
+	}
+	var apiErr *common.APIError
+	if errors.As(err, &apiErr) && apiErr != nil {
+		if d, ok := apiErr.Params["detail"].(string); ok && strings.TrimSpace(d) != "" {
+			return strings.TrimSpace(d)
+		}
+	}
+	return err.Error()
 }
 
 func copyDirRecursive(src, dst string) error {

@@ -168,6 +168,21 @@ func (ctl *ScraperController) SetModuleProxy(c *gin.Context) {
 	common.RespondSuccess(c, gin.H{"status": "ok"})
 }
 
+func (ctl *ScraperController) SetModuleTimeout(c *gin.Context) {
+	var req struct {
+		TimeoutSeconds *int `json:"timeout_seconds"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.scraperSvc.SetModuleTimeout(c.Param("id"), req.TimeoutSeconds); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
 func (ctl *ScraperController) ServePluginUIAsset(c *gin.Context) {
 	data, ctype, err := ctl.scraperSvc.ResolvePluginUIAsset(c.Param("kind"), c.Param("id"), c.Param("filepath"))
 	if err != nil {

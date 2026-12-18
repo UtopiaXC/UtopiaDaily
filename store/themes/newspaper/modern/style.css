@@ -172,6 +172,23 @@ html, body {
   border-color: var(--ud-accent, #2563eb);
   color: #ffffff;
 }
+.modern-filter-subwrap {
+  padding-top: 8px;
+  padding-bottom: 10px;
+  border-top: 1px dashed #e2e8f0;
+  align-items: center;
+  gap: 6px;
+}
+.modern-filter-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-right: 2px;
+}
+.modern-filter-chip-sub {
+  font-size: 0.73rem;
+  padding: 2px 10px;
+}
 .modern-content { max-width: 1240px; margin: 0 auto; padding: 24px; }
 .modern-state {
   background-color: #ffffff;
@@ -300,6 +317,15 @@ html, body {
   margin-top: 10px;
   display: block;
 }
+.modern-collapsed-preview { font-size: 0.9rem; color: #475569; line-height: 1.6; margin: 4px 0 8px; word-break: break-word; }
+.modern-collapse-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 4px; }
+.modern-collapse-meta { font-size: 0.74rem; color: #64748b; }
+.modern-collapse-btn {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 6px;
+  font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  color: var(--ud-accent, #2563eb); background: #ffffff; border: 1px solid #cbd5e1;
+}
+.modern-collapse-btn:hover { background: #f8fafc; border-color: var(--ud-accent, #2563eb); }
 .modern-card-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
 .modern-link {
   display: inline-flex;

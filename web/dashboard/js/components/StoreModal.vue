@@ -568,12 +568,17 @@ export default {
         async installItem(item) {
             this.busyKey = this.itemKey(item);
             try {
-                await http.post('/api/dashboard/store/install', {
+                const res = await http.post('/api/dashboard/store/install', {
                     repository_id: item.repository_id,
                     package_id: item.id,
                     kind: item.kind
                 });
-                this.showToast(this.t('store.install_success'), 'success');
+                const envWarn = res?.data?.env_warning;
+                if (envWarn) {
+                    this.showToast(this.t('store.installed_env_warning').replace('{msg}', envWarn), 'warning');
+                } else {
+                    this.showToast(this.t('store.install_success'), 'success');
+                }
                 if (typeof this.reloadI18n === 'function') {
                     await this.reloadI18n();
                 }

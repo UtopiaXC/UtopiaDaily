@@ -21,6 +21,9 @@ type PushSourceRuleInput struct {
 	UseTranslatedTitle    bool
 	UseAISummary          bool
 	UseTranslatedSummary  bool
+	CollapseLongContent   bool
+	MaxContentLength      int
+	MaxImageCount         int
 	SummaryOnly           bool
 	TagMatchMode          string
 	TagIDs                []uint
@@ -166,6 +169,9 @@ func (r *PushRepository) UpdateSubscription(userID uint, sub *model.UserPushSubs
 			"use_translated_title":   sub.UseTranslatedTitle,
 			"use_ai_summary":         sub.UseAISummary,
 			"use_translated_summary": sub.UseTranslatedSummary,
+			"collapse_long_content":  sub.CollapseLongContent,
+			"max_content_length":     sub.MaxContentLength,
+			"max_image_count":        sub.MaxImageCount,
 			"updated_at":             now,
 		}).Error; err != nil {
 			return err
@@ -251,6 +257,9 @@ func replacePushSourceRules(tx *gorm.DB, subID uint, sources []PushSourceRuleInp
 			UseTranslatedTitle:    src.UseTranslatedTitle,
 			UseAISummary:          src.UseAISummary,
 			UseTranslatedSummary:  src.UseTranslatedSummary,
+			CollapseLongContent:   src.CollapseLongContent,
+			MaxContentLength:      src.MaxContentLength,
+			MaxImageCount:         src.MaxImageCount,
 			SummaryOnly:           src.SummaryOnly,
 			TagMatchMode:          matchMode,
 		}

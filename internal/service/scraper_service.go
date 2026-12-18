@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +18,8 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module"
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/registry"
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/runner"
 	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 	"github.com/UtopiaXC/UtopiaDaily/internal/runtime"
 )
@@ -84,6 +87,7 @@ type ModuleSummaryView struct {
 	HasRequirements bool      `json:"has_requirements"`
 	ProxyID         *uint     `json:"proxy_id,omitempty"`
 	ProxyName       string    `json:"proxy_name,omitempty"`
+	TimeoutSeconds  *int      `json:"timeout_seconds,omitempty"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 }
@@ -102,6 +106,7 @@ type ModuleDetailView struct {
 	HasRequirements bool               `json:"has_requirements"`
 	ProxyID         *uint              `json:"proxy_id,omitempty"`
 	ProxyName       string             `json:"proxy_name,omitempty"`
+	TimeoutSeconds  *int               `json:"timeout_seconds,omitempty"`
 	Config          []ModuleFieldView  `json:"config"`
 	Tasks           []ModuleTaskView   `json:"tasks"`
 	Slots           []ModuleActionView `json:"slots,omitempty"`
@@ -267,11 +272,11 @@ func (s *ScraperService) GetModuleDetail(id string) (*ModuleDetailView, error) {
 }
 
 func (s *ScraperService) PrepareEnv(ctx context.Context, id string) (string, error) {
-	return prepareEnvCommon(ctx, s.reg, s.modRepo, s.bus, module.KindScraper, id)
+	return prepareEnvCommon(ctx, s.reg, s.modRepo, s.proxySvc, s.bus, module.KindScraper, id)
 }
 
 func (s *ScraperService) EnableModule(ctx context.Context, id string) error {
-	return enableModuleCommon(ctx, s.reg, s.modRepo, s.bus, s.onReload, module.KindScraper, id)
+	return enableModuleCommon(ctx, s.reg, s.modRepo, s.cfgRepo, s.proxySvc, s.bus, s.onReload, module.KindScraper, id)
 }
 
 func (s *ScraperService) DisableModule(id string) error {
@@ -289,18 +294,56 @@ func (s *ScraperService) SaveConfig(id string, payload map[string]any) error {
 	return nil
 }
 
+func resolveModuleExecutionTimeout(cfgRepo *repository.ConfigRepository, mod *model.Module) time.Duration {
+	sec := 30
+	if cfgRepo != nil {
+		if raw, err := cfgRepo.Get("task_timeout_seconds"); err == nil {
+			if parsed, convErr := strconv.Atoi(strings.TrimSpace(raw)); convErr == nil && parsed > 0 {
+				sec = parsed
+			}
+		}
+	}
+	if mod != nil && mod.TimeoutSeconds != nil && *mod.TimeoutSeconds > 0 {
+		sec = *mod.TimeoutSeconds
+	}
+	if sec < 5 {
+		sec = 5
+	} else if sec > 86400 {
+		sec = 86400
+	}
+	return time.Duration(sec) * time.Second
+}
+
+func applyModuleRuntimeContext(
+	ctx context.Context,
+	cfgRepo *repository.ConfigRepository,
+	proxySvc *ProxyService,
+	mod *model.Module,
+) (context.Context, context.CancelFunc) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if proxySvc != nil {
+		ctx = proxySvc.ResolveContextForModule(ctx, mod)
+	}
+	timeout := resolveModuleExecutionTimeout(cfgRepo, mod)
+	ctx = netutil.WithTimeout(ctx, timeout)
+	ctx = runner.WithPluginTimeout(ctx, timeout)
+	return context.WithTimeout(ctx, timeout)
+}
+
 func (s *ScraperService) TestConfig(ctx context.Context, id string, overrides map[string]any) (module.TestResult, error) {
 	contract, ok := s.reg.GetScraper(id)
 	if !ok {
 		return module.TestResult{}, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
-	if s.proxySvc != nil {
-		ctx = s.proxySvc.ResolveContextForModuleID(ctx, id)
-	}
+	modRec, _ := s.modRepo.GetByID(id)
+	testCtx, cancel := applyModuleRuntimeContext(ctx, s.cfgRepo, s.proxySvc, modRec)
+	defer cancel()
 	rows, _ := s.modRepo.GetConfigRows(id)
 	sysMap, _ := s.cfgRepo.GetMap()
 	acc := repository.NewMemoryConfigAccessor(contract.ConfigSchema(), overrides, rows, sysMap)
-	return contract.TestConfig(ctx, acc), nil
+	return contract.TestConfig(testCtx, acc), nil
 }
 
 type scheduleTriggerKey struct{}
@@ -363,6 +406,11 @@ func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
 	}
+	if !modRec.Enabled {
+		_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", "module is not enabled")
+		recordHistory("failed", 0, 0, "module is not enabled")
+		return nil, common.NewAPIError(http.StatusPreconditionFailed, common.ErrModuleNotEnabled)
+	}
 	if meta := contract.Meta(); meta.Source == module.SourceExternal {
 		rtMgr := runtime.DefaultManager()
 		if !modRec.EnvReady || (meta.EntryDir != "" && !rtMgr.IsEnvReady(meta.Runtime, meta.EntryDir)) {
@@ -381,11 +429,10 @@ func (s *ScraperService) RunTaskDetailed(ctx context.Context, id, taskKey string
 	rows, _ := s.modRepo.GetConfigRows(id)
 	sysMap, _ := s.cfgRepo.GetMap()
 	acc := repository.NewDBConfigAccessor(contract.ConfigSchema(), rows, sysMap)
-	if s.proxySvc != nil {
-		ctx = s.proxySvc.ResolveContextForModule(ctx, modRec)
-	}
+	runCtx, cancelRun := applyModuleRuntimeContext(ctx, s.cfgRepo, s.proxySvc, modRec)
+	defer cancelRun()
 
-	items, scrapeErr := contract.Scrape(ctx, taskKey, acc)
+	items, scrapeErr := contract.Scrape(runCtx, taskKey, acc)
 	if scrapeErr != nil {
 		_ = s.modRepo.RecordScheduleRun(id, taskKey, "failed", scrapeErr.Error())
 		recordHistory("failed", 0, 0, scrapeErr.Error())
@@ -557,16 +604,15 @@ func executeModuleActionCommon(
 			"detail": "module does not support actions",
 		})
 	}
-	if proxySvc != nil {
-		ctx = proxySvc.ResolveContextForModule(ctx, modRec)
-	}
+	actCtx, cancelAct := applyModuleRuntimeContext(ctx, cfgRepo, proxySvc, modRec)
+	defer cancelAct()
 	rows, _ := modRepo.GetConfigRows(id)
 	var sysMap map[string]string
 	if cfgRepo != nil {
 		sysMap, _ = cfgRepo.GetMap()
 	}
 	acc := repository.NewMemoryConfigAccessor(contract.ConfigSchema(), req.Config, rows, sysMap)
-	res, execErr := executor.ExecuteAction(ctx, actionKey, acc, req.Payload)
+	res, execErr := executor.ExecuteAction(actCtx, actionKey, acc, req.Payload)
 	if execErr != nil {
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrModuleExecutionFailed, map[string]any{
 			"detail": execErr.Error(),
@@ -773,6 +819,7 @@ func buildModuleDetailView(modRec *model.Module, contract module.Module, rows []
 		HasRequirements: hasReq,
 		ProxyID:         modRec.ProxyID,
 		ProxyName:       proxyName,
+		TimeoutSeconds:  modRec.TimeoutSeconds,
 		Config:          fields,
 		Tasks:           tasks,
 		Slots:           modSlots,
@@ -818,6 +865,7 @@ func buildModuleSummaryList(reg *registry.Registry, list []model.Module) []Modul
 			HasRequirements: hasReq,
 			ProxyID:         m.ProxyID,
 			ProxyName:       proxyName,
+			TimeoutSeconds:  m.TimeoutSeconds,
 			CreatedAt:       m.CreatedAt,
 			UpdatedAt:       m.UpdatedAt,
 		})
@@ -863,6 +911,7 @@ func prepareEnvCommon(
 	ctx context.Context,
 	reg *registry.Registry,
 	modRepo *repository.ModuleRepository,
+	proxySvc *ProxyService,
 	bus *event.Bus,
 	expectedKind, id string,
 ) (string, error) {
@@ -876,6 +925,9 @@ func prepareEnvCommon(
 	}
 	if meta.Source != module.SourceExternal || meta.EntryDir == "" {
 		return "", nil
+	}
+	if proxySvc != nil {
+		ctx = proxySvc.ResolveContextForModuleID(ctx, id)
 	}
 	out, err := runtime.DefaultManager().PrepareEnv(ctx, meta.Runtime, meta.EntryDir, nil)
 	if err != nil {
@@ -902,6 +954,8 @@ func enableModuleCommon(
 	ctx context.Context,
 	reg *registry.Registry,
 	modRepo *repository.ModuleRepository,
+	cfgRepo *repository.ConfigRepository,
+	proxySvc *ProxyService,
 	bus *event.Bus,
 	onReload func(),
 	expectedKind, id string,
@@ -913,6 +967,9 @@ func enableModuleCommon(
 	contract, ok := reg.GetModule(id)
 	if !ok {
 		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	if proxySvc != nil {
+		ctx = proxySvc.ResolveContextForModule(ctx, modRec)
 	}
 	meta := contract.Meta()
 	rtMgr := runtime.DefaultManager()
@@ -935,6 +992,27 @@ func enableModuleCommon(
 					"runtime": meta.Runtime,
 				}, nil, "module", id)
 			}
+		}
+	}
+
+	if tester, ok := contract.(interface {
+		TestConfig(context.Context, module.ConfigAccessor) module.TestResult
+	}); ok {
+		rows, _ := modRepo.GetConfigRows(id)
+		var sysMap map[string]string
+		if cfgRepo != nil {
+			sysMap, _ = cfgRepo.GetMap()
+		}
+		acc := repository.NewDBConfigAccessor(contract.ConfigSchema(), rows, sysMap)
+		testCtx, cancelTest := applyModuleRuntimeContext(ctx, cfgRepo, proxySvc, modRec)
+		testRes := tester.TestConfig(testCtx, acc)
+		cancelTest()
+		if !testRes.Success {
+			detail := strings.TrimSpace(testRes.Detail)
+			if detail == "" {
+				detail = strings.TrimSpace(testRes.MessageKey)
+			}
+			return common.NewAPIError(http.StatusBadRequest, common.ErrModuleTestFailed, map[string]any{"detail": detail})
 		}
 	}
 
@@ -1054,6 +1132,25 @@ func (s *ScraperService) SetModuleProxy(moduleID string, proxyID *uint) error {
 		}
 	}
 	if err := s.modRepo.SetProxyID(moduleID, proxyID); err != nil {
+		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
+	}
+	return nil
+}
+
+func (s *ScraperService) SetModuleTimeout(moduleID string, timeoutSeconds *int) error {
+	modRec, err := s.modRepo.GetByID(moduleID)
+	if err != nil || modRec.Kind != module.KindScraper {
+		return common.NewAPIError(http.StatusNotFound, common.ErrModuleNotFound)
+	}
+	if timeoutSeconds != nil && *timeoutSeconds > 0 {
+		v := *timeoutSeconds
+		if v < 5 || v > 86400 {
+			return common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed)
+		}
+	} else {
+		timeoutSeconds = nil
+	}
+	if err := s.modRepo.SetTimeoutSeconds(moduleID, timeoutSeconds); err != nil {
 		return common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	return nil

@@ -24,6 +24,9 @@ type NewspaperModuleConfigDTO struct {
 	UseTranslatedTitle   bool   `json:"use_translated_title"`
 	UseAISummary         bool   `json:"use_ai_summary"`
 	UseTranslatedSummary bool   `json:"use_translated_summary"`
+	CollapseLongContent  bool   `json:"collapse_long_content"`
+	MaxContentLength     int    `json:"max_content_length"`
+	MaxImageCount        int    `json:"max_image_count"`
 	SummaryOnly          bool   `json:"summary_only"`
 	TagMatchMode         string `json:"tag_match_mode"`
 	TagIDs               []uint `json:"tag_ids"`
@@ -43,6 +46,9 @@ type NewspaperModuleConfigInput struct {
 	UseTranslatedTitle   bool   `json:"use_translated_title"`
 	UseAISummary         bool   `json:"use_ai_summary"`
 	UseTranslatedSummary bool   `json:"use_translated_summary"`
+	CollapseLongContent  bool   `json:"collapse_long_content"`
+	MaxContentLength     int    `json:"max_content_length"`
+	MaxImageCount        int    `json:"max_image_count"`
 	SummaryOnly          bool   `json:"summary_only"`
 	TagMatchMode         string `json:"tag_match_mode"`
 	TagIDs               []uint `json:"tag_ids"`
@@ -82,14 +88,16 @@ func (r *NewspaperRepository) ListModuleConfigs() ([]NewspaperModuleConfigDTO, e
 			tagIDs = []uint{}
 		}
 		dto := NewspaperModuleConfigDTO{
-			ModuleID:      m.ID,
-			ModuleName:    m.NameKey,
-			ModuleEnabled: m.Enabled,
-			Visible:       true,
-			ShowTags:      true,
-			ShowAuthor:    true,
-			TagMatchMode:  "any",
-			TagIDs:        tagIDs,
+			ModuleID:         m.ID,
+			ModuleName:       m.NameKey,
+			ModuleEnabled:    m.Enabled,
+			Visible:          true,
+			ShowTags:         true,
+			ShowAuthor:       true,
+			MaxContentLength: 200,
+			MaxImageCount:    3,
+			TagMatchMode:     "any",
+			TagIDs:           tagIDs,
 		}
 		if c, ok := cfgMap[m.ID]; ok {
 			dto.Visible = c.Visible
@@ -103,6 +111,13 @@ func (r *NewspaperRepository) ListModuleConfigs() ([]NewspaperModuleConfigDTO, e
 			dto.UseTranslatedTitle = c.UseTranslatedTitle
 			dto.UseAISummary = c.UseAISummary
 			dto.UseTranslatedSummary = c.UseTranslatedSummary
+			dto.CollapseLongContent = c.CollapseLongContent
+			if c.MaxContentLength >= 0 {
+				dto.MaxContentLength = c.MaxContentLength
+			}
+			if c.MaxImageCount >= 0 {
+				dto.MaxImageCount = c.MaxImageCount
+			}
 			dto.SummaryOnly = c.SummaryOnly
 			if strings.ToLower(strings.TrimSpace(c.TagMatchMode)) == "all" {
 				dto.TagMatchMode = "all"
@@ -153,6 +168,14 @@ func (r *NewspaperRepository) SaveModuleConfigs(items []NewspaperModuleConfigInp
 			if maxItems < 0 {
 				maxItems = 0
 			}
+			maxContentLen := it.MaxContentLength
+			if maxContentLen < 0 {
+				maxContentLen = 0
+			}
+			maxImageCount := it.MaxImageCount
+			if maxImageCount < 0 {
+				maxImageCount = 0
+			}
 			mode := strings.ToLower(strings.TrimSpace(it.TagMatchMode))
 			if mode != "all" {
 				mode = "any"
@@ -179,6 +202,9 @@ func (r *NewspaperRepository) SaveModuleConfigs(items []NewspaperModuleConfigInp
 				"use_translated_title":   it.UseTranslatedTitle,
 				"use_ai_summary":         it.UseAISummary,
 				"use_translated_summary": it.UseTranslatedSummary,
+				"collapse_long_content":  it.CollapseLongContent,
+				"max_content_length":     maxContentLen,
+				"max_image_count":        maxImageCount,
 				"summary_only":           it.SummaryOnly,
 				"tag_match_mode":         mode,
 				"sort_order":             it.SortOrder,

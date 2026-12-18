@@ -81,3 +81,27 @@ func TestPushRendererExternalThemeFromDir(t *testing.T) {
 		t.Fatalf("expected external push theme render output, got %+v", res)
 	}
 }
+
+func TestPushRendererMultiSourceAnchorGrouping(t *testing.T) {
+	reg := NewRegistry(t.TempDir(), nil)
+	if err := reg.ReloadAll(); err != nil {
+		t.Fatalf("reload failed: %v", err)
+	}
+	pr := NewPushRenderer(reg)
+	articles := []mailer.DigestArticle{
+		{Title: "Item A1", SourceName: "Source Alpha", ExternalURL: "https://a.test/1"},
+		{Title: "Item B1", SourceName: "Source Beta", ExternalURL: "https://b.test/1"},
+		{Title: "Item A2", SourceName: "Source Alpha", ExternalURL: "https://a.test/2"},
+	}
+
+	res, err := pr.Render("push_classic", "Utopia Daily", "Digest", articles, nil)
+	if err != nil {
+		t.Fatalf("render push_classic failed: %v", err)
+	}
+	if !strings.Contains(res.HTML, `href="#ud-src-0"`) || !strings.Contains(res.HTML, `href="#ud-src-1"`) {
+		t.Fatalf("expected source anchor navigation pills in HTML, got:\n%s", res.HTML)
+	}
+	if !strings.Contains(res.HTML, `<details open id="ud-src-0"`) || !strings.Contains(res.HTML, "Source Alpha") {
+		t.Fatalf("expected collapsible source group in HTML")
+	}
+}

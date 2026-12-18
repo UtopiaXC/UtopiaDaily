@@ -16,6 +16,9 @@ type NewspaperModuleConfig struct {
 	UseTranslatedTitle   bool      `gorm:"default:false;not null" json:"use_translated_title"`
 	UseAISummary         bool      `gorm:"default:false;not null" json:"use_ai_summary"`
 	UseTranslatedSummary bool      `gorm:"default:false;not null" json:"use_translated_summary"`
+	CollapseLongContent  bool      `gorm:"default:false;not null" json:"collapse_long_content"`
+	MaxContentLength     int       `gorm:"default:200;not null" json:"max_content_length"`
+	MaxImageCount        int       `gorm:"default:3;not null" json:"max_image_count"`
 	SummaryOnly          bool      `gorm:"default:false;not null" json:"summary_only"`
 	TagMatchMode         string    `gorm:"size:16;default:any;not null" json:"tag_match_mode"`
 	SortOrder            int       `gorm:"default:0;not null" json:"sort_order"`

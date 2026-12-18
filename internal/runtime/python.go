@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
 type PythonProvider struct{}
@@ -67,22 +69,12 @@ func pythonDepsHash(dir string) string {
 	return computeFilesHash(dir, "requirements.txt", "pyproject.toml")
 }
 
-func cleanPythonEnv() []string {
-	base := os.Environ()
-	out := make([]string, 0, len(base)+3)
-	for _, entry := range base {
-		k, _, ok := strings.Cut(entry, "=")
-		if !ok {
-			continue
-		}
-		if strings.EqualFold(k, "PYTHONHOME") || strings.EqualFold(k, "PYTHONPATH") ||
-			strings.EqualFold(k, "PYTHONUTF8") || strings.EqualFold(k, "PYTHONIOENCODING") {
-			continue
-		}
-		out = append(out, entry)
+func cleanPythonEnv(extra ...map[string]string) []string {
+	var mergedExtra map[string]string
+	if len(extra) > 0 {
+		mergedExtra = extra[0]
 	}
-	out = append(out, "PYTHONUTF8=1", "PYTHONIOENCODING=utf-8")
-	return out
+	return netutil.MergeSubprocessEnv(os.Environ(), mergedExtra, "PYTHONUTF8=1", "PYTHONIOENCODING=utf-8")
 }
 
 func (p *PythonProvider) IsEnvReady(dir string) bool {
@@ -263,11 +255,16 @@ func (p *PythonProvider) PrepareEnv(ctx context.Context, dir string, onLine func
 		return "", nil
 	}
 
+	proxyExtra, proxyCleanup, _ := netutil.ResolveProxyEnvVars(ctx)
+	if proxyCleanup != nil {
+		defer proxyCleanup()
+	}
+
 	out := NewLineNotifyWriter(onLine)
 	runStep := func(name string, args ...string) error {
 		cmd := exec.CommandContext(ctx, name, args...)
 		cmd.Dir = absDir
-		cmd.Env = cleanPythonEnv()
+		cmd.Env = cleanPythonEnv(proxyExtra)
 		cmd.Stdout = out
 		cmd.Stderr = io.Writer(out)
 		return cmd.Run()

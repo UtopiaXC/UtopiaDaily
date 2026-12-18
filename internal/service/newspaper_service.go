@@ -33,6 +33,7 @@ type NewspaperTagDTO struct {
 type NewspaperArticleDTO struct {
 	ID                       uint                     `json:"id"`
 	ModuleID                 string                   `json:"module_id"`
+	ModuleName               string                   `json:"module_name,omitempty"`
 	Title                    string                   `json:"title"`
 	Summary                  string                   `json:"summary"`
 	AITitle                  string                   `json:"ai_title,omitempty"`
@@ -45,6 +46,9 @@ type NewspaperArticleDTO struct {
 	ShowTags                 *bool                    `json:"show_tags,omitempty"`
 	ShowSummary              *bool                    `json:"show_summary,omitempty"`
 	ShowAuthor               *bool                    `json:"show_author,omitempty"`
+	CollapseLongContent      *bool                    `json:"collapse_long_content,omitempty"`
+	MaxContentLength         *int                     `json:"max_content_length,omitempty"`
+	MaxImageCount            *int                     `json:"max_image_count,omitempty"`
 	Source                   string                   `json:"source"`
 	Author                   string                   `json:"author,omitempty"`
 	FromURL                  string                   `json:"from_url"`
@@ -57,10 +61,16 @@ type NewspaperArticleDTO struct {
 	Tags                     []NewspaperTagDTO        `json:"tags,omitempty"`
 }
 
+type NewspaperSourceDTO struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 type NewspaperResponse struct {
-	Config  NewspaperConfig       `json:"config"`
-	Sources []string              `json:"sources"`
-	News    []NewspaperArticleDTO `json:"news"`
+	Config        NewspaperConfig       `json:"config"`
+	Sources       []string              `json:"sources"`
+	SourceModules []NewspaperSourceDTO  `json:"source_modules,omitempty"`
+	News          []NewspaperArticleDTO `json:"news"`
 }
 
 type NewspaperService struct {
@@ -118,8 +128,14 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 	var rows []model.ScraperResult
 	summaryOnlyMap := make(map[string]bool)
 	modCfgMap := make(map[string]model.NewspaperModuleConfig)
+	modNameMap := make(map[string]string)
 	if s.newsRepo != nil && s.modRepo != nil {
 		scrapers, _ := s.modRepo.ListByKind(model.ModuleKindScraper)
+		for _, m := range scrapers {
+			if m.NameKey != "" {
+				modNameMap[m.ID] = m.NameKey
+			}
+		}
 		cfgMap, _ := s.newsRepo.GetModuleConfigMap()
 		modCfgMap = cfgMap
 		tagMap, _ := s.newsRepo.GetModuleTagMap()
@@ -181,8 +197,14 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 
 	if cfg.Sort == "source" {
 		sort.SliceStable(rows, func(i, j int) bool {
-			si := strings.ToLower(rows[i].Source)
-			sj := strings.ToLower(rows[j].Source)
+			si := strings.ToLower(rows[i].ModuleID)
+			if si == "" {
+				si = strings.ToLower(rows[i].Source)
+			}
+			sj := strings.ToLower(rows[j].ModuleID)
+			if sj == "" {
+				sj = strings.ToLower(rows[j].Source)
+			}
 			if si != sj {
 				return si < sj
 			}
@@ -202,15 +224,32 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 
 	sourceSet := make(map[string]bool)
 	sources := make([]string, 0)
+	sourceModules := make([]NewspaperSourceDTO, 0)
 	articles := make([]NewspaperArticleDTO, 0, len(rows))
 
 	for _, r := range rows {
 		if !isAdmin && !allowedSet[r.ModuleID] {
 			continue
 		}
-		if r.Source != "" && !sourceSet[r.Source] {
-			sourceSet[r.Source] = true
-			sources = append(sources, r.Source)
+		modKey := strings.TrimSpace(r.ModuleID)
+		if modKey == "" {
+			modKey = strings.TrimSpace(r.Source)
+		}
+		modName := strings.TrimSpace(modNameMap[r.ModuleID])
+		if modName == "" {
+			if strings.TrimSpace(r.Source) != "" {
+				modName = strings.TrimSpace(r.Source)
+			} else {
+				modName = modKey
+			}
+		}
+		if modKey != "" && !sourceSet[modKey] {
+			sourceSet[modKey] = true
+			sources = append(sources, modKey)
+			sourceModules = append(sourceModules, NewspaperSourceDTO{
+				ID:   modKey,
+				Name: modName,
+			})
 		}
 		if sourceFilter != "" && !strings.EqualFold(r.Source, sourceFilter) && !strings.EqualFold(r.ModuleID, sourceFilter) {
 			continue
@@ -226,6 +265,9 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 		useTransTitle := cfg.UseTranslatedTitle
 		useAISummary := cfg.UseAISummary
 		useTransSummary := cfg.UseTranslatedSummary
+		collapseLong := cfg.CollapseLongContent
+		maxContentLen := cfg.MaxContentLength
+		maxImageCount := cfg.MaxImageCount
 		if mc, ok := modCfgMap[r.ModuleID]; ok && mc.OverrideGlobal {
 			showTags = mc.ShowTags
 			showSummary = mc.ShowSummary
@@ -234,6 +276,9 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 			useTransTitle = mc.UseTranslatedTitle
 			useAISummary = mc.UseAISummary
 			useTransSummary = mc.UseTranslatedSummary
+			collapseLong = mc.CollapseLongContent
+			maxContentLen = mc.MaxContentLength
+			maxImageCount = mc.MaxImageCount
 		}
 
 		resolved := ResolveArticleDisplay(r, useAITitle, useTransTitle, useAISummary, useTransSummary)
@@ -249,6 +294,7 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 		dto := NewspaperArticleDTO{
 			ID:                       r.ID,
 			ModuleID:                 r.ModuleID,
+			ModuleName:               modNameMap[r.ModuleID],
 			Title:                    resolved.Title,
 			Summary:                  resolved.Summary,
 			AITitle:                  r.AITitle,
@@ -261,6 +307,9 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 			ShowTags:                 &showTags,
 			ShowSummary:              &showSummary,
 			ShowAuthor:               &showAuthor,
+			CollapseLongContent:      &collapseLong,
+			MaxContentLength:         &maxContentLen,
+			MaxImageCount:            &maxImageCount,
 			Source:                   r.Source,
 			Author:                   r.Author,
 			FromURL:                  r.FromURL,
@@ -309,11 +358,15 @@ func (s *NewspaperService) GetLatestForRole(sourceFilter string, roleID uint, ro
 	}
 
 	sort.Strings(sources)
+	sort.SliceStable(sourceModules, func(i, j int) bool {
+		return strings.ToLower(sourceModules[i].ID) < strings.ToLower(sourceModules[j].ID)
+	})
 
 	return &NewspaperResponse{
-		Config:  cfg,
-		Sources: sources,
-		News:    articles,
+		Config:        cfg,
+		Sources:       sources,
+		SourceModules: sourceModules,
+		News:          articles,
 	}, nil
 }
 

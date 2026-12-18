@@ -103,6 +103,7 @@ type ClassificationService struct {
 	scraperRepo *repository.ScraperRepository
 	onnxMgr     *classification.ONNXManager
 	llmCls      *classification.LLMClassifier
+	proxySvc    *ProxyService
 	bus         *event.Bus
 	cfg         *config.Config
 
@@ -157,6 +158,17 @@ func NewClassificationService(
 
 func (s *ClassificationService) AttachScraperRepository(repo *repository.ScraperRepository) {
 	s.scraperRepo = repo
+}
+
+func (s *ClassificationService) AttachProxyService(proxySvc *ProxyService) {
+	s.proxySvc = proxySvc
+}
+
+func (s *ClassificationService) resolveGlobalProxyCtx(ctx context.Context) context.Context {
+	if s.proxySvc != nil {
+		return s.proxySvc.ResolveContextForGlobal(ctx)
+	}
+	return ctx
 }
 
 func parsePositiveInt(raw string, fallback int) int {
@@ -237,7 +249,7 @@ func (s *ClassificationService) workerLoop(ctx context.Context) {
 		}
 		didWork := false
 		if !s.paused.Load() {
-			for s.processBatchOrNext(ctx) {
+			for s.processBatchOrNext(s.resolveGlobalProxyCtx(ctx)) {
 				didWork = true
 				if ctx.Err() != nil || s.paused.Load() {
 					break
@@ -1070,7 +1082,7 @@ func (s *ClassificationService) StartPrepareONNXEnvJob() ClassificationJob {
 		"preparing_env",
 		"initializing python runtime",
 		func(ctx context.Context, onProgress func(classification.ProgressUpdate)) (string, error) {
-			out, err := s.onnxMgr.PrepareEnvWithProgress(ctx, onProgress)
+			out, err := s.onnxMgr.PrepareEnvWithProgress(s.resolveGlobalProxyCtx(ctx), onProgress)
 			if err == nil && s.bus != nil {
 				s.bus.Emit(model.EventLevelNormal, model.EventCategorySystem, "event.classification.onnx_env_ready", nil, nil, "classification", "onnx")
 			}
@@ -1080,7 +1092,7 @@ func (s *ClassificationService) StartPrepareONNXEnvJob() ClassificationJob {
 }
 
 func (s *ClassificationService) PrepareONNXEnv(ctx context.Context) (classification.ONNXEnvStatus, string, error) {
-	out, err := s.onnxMgr.PrepareEnvWithProgress(ctx, nil)
+	out, err := s.onnxMgr.PrepareEnvWithProgress(s.resolveGlobalProxyCtx(ctx), nil)
 	if err != nil {
 		return s.onnxMgr.EnvStatus(), out, common.NewAPIError(http.StatusInternalServerError, common.ErrONNXEnvFailed, map[string]any{"detail": err.Error()})
 	}
@@ -1102,7 +1114,7 @@ func (s *ClassificationService) StartDownloadONNXModelJob(repoID string) (Classi
 		"resolving",
 		"queued",
 		func(ctx context.Context, onProgress func(classification.ProgressUpdate)) (string, error) {
-			if err := s.onnxMgr.DownloadModelWithProgress(ctx, clean, onProgress); err != nil {
+			if err := s.onnxMgr.DownloadModelWithProgress(s.resolveGlobalProxyCtx(ctx), clean, onProgress); err != nil {
 				return "", err
 			}
 			if s.bus != nil {
@@ -1115,7 +1127,7 @@ func (s *ClassificationService) StartDownloadONNXModelJob(repoID string) (Classi
 }
 
 func (s *ClassificationService) DownloadONNXModel(ctx context.Context, repoID string) error {
-	if err := s.onnxMgr.DownloadModelWithProgress(ctx, repoID, nil); err != nil {
+	if err := s.onnxMgr.DownloadModelWithProgress(s.resolveGlobalProxyCtx(ctx), repoID, nil); err != nil {
 		return common.NewAPIError(http.StatusBadGateway, common.ErrModelDownloadFailed, map[string]any{"detail": err.Error()})
 	}
 	if s.bus != nil {
@@ -1140,7 +1152,7 @@ func (s *ClassificationService) ListOllamaModels(ctx context.Context, urlOverrid
 	if baseURL == "" {
 		baseURL = "http://127.0.0.1:11434"
 	}
-	list, err := s.llmCls.ListOllamaModels(ctx, baseURL)
+	list, err := s.llmCls.ListOllamaModels(s.resolveGlobalProxyCtx(ctx), baseURL)
 	if err != nil {
 		return nil, common.NewAPIError(http.StatusBadGateway, common.ErrOllamaRequestFailed, map[string]any{"detail": err.Error()})
 	}
@@ -1167,7 +1179,7 @@ func (s *ClassificationService) StartPullOllamaModelJob(urlOverride, modelName s
 		"resolving",
 		"pulling manifest",
 		func(ctx context.Context, onProgress func(classification.ProgressUpdate)) (string, error) {
-			if err := s.llmCls.PullOllamaModel(ctx, baseURL, cleanModel, onProgress); err != nil {
+			if err := s.llmCls.PullOllamaModel(s.resolveGlobalProxyCtx(ctx), baseURL, cleanModel, onProgress); err != nil {
 				return "", err
 			}
 			if s.bus != nil {
@@ -1188,7 +1200,7 @@ func (s *ClassificationService) PullOllamaModel(ctx context.Context, urlOverride
 	if baseURL == "" {
 		baseURL = "http://127.0.0.1:11434"
 	}
-	if err := s.llmCls.PullOllamaModel(ctx, baseURL, modelName, nil); err != nil {
+	if err := s.llmCls.PullOllamaModel(s.resolveGlobalProxyCtx(ctx), baseURL, modelName, nil); err != nil {
 		return common.NewAPIError(http.StatusBadGateway, common.ErrOllamaRequestFailed, map[string]any{"detail": err.Error()})
 	}
 	if s.bus != nil {
@@ -1960,7 +1972,7 @@ func (s *ClassificationService) ReorderLLMProfiles(ids []uint) error {
 }
 
 func (s *ClassificationService) ProbeLLMEndpoint(ctx context.Context, protocol, baseURL, apiKey string) ([]classification.LLMModelCandidate, error) {
-	return s.llmCls.ProbeLLMEndpoint(ctx, protocol, baseURL, apiKey)
+	return s.llmCls.ProbeLLMEndpoint(s.resolveGlobalProxyCtx(ctx), protocol, baseURL, apiKey)
 }
 
 func normalizeLLMProfileInput(in model.LLMModelProfile) model.LLMModelProfile {

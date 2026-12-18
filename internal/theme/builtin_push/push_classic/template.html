@@ -1,3 +1,48 @@
+{{define "classic_article"}}
+  {{$art := .Art}}
+  {{$root := .Root}}
+  <div style="padding:14px 0;border-bottom:1px solid #e7e2d8;">
+    <div style="font-size:16px;font-weight:700;line-height:1.4;margin-bottom:5px;">
+      {{if $art.ExternalURL}}
+        <a href="{{$art.ExternalURL}}" target="_blank" rel="noopener noreferrer" style="color:{{index $root.Config "accent_color"}};text-decoration:none;">{{stripMarkdown $art.Title}}</a>
+      {{else}}
+        <span>{{stripMarkdown $art.Title}}</span>
+      {{end}}
+    </div>
+    <div style="font-size:11px;color:#78716c;font-family:Arial,sans-serif;margin-bottom:6px;">
+      {{$art.SourceName}}{{if $art.Author}} · {{$art.Author}}{{end}}{{if $art.PublishedAt}} · {{$art.PublishedAt}}{{end}}
+    </div>
+    {{if gt (len $art.Tags) 0}}
+      <div style="margin-bottom:6px;font-family:Arial,sans-serif;">
+        {{range $t := $art.Tags}}<span style="display:inline-block;padding:1px 6px;margin-right:4px;font-size:10px;background:#eceae4;color:#44403c;border-radius:3px;">#{{$t}}</span>{{end}}
+      </div>
+    {{end}}
+    {{if $art.ShowSummaryBeforeContent}}
+      {{if $art.Summary}}
+        <div style="margin-bottom:8px;padding:8px 12px;background:#f8f5ee;border-left:3px solid {{index $root.Config "accent_color"}};font-size:13px;line-height:1.55;color:#292524;font-family:Arial,sans-serif;">
+          <span style="display:inline-block;font-size:10px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:{{index $root.Config "accent_color"}};margin-right:6px;">AI Summary</span>
+          <span>{{truncate (stripMarkdown $art.Summary) 260}}</span>
+        </div>
+      {{end}}
+    {{end}}
+    {{if $art.SummaryOnly}}
+      {{if and (not $art.ShowSummaryBeforeContent) $art.Summary}}<div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Summary) 220}}</div>{{end}}
+    {{else}}
+      {{if and (not $art.ShowSummaryBeforeContent) (index $root.Config "show_summary") $art.Summary}}
+        <div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Summary) 260}}</div>
+      {{else if $art.Content}}
+        {{if $art.BodyCollapsed}}
+          <details style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">
+            <summary style="cursor:pointer;color:{{index $root.Config "accent_color"}};font-weight:600;">{{if $art.CollapsedPreview}}{{$art.CollapsedPreview}} · {{end}}Expand ({{if gt $art.ImageCount 0}}{{$art.ImageCount}} img{{else}}long{{end}})</summary>
+            <div style="margin-top:6px;">{{stripMarkdown $art.Content}}</div>
+          </details>
+        {{else}}
+          <div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Content) 500}}</div>
+        {{end}}
+      {{end}}
+    {{end}}
+  </div>
+{{end}}
 <!DOCTYPE html>
 <html>
 <head>
@@ -19,42 +64,23 @@
           <td style="padding:18px 28px 28px;">
             {{if eq (len .Articles) 0}}
               <p style="font-size:14px;color:#78716c;text-align:center;padding:24px 0;">No articles available in this period.</p>
+            {{else if gt (len .SourceGroups) 1}}
+              <div style="margin-bottom:14px;padding:10px 12px;background:#f8f5ee;border:1px solid #e7e2d8;font-family:Arial,sans-serif;">
+                {{range $g := .SourceGroups}}<a href="#{{$g.Anchor}}" style="display:inline-block;padding:3px 9px;margin:2px 4px 2px 0;font-size:11px;font-weight:600;color:{{index $.Config "accent_color"}};background:#fffdf8;border:1px solid #d6d0c4;border-radius:999px;text-decoration:none;">{{$g.Name}} ({{$g.Count}})</a>{{end}}
+              </div>
+              {{range $g := .SourceGroups}}
+                <details open id="{{$g.Anchor}}" style="margin-bottom:16px;">
+                  <summary style="cursor:pointer;padding:8px 0;border-bottom:2px solid #1c1917;font-size:14px;font-weight:700;color:#1c1917;font-family:Arial,sans-serif;">
+                    {{$g.Name}} <span style="font-size:11px;font-weight:400;color:#78716c;">({{$g.Count}})</span>
+                  </summary>
+                  {{range $art := $g.Articles}}
+                    {{template "classic_article" (dict "Art" $art "Root" $)}}
+                  {{end}}
+                </details>
+              {{end}}
             {{else}}
-              {{range $idx, $art := .Articles}}
-                <div style="padding:14px 0;border-bottom:1px solid #e7e2d8;">
-                  <div style="font-size:16px;font-weight:700;line-height:1.4;margin-bottom:5px;">
-                    {{if $art.ExternalURL}}
-                      <a href="{{$art.ExternalURL}}" target="_blank" rel="noopener noreferrer" style="color:{{index $.Config "accent_color"}};text-decoration:none;">{{stripMarkdown $art.Title}}</a>
-                    {{else}}
-                      <span>{{stripMarkdown $art.Title}}</span>
-                    {{end}}
-                  </div>
-                  <div style="font-size:11px;color:#78716c;font-family:Arial,sans-serif;margin-bottom:6px;">
-                    {{$art.SourceName}}{{if $art.Author}} · {{$art.Author}}{{end}}{{if $art.PublishedAt}} · {{$art.PublishedAt}}{{end}}
-                  </div>
-                  {{if gt (len $art.Tags) 0}}
-                    <div style="margin-bottom:6px;font-family:Arial,sans-serif;">
-                      {{range $t := $art.Tags}}<span style="display:inline-block;padding:1px 6px;margin-right:4px;font-size:10px;background:#eceae4;color:#44403c;border-radius:3px;">#{{$t}}</span>{{end}}
-                    </div>
-                  {{end}}
-                  {{if $art.ShowSummaryBeforeContent}}
-                    {{if $art.Summary}}
-                      <div style="margin-bottom:8px;padding:8px 12px;background:#f8f5ee;border-left:3px solid {{index $.Config "accent_color"}};font-size:13px;line-height:1.55;color:#292524;font-family:Arial,sans-serif;">
-                        <span style="display:inline-block;font-size:10px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:{{index $.Config "accent_color"}};margin-right:6px;">AI Summary</span>
-                        <span>{{truncate (stripMarkdown $art.Summary) 260}}</span>
-                      </div>
-                    {{end}}
-                  {{end}}
-                  {{if $art.SummaryOnly}}
-                    {{if and (not $art.ShowSummaryBeforeContent) $art.Summary}}<div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Summary) 220}}</div>{{end}}
-                  {{else}}
-                    {{if and (not $art.ShowSummaryBeforeContent) (index $.Config "show_summary") $art.Summary}}
-                      <div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Summary) 260}}</div>
-                    {{else if $art.Content}}
-                      <div style="font-size:13px;line-height:1.6;color:#44403c;font-family:Arial,sans-serif;">{{truncate (stripMarkdown $art.Content) 500}}</div>
-                    {{end}}
-                  {{end}}
-                </div>
+              {{range $art := .Articles}}
+                {{template "classic_article" (dict "Art" $art "Root" $)}}
               {{end}}
             {{end}}
           </td>

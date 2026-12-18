@@ -1023,13 +1023,13 @@
         "zh_CN": "紧凑高效的时间线信息流布局",
         "zh_TW": "緊湊高效的時間線資訊流版面"
       },
-      "version": "0.0.3",
-      "min_core_version": "0.2.2",
+      "version": "0.0.4",
+      "min_core_version": "0.2.3",
       "author": "UtopiaXC",
       "runtime": "",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feed-0.0.3.zip",
-      "sha256": "4bcdc27c3daef847007b54d24c15eb85bef5ed98a1caeb8375151f03d1df5e09",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feed-0.0.4.zip",
+      "sha256": "ef274ed19f487701b18b86b759f9fc9265a69637cb785f16494666b894df1dd2",
       "tags": [
         "timeline",
         "compact"
@@ -1069,13 +1069,13 @@
         "zh_CN": "现代极简瀑布流卡片排版风格",
         "zh_TW": "現代極簡瀑布流卡片排版風格"
       },
-      "version": "0.0.3",
-      "min_core_version": "0.2.2",
+      "version": "0.0.4",
+      "min_core_version": "0.2.3",
       "author": "UtopiaXC",
       "runtime": "",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/modern-0.0.3.zip",
-      "sha256": "d69f74d8b10bf74762510c1e0bf59322d926a66861c981d674154a2e293803bd",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/modern-0.0.4.zip",
+      "sha256": "687792693f99746ea2c098e69ce96a7cd3c2996c4ef4ed5b18ac440ed1670682",
       "tags": [
         "masonry",
         "minimal",
@@ -1116,13 +1116,13 @@
         "zh_CN": "深色顶栏搭配轻量卡片的现代推送风格",
         "zh_TW": "深色頂欄搭配輕量卡片的現代推送風格"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.3",
       "author": "UtopiaXC",
       "runtime": "",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/push_modern-0.0.1.zip",
-      "sha256": "38362697da0fd5c7fa07e2d95ead7fac661838c5e52bb97ba10fa2cbf50e4ab7",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/push_modern-0.0.2.zip",
+      "sha256": "0d22e72511a996b461cf658590d24801bb62aa193802a355d1a3e901cf87e012",
       "tags": [
         "card",
         "digest",

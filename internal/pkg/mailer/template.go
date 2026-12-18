@@ -17,6 +17,12 @@ type DigestArticle struct {
 	SummaryOnly              bool
 	ShowSummaryBeforeContent bool
 	Tags                     []string
+	CollapseLongContent      bool
+	MaxContentLength         int
+	MaxImageCount            int
+	ImageCount               int
+	BodyCollapsed            bool
+	CollapsedPreview         string
 }
 
 func BuildEmailHTML(siteName, title, username, bodyHTML, buttonText, buttonURL, noteText string) string {

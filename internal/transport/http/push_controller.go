@@ -58,6 +58,21 @@ func (ctl *PushController) SetModuleProxy(c *gin.Context) {
 	common.RespondSuccess(c, gin.H{"status": "ok"})
 }
 
+func (ctl *PushController) SetModuleTimeout(c *gin.Context) {
+	var req struct {
+		TimeoutSeconds *int `json:"timeout_seconds"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.RespondError(c, http.StatusBadRequest, common.ErrValidationFailed)
+		return
+	}
+	if err := ctl.pushSvc.SetModuleTimeout(c.Param("id"), req.TimeoutSeconds); err != nil {
+		common.RespondFromError(c, err)
+		return
+	}
+	common.RespondSuccess(c, gin.H{"status": "ok"})
+}
+
 func (ctl *PushController) ListModules(c *gin.Context) {
 	list, err := ctl.pushSvc.ListModules()
 	if err != nil {

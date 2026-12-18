@@ -127,7 +127,7 @@ func (in *Installer) fetchBytesHTTPWithOptions(ctx context.Context, rawURL strin
 	req.Header.Set("User-Agent", "UtopiaDaily-Store/1.0")
 	req.Header.Set("Cache-Control", "no-cache")
 	req.Header.Set("Pragma", "no-cache")
-	client := netutil.NewHTTPClient(60 * time.Second)
+	client := netutil.NewHTTPClientWithContext(ctx, 60*time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err

@@ -22,6 +22,36 @@ type ProxyConfig struct {
 
 type proxyCtxKey struct{}
 
+type timeoutCtxKey struct{}
+
+// WithTimeout attaches an explicit outbound timeout duration to ctx.
+func WithTimeout(ctx context.Context, d time.Duration) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if d <= 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, timeoutCtxKey{}, d)
+}
+
+// TimeoutFromContext extracts an explicit timeout duration from ctx.
+func TimeoutFromContext(ctx context.Context) (time.Duration, bool) {
+	if ctx == nil {
+		return 0, false
+	}
+	d, ok := ctx.Value(timeoutCtxKey{}).(time.Duration)
+	return d, ok && d > 0
+}
+
+// ResolveTimeout returns the context timeout if present, otherwise fallback.
+func ResolveTimeout(ctx context.Context, fallback time.Duration) time.Duration {
+	if d, ok := TimeoutFromContext(ctx); ok {
+		return d
+	}
+	return fallback
+}
+
 // WithProxyConfig attaches a module-specific outbound proxy configuration to ctx.
 func WithProxyConfig(ctx context.Context, cfg ProxyConfig) context.Context {
 	if ctx == nil {
@@ -175,12 +205,13 @@ func NewHTTPClientWithProxy(cfg ProxyConfig, timeout time.Duration) *http.Client
 	}
 }
 
-// NewHTTPClientWithContext builds an *http.Client respecting any proxy attached to ctx.
+// NewHTTPClientWithContext builds an *http.Client respecting any proxy and timeout attached to ctx.
 func NewHTTPClientWithContext(ctx context.Context, timeout time.Duration) *http.Client {
+	effectiveTimeout := ResolveTimeout(ctx, timeout)
 	if cfg, ok := ProxyConfigFromContext(ctx); ok && cfg.Enabled {
-		return NewHTTPClientWithProxy(cfg, timeout)
+		return NewHTTPClientWithProxy(cfg, effectiveTimeout)
 	}
-	return NewHTTPClient(timeout)
+	return NewHTTPClient(effectiveTimeout)
 }
 
 // NewHTTPClient builds a direct *http.Client with no implicit global proxy.
@@ -190,4 +221,87 @@ func NewHTTPClient(timeout time.Duration) *http.Client {
 		Timeout:   timeout,
 		Transport: tr,
 	}
+}
+
+// MergeSubprocessEnv builds a clean child environment from base, applying extra overrides
+// while stripping conflicting Python locale/home variables.
+func MergeSubprocessEnv(base []string, extra map[string]string, staticExtras ...string) []string {
+	skip := map[string]bool{
+		"PYTHONHOME":       true,
+		"PYTHONPATH":       true,
+		"PYTHONUTF8":       true,
+		"PYTHONIOENCODING": true,
+		"LC_ALL":           true,
+	}
+	for k := range extra {
+		skip[strings.ToUpper(k)] = true
+	}
+
+	out := make([]string, 0, len(base)+len(staticExtras)+len(extra))
+	for _, entry := range base {
+		k, _, ok := strings.Cut(entry, "=")
+		if !ok {
+			continue
+		}
+		if skip[strings.ToUpper(k)] {
+			continue
+		}
+		out = append(out, entry)
+	}
+	out = append(out, staticExtras...)
+	for k, v := range extra {
+		out = append(out, k+"="+v)
+	}
+	return out
+}
+
+// ResolveProxyEnvVars builds HTTP_PROXY/HTTPS_PROXY/ALL_PROXY/NO_PROXY variables from ctx
+// (bridging SOCKS5 proxies through a local HTTP proxy listener when required).
+func ResolveProxyEnvVars(ctx context.Context) (map[string]string, func(), error) {
+	cfg, ok := ProxyConfigFromContext(ctx)
+	if !ok || !cfg.Enabled || strings.TrimSpace(cfg.URL) == "" {
+		return nil, nil, nil
+	}
+	parsed, err := ValidateProxyURL(cfg.URL)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	env := make(map[string]string)
+	noProxy := strings.TrimSpace(cfg.NoProxy)
+	if noProxy != "" {
+		env["NO_PROXY"] = noProxy
+		env["no_proxy"] = noProxy
+	}
+
+	var cleanup func()
+	scheme := strings.ToLower(parsed.Scheme)
+	switch scheme {
+	case "http", "https":
+		u := strings.TrimSpace(cfg.URL)
+		env["HTTP_PROXY"] = u
+		env["HTTPS_PROXY"] = u
+		env["ALL_PROXY"] = u
+		env["http_proxy"] = u
+		env["https_proxy"] = u
+		env["all_proxy"] = u
+		env["NODE_USE_ENV_PROXY"] = "1"
+	case "socks5", "socks5h":
+		bridgeURL, stopFn, bErr := StartLocalHTTPProxyBridge(cfg)
+		if bErr != nil {
+			return nil, nil, bErr
+		}
+		cleanup = stopFn
+		raw := strings.TrimSpace(cfg.URL)
+		env["HTTP_PROXY"] = bridgeURL
+		env["HTTPS_PROXY"] = bridgeURL
+		env["ALL_PROXY"] = raw
+		env["http_proxy"] = bridgeURL
+		env["https_proxy"] = bridgeURL
+		env["all_proxy"] = raw
+		env["NODE_USE_ENV_PROXY"] = "1"
+	default:
+		return nil, nil, errors.New("unsupported proxy scheme")
+	}
+	return env, cleanup, nil
 }

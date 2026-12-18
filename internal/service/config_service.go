@@ -84,6 +84,9 @@ type NewspaperConfig struct {
 	UseTranslatedTitle   bool   `json:"use_translated_title"`
 	UseAISummary         bool   `json:"use_ai_summary"`
 	UseTranslatedSummary bool   `json:"use_translated_summary"`
+	CollapseLongContent  bool   `json:"collapse_long_content"`
+	MaxContentLength     int    `json:"max_content_length"`
+	MaxImageCount        int    `json:"max_image_count"`
 }
 
 type ConfigService struct {
@@ -94,6 +97,7 @@ type ConfigService struct {
 	classifier       classification.Classifier
 	clsSvc           *ClassificationService
 	themeSvc         *ThemeService
+	proxySvc         *ProxyService
 	bus              *event.Bus
 	baseCfg          *config.Config
 	onTimezoneChange func()
@@ -125,6 +129,10 @@ func NewConfigService(
 
 func (s *ConfigService) AttachThemeService(themeSvc *ThemeService) {
 	s.themeSvc = themeSvc
+}
+
+func (s *ConfigService) AttachProxyService(proxySvc *ProxyService) {
+	s.proxySvc = proxySvc
 }
 
 func (s *ConfigService) GetDefaultLocale() string {
@@ -250,6 +258,24 @@ func (s *ConfigService) GetNewspaperConfig() NewspaperConfig {
 	if sortMode != "newest" && sortMode != "source" {
 		sortMode = "newest"
 	}
+	maxContentLen := 200
+	if rawLen, ok := m["newspaper_max_content_length"]; ok && strings.TrimSpace(rawLen) != "" {
+		if parsedLen, pErr := strconv.Atoi(strings.TrimSpace(rawLen)); pErr == nil {
+			if parsedLen < 0 {
+				parsedLen = 0
+			}
+			maxContentLen = parsedLen
+		}
+	}
+	maxImgCount := 3
+	if rawImg, ok := m["newspaper_max_image_count"]; ok && strings.TrimSpace(rawImg) != "" {
+		if parsedImg, pErr := strconv.Atoi(strings.TrimSpace(rawImg)); pErr == nil {
+			if parsedImg < 0 {
+				parsedImg = 0
+			}
+			maxImgCount = parsedImg
+		}
+	}
 	return NewspaperConfig{
 		Title:                title,
 		Subtitle:             subtitle,
@@ -266,6 +292,9 @@ func (s *ConfigService) GetNewspaperConfig() NewspaperConfig {
 		UseTranslatedTitle:   parseConfigBoolDefault(m, "newspaper_use_translated_title", false),
 		UseAISummary:         parseConfigBoolDefault(m, "newspaper_use_ai_summary", false),
 		UseTranslatedSummary: parseConfigBoolDefault(m, "newspaper_use_translated_summary", false),
+		CollapseLongContent:  parseConfigBoolDefault(m, "newspaper_collapse_long_content", false),
+		MaxContentLength:     maxContentLen,
+		MaxImageCount:        maxImgCount,
 	}
 }
 
@@ -313,6 +342,28 @@ func (s *ConfigService) ListSystemConfigs(allowedTabs map[string]bool) ([]System
 				}
 				opts = dyn
 			}
+		}
+		if spec.Key == "global_proxy_id" {
+			dyn := []config.OptionItem{{Value: "0", LabelKey: "config.proxy.none_option"}}
+			if s.proxySvc != nil {
+				if proxies, pErr := s.proxySvc.ListOptions(); pErr == nil {
+					for _, px := range proxies {
+						valStr := strconv.FormatUint(uint64(px.ID), 10)
+						if !px.Enabled && valStr != val {
+							continue
+						}
+						label := fmt.Sprintf("%s · %s", px.Name, px.ProxyURL)
+						if !px.Enabled {
+							label += " (disabled)"
+						}
+						dyn = append(dyn, config.OptionItem{
+							Value: valStr,
+							Label: label,
+						})
+					}
+				}
+			}
+			opts = dyn
 		}
 		if spec.Key == "timezone" && strings.TrimSpace(val) != "" {
 			foundTZ := false

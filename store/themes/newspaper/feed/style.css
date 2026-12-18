@@ -153,6 +153,22 @@ html, body {
   border-color: var(--ud-accent, #0f172a);
   color: #ffffff;
 }
+.feed-filter-subrow {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e2e8f0;
+  align-items: center;
+}
+.feed-filter-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-right: 2px;
+}
+.feed-filter-pill-sub {
+  font-size: 0.7rem;
+  padding: 2px 9px;
+}
 .feed-container { max-width: 760px; margin: 0 auto; padding: 16px 18px 40px; }
 .feed-state {
   background: #ffffff;
@@ -268,4 +284,13 @@ html, body {
 .feed-item-footer { margin-top: 10px; }
 .feed-item-link { font-size: 0.8rem; font-weight: 600; color: #2563eb; text-decoration: none; }
 .feed-item-link:hover { text-decoration: underline; }
+.feed-collapsed-preview { font-size: 0.9rem; color: #475569; line-height: 1.65; margin: 4px 0 8px; word-break: break-word; }
+.feed-collapse-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.feed-collapse-meta { font-size: 0.75rem; color: #64748b; }
+.feed-collapse-btn {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 6px;
+  font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  color: var(--ud-accent, #0f172a); background: #f8fafc; border: 1px solid #cbd5e1;
+}
+.feed-collapse-btn:hover { background: #f1f5f9; border-color: var(--ud-accent, #0f172a); }
 .feed-footer { margin-top: 24px; text-align: center; font-size: 0.75rem; color: #64748b; }

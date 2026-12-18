@@ -7,10 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/url"
 	"os"
 	"os/exec"
-	"strings"
+	"strconv"
 	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
@@ -42,86 +41,37 @@ func NewLocalPluginRunner(defaultTimeout time.Duration) *LocalPluginRunner {
 // BuildSubprocessEnv prepares a clean UTF-8 environment for external script runtimes,
 // stripping conflicting Python prefix vars and applying optional proxy overrides.
 func BuildSubprocessEnv(base []string, extra map[string]string) []string {
-	skip := map[string]bool{
-		"PYTHONHOME":       true,
-		"PYTHONPATH":       true,
-		"PYTHONUTF8":       true,
-		"PYTHONIOENCODING": true,
-		"LC_ALL":           true,
-	}
-	for k := range extra {
-		skip[strings.ToUpper(k)] = true
-	}
-
-	out := make([]string, 0, len(base)+8+len(extra))
-	for _, entry := range base {
-		k, _, ok := strings.Cut(entry, "=")
-		if !ok {
-			continue
-		}
-		if skip[strings.ToUpper(k)] {
-			continue
-		}
-		out = append(out, entry)
-	}
-	out = append(out,
+	return netutil.MergeSubprocessEnv(
+		base,
+		extra,
 		"PYTHONUTF8=1",
 		"PYTHONIOENCODING=utf-8",
 		"LC_ALL=C.UTF-8",
 	)
-	for k, v := range extra {
-		out = append(out, k+"="+v)
-	}
-	return out
 }
 
-func resolveProxyEnvVars(ctx context.Context) (map[string]string, func(), error) {
-	cfg, ok := netutil.ProxyConfigFromContext(ctx)
-	if !ok || !cfg.Enabled || strings.TrimSpace(cfg.URL) == "" {
-		return nil, nil, nil
-	}
-	parsed, err := netutil.ValidateProxyURL(cfg.URL)
-	if err != nil {
-		return nil, nil, err
-	}
+type pluginTimeoutCtxKey struct{}
 
-	env := make(map[string]string)
-	noProxy := strings.TrimSpace(cfg.NoProxy)
-	if noProxy != "" {
-		env["NO_PROXY"] = noProxy
-		env["no_proxy"] = noProxy
+// WithPluginTimeout overrides the runner's default execution timeout for the scoped context.
+func WithPluginTimeout(ctx context.Context, d time.Duration) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
 	}
+	if d <= 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, pluginTimeoutCtxKey{}, d)
+}
 
-	var cleanup func()
-	scheme := strings.ToLower(parsed.Scheme)
-	switch scheme {
-	case "http", "https":
-		u := strings.TrimSpace(cfg.URL)
-		env["HTTP_PROXY"] = u
-		env["HTTPS_PROXY"] = u
-		env["ALL_PROXY"] = u
-		env["http_proxy"] = u
-		env["https_proxy"] = u
-		env["all_proxy"] = u
-		env["NODE_USE_ENV_PROXY"] = "1"
-	case "socks5", "socks5h":
-		bridgeURL, stopFn, bErr := netutil.StartLocalHTTPProxyBridge(cfg)
-		if bErr != nil {
-			return nil, nil, bErr
-		}
-		cleanup = stopFn
-		raw := strings.TrimSpace(cfg.URL)
-		env["HTTP_PROXY"] = bridgeURL
-		env["HTTPS_PROXY"] = bridgeURL
-		env["ALL_PROXY"] = raw
-		env["http_proxy"] = bridgeURL
-		env["https_proxy"] = bridgeURL
-		env["all_proxy"] = raw
-		env["NODE_USE_ENV_PROXY"] = "1"
-	default:
-		return nil, nil, fmt.Errorf("unsupported proxy scheme: %s", url.QueryEscape(scheme))
+// PluginTimeoutFromContext extracts a scoped plugin timeout override from ctx.
+func PluginTimeoutFromContext(ctx context.Context) (time.Duration, bool) {
+	if ctx == nil {
+		return 0, false
 	}
-	return env, cleanup, nil
+	if d, ok := ctx.Value(pluginTimeoutCtxKey{}).(time.Duration); ok && d > 0 {
+		return d, true
+	}
+	return netutil.TimeoutFromContext(ctx)
 }
 
 func (r *LocalPluginRunner) ExecutePlugin(
@@ -134,15 +84,29 @@ func (r *LocalPluginRunner) ExecutePlugin(
 		return nil, errors.New("command cannot be empty")
 	}
 
-	timeoutCtx, cancel := context.WithTimeout(ctx, r.DefaultTimeout)
+	effectiveTimeout := r.DefaultTimeout
+	if d, ok := PluginTimeoutFromContext(ctx); ok && d > 0 {
+		effectiveTimeout = d
+	}
+	timeoutCtx, cancel := context.WithTimeout(ctx, effectiveTimeout)
 	defer cancel()
 
-	proxyExtra, proxyCleanup, proxyErr := resolveProxyEnvVars(ctx)
+	proxyExtra, proxyCleanup, proxyErr := netutil.ResolveProxyEnvVars(ctx)
 	if proxyErr != nil {
 		slog.Warn("Global proxy configuration ignored for plugin due to invalid settings", "error", proxyErr)
 	}
 	if proxyCleanup != nil {
 		defer proxyCleanup()
+	}
+	if effectiveTimeout > 0 {
+		if proxyExtra == nil {
+			proxyExtra = make(map[string]string, 1)
+		}
+		sec := int(effectiveTimeout.Seconds())
+		if sec < 1 {
+			sec = 1
+		}
+		proxyExtra["UTOPIA_TASK_TIMEOUT"] = strconv.Itoa(sec)
 	}
 
 	cmd := exec.CommandContext(timeoutCtx, command[0], command[1:]...)
@@ -175,7 +139,7 @@ func (r *LocalPluginRunner) ExecutePlugin(
 
 	if waitErr != nil {
 		if timeoutCtx.Err() == context.DeadlineExceeded {
-			return nil, fmt.Errorf("plugin execution timed out after %v", r.DefaultTimeout)
+			return nil, fmt.Errorf("plugin execution timed out after %v", effectiveTimeout)
 		}
 		return nil, fmt.Errorf("plugin exited with error: %w, stderr: %s", waitErr, stderrBuf.String())
 	}

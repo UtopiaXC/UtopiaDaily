@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
 type NodeProvider struct{}
@@ -105,8 +107,16 @@ func (p *NodeProvider) PrepareEnv(ctx context.Context, dir string, onLine func(s
 		onLine("npm " + strings.Join(args, " "))
 	}
 
+	proxyExtra, proxyCleanup, _ := netutil.ResolveProxyEnvVars(ctx)
+	if proxyCleanup != nil {
+		defer proxyCleanup()
+	}
+
 	cmd := exec.CommandContext(ctx, npmExe, args...)
 	cmd.Dir = absDir
+	if len(proxyExtra) > 0 {
+		cmd.Env = netutil.MergeSubprocessEnv(os.Environ(), proxyExtra)
+	}
 	cmd.Stdout = out
 	cmd.Stderr = io.Writer(out)
 	if err := cmd.Run(); err != nil {
@@ -269,6 +279,11 @@ func (p *TypeScriptProvider) PrepareEnv(ctx context.Context, dir string, onLine 
 			return out.String(), npmErr
 		}
 
+		proxyExtra, proxyCleanup, _ := netutil.ResolveProxyEnvVars(ctx)
+		if proxyCleanup != nil {
+			defer proxyCleanup()
+		}
+
 		if hasPkg {
 			args := []string{"install", "--no-audit", "--no-fund"}
 			if fileExists(filepath.Join(absDir, "package-lock.json")) {
@@ -279,6 +294,9 @@ func (p *TypeScriptProvider) PrepareEnv(ctx context.Context, dir string, onLine 
 			}
 			cmd := exec.CommandContext(ctx, npmExe, args...)
 			cmd.Dir = absDir
+			if len(proxyExtra) > 0 {
+				cmd.Env = netutil.MergeSubprocessEnv(os.Environ(), proxyExtra)
+			}
 			cmd.Stdout = out
 			cmd.Stderr = io.Writer(out)
 			if err := cmd.Run(); err != nil {
@@ -292,6 +310,9 @@ func (p *TypeScriptProvider) PrepareEnv(ctx context.Context, dir string, onLine 
 			}
 			cmd := exec.CommandContext(ctx, npmExe, "install", "--no-save", "--no-audit", "--no-fund", "tsx")
 			cmd.Dir = absDir
+			if len(proxyExtra) > 0 {
+				cmd.Env = netutil.MergeSubprocessEnv(os.Environ(), proxyExtra)
+			}
 			cmd.Stdout = out
 			cmd.Stderr = io.Writer(out)
 			if err := cmd.Run(); err != nil {

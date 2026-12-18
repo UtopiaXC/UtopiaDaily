@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import path from 'path'
 
 const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8'))
-const appVersion = process.env.APP_VERSION || pkg.version || '0.2.2'
+const appVersion = process.env.APP_VERSION || pkg.version || '0.2.3'
 
 export default defineConfig({
   base: '/dashboard/',

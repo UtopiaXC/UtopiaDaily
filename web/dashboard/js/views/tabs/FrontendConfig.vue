@@ -315,6 +315,39 @@
                                         <input type="checkbox" v-model="mod.use_translated_summary" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
                                         <span>{{ t('config.frontend.use_translated_summary.desc') }}</span>
                                     </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" v-model="mod.collapse_long_content" :disabled="!canEdit" class="rounded border-slate-300 dark:border-white/[0.12] text-[#18a058] h-4 w-4 shrink-0">
+                                        <span>{{ t('frontend_cfg.collapse_long_content') }}</span>
+                                    </label>
+                                </div>
+
+                                <div v-if="mod.collapse_long_content" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                            {{ t('frontend_cfg.max_content_length') }}
+                                        </label>
+                                        <input
+                                            v-model.number="mod.max_content_length"
+                                            type="number"
+                                            min="0"
+                                            max="20000"
+                                            :disabled="!canEdit"
+                                            class="ui-input py-1.5 text-xs font-mono"
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                            {{ t('frontend_cfg.max_image_count') }}
+                                        </label>
+                                        <input
+                                            v-model.number="mod.max_image_count"
+                                            type="number"
+                                            min="0"
+                                            max="100"
+                                            :disabled="!canEdit"
+                                            class="ui-input py-1.5 text-xs font-mono"
+                                        >
+                                    </div>
                                 </div>
                             </div>
 
@@ -478,6 +511,9 @@ export default {
                     use_translated_title: Boolean(m.use_translated_title),
                     use_ai_summary: Boolean(m.use_ai_summary),
                     use_translated_summary: Boolean(m.use_translated_summary),
+                    collapse_long_content: Boolean(m.collapse_long_content),
+                    max_content_length: typeof m.max_content_length === 'number' ? m.max_content_length : 200,
+                    max_image_count: typeof m.max_image_count === 'number' ? m.max_image_count : 3,
                     summary_only: Boolean(m.summary_only),
                     tag_match_mode: m.tag_match_mode || 'any',
                     tag_ids: Array.isArray(m.tag_ids) ? m.tag_ids : []
@@ -534,6 +570,9 @@ export default {
             mod.use_translated_title = this.globalConfigBool('newspaper_use_translated_title', false);
             mod.use_ai_summary = this.globalConfigBool('newspaper_use_ai_summary', false);
             mod.use_translated_summary = this.globalConfigBool('newspaper_use_translated_summary', false);
+            mod.collapse_long_content = this.globalConfigBool('newspaper_collapse_long_content', false);
+            mod.max_content_length = this.globalConfigInt('newspaper_max_content_length', 200);
+            mod.max_image_count = this.globalConfigInt('newspaper_max_image_count', 3);
         },
         clsMeta(moduleId) {
             return (this.sourceClassification || []).find(m => m.module_id === moduleId) || null;
@@ -558,6 +597,9 @@ export default {
                 use_translated_title: Boolean(m.use_translated_title),
                 use_ai_summary: Boolean(m.use_ai_summary),
                 use_translated_summary: Boolean(m.use_translated_summary),
+                collapse_long_content: Boolean(m.collapse_long_content),
+                max_content_length: Math.max(0, parseInt(m.max_content_length, 10) || 0),
+                max_image_count: Math.max(0, parseInt(m.max_image_count, 10) || 0),
                 summary_only: Boolean(m.summary_only),
                 tag_match_mode: m.tag_match_mode === 'all' ? 'all' : 'any',
                 tag_ids: Array.isArray(m.tag_ids) ? m.tag_ids : [],

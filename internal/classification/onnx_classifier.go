@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/module/external"
+	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
 type ONNXManager struct {
@@ -420,10 +421,18 @@ func (m *ONNXManager) execWorkerStreaming(ctx context.Context, timeout time.Dura
 		return nil, err
 	}
 
+	proxyExtra, proxyCleanup, _ := netutil.ResolveProxyEnvVars(ctx)
+	if proxyCleanup != nil {
+		defer proxyCleanup()
+	}
+
 	absRuntime, _ := filepath.Abs(m.runtimeDir)
 	cmdArgs := external.ResolveCommand(absRuntime, []string{"python3", "onnx_worker.py"})
 	cmd := exec.CommandContext(tctx, cmdArgs[0], cmdArgs[1:]...)
 	cmd.Dir = absRuntime
+	if len(proxyExtra) > 0 {
+		cmd.Env = netutil.MergeSubprocessEnv(os.Environ(), proxyExtra, "PYTHONUTF8=1", "PYTHONIOENCODING=utf-8")
+	}
 	cmd.Stdin = bytes.NewReader(rawIn)
 
 	var stdout bytes.Buffer
