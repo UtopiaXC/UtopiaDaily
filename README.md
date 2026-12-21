@@ -2,6 +2,8 @@
 
 > A Modular Information Aggregation And Processing System With Push Tools
 
+简体中文 | [English](assets/docs/README/README_en.md) | [日本語](assets/docs/README/README_ja.md) | [한국어](assets/docs/README/README_ko.md) | [繁體中文](assets/docs/README/README_zh-TW.md)
+
 一个去旨在构建全模块化的新闻抓取、分析与分发的平台，支持可拓展插件商店加载、定时任务调度、可视化管理后台以及简洁的报纸阅读前端。
 
 灵感来源：[TrendRadar](https://github.com/sansan0/TrendRadar)
@@ -9,6 +11,9 @@
 ## Demo
 [UtopiaXC Daily](https://daily.utopiaxc.com/)  
 为规避法律风险，目前在线Demo仅供查看部分数据源的展示前端，不开放新用户注册。如果希望完整体验，请在自主在本地使用Docker部署测试。  
+
+## 完整文档
+请访问 [Utopia Daily Doc](https://docs-ud.utopiaxc.com/) 获取更多详情。  
 
 ## 免责声明
 
@@ -83,11 +88,12 @@ go build -o utopia_daily ./cmd/utopia_daily
 系统内置了一个在线插件商店，安装后可以直接从插件商店下载对应的抓取或推送插件，或下载前端样式。官方商店只提供完全没有法律风险的插件，如果添加其他源进行抓取，一切概与本仓库无关。  
 
 关于如何构建商店的文档：  
-- [Store Protocol](assets/docs/STORE_PROTOCOL.md)  
-- [Plugin and Theme SPEC](assets/docs/PLUGIN_AND_THEME_SPEC.md)
+- 商店协议文档： [Store Protocol](https://docs-ud.utopiaxc.com/development/store-protocol)  
+- 插件开发规范： [Plugin SPEC](https://docs-ud.utopiaxc.com/development/plugin-spec)
+- 主题开发规范： [Theme SPEC](https://docs-ud.utopiaxc.com/development/theme-spec)
 
 ## MCP
-本系统提供MCP接口支持，你可以将本系统集成其他AI Agent中，比如OpenClaw，其他Agent可以通过MCP获取系统中所有的新闻数据、分类数据等，详情请参考[文档](assets/docs/MCP_GUIDE.md)
+本系统提供MCP接口支持，你可以将本系统集成其他AI Agent中，比如OpenClaw，其他Agent可以通过MCP获取系统中所有的新闻数据、分类数据等，详情请参考 [MCP文档](https://docs-ud.utopiaxc.com/integration/mcp)
 
 ## 捐助
 
