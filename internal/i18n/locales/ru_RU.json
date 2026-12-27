@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "Показывать сводку",
   "user_push.show_author": "Показывать автора",
   "user_push.channels_required": "Выберите хотя бы один канал доставки",
-  "user_push.channels_hint": "Можно выбрать несколько каналов; если получатель не указан, для почты используется адрес профиля, для остальных — настройки модуля",
+  "user_push.channels_hint": "Выберите один или несколько каналов, затем переключитесь в выпадающем списке ниже, чтобы настроить параметры каждого канала",
   "frontend_cfg.override_global": "Переопределить общие настройки",
   "frontend_cfg.override_global_hint": "При включении настройки этого источника переопределяют глобальные параметры выше",
   "user_push.override_global": "Переопределить общие настройки",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "Автор",
   "newspaper.filter_all_authors": "Все авторы",
   "module.multiselect.placeholder": "Выберите один или несколько вариантов",
-  "module.linked.badge": "Связанные параметры"
+  "module.linked.badge": "Связанные параметры",
+  "user_push.channel_config_title": "Настройки канала",
+  "user_push.channel_config_switch": "Настраиваемый канал",
+  "user_push.channel_config_empty": "Этот канал не объявляет пользовательские поля; при необходимости укажите получателя ниже"
 }

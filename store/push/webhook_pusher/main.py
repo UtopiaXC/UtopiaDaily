@@ -66,6 +66,7 @@ def run():
     inp = json.load(sys.stdin)
     task_id = str(inp.get("task_id") or "").strip()
     cfg = inp.get("config") or {}
+    user_cfg = inp.get("user_config") or {}
     if task_id == "test" and cfg.get("install_check"):
         print(json.dumps({"status": "ok", "message": "runtime self-test passed"}))
         return
@@ -78,16 +79,18 @@ def run():
             "SourceName": "UtopiaDaily",
         }])
 
-    recipient = str(cfg.get("recipient") or "").strip()
-    target_url = recipient if recipient.startswith(("http://", "https://")) else str(cfg.get("default_webhook_url") or "").strip()
+    target_url = str(user_cfg.get("webhook_url") or "").strip()
     if not target_url:
-        print(json.dumps({"status": "error", "message": "webhook url is empty"}))
+        if task_id == "test":
+            print(json.dumps({"status": "ok", "message": "Webhook module ready; configure webhook_url in personal push settings"}))
+            return
+        print(json.dumps({"status": "error", "message": "webhook url is empty (configure in personal push settings)"}))
         return
 
-    fmt = str(cfg.get("payload_format") or "utopia_json").strip()
-    headers = {"Content-Type": "application/json; charset=utf-8", "User-Agent": "UtopiaDaily-Push/0.0.1"}
-    auth_name = str(cfg.get("auth_header_name") or "").strip()
-    auth_val = str(cfg.get("auth_header_value") or "").strip()
+    fmt = str(user_cfg.get("payload_format") or "utopia_json").strip()
+    headers = {"Content-Type": "application/json; charset=utf-8", "User-Agent": "UtopiaDaily-Push/0.0.2"}
+    auth_name = str(user_cfg.get("auth_header_name") or "").strip()
+    auth_val = str(user_cfg.get("auth_header_value") or "").strip()
     if auth_name and auth_val:
         headers[auth_name] = auth_val
 

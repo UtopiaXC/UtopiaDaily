@@ -3,9 +3,11 @@
   "kind": "push",
   "runtime": "python",
   "entry": "main.py",
-  "version": "0.0.1",
+  "version": "0.0.2",
+  "min_core_version": "0.2.5",
   "author": "UtopiaXC",
-  "configs": [
+  "configs": [],
+  "user_configs": [
     { "key": "webhook_url", "type": "string", "default_value": "", "sort_order": 1 },
     { "key": "sign_secret", "type": "password", "secret": true, "default_value": "", "sort_order": 2 }
   ],

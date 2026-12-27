@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "記事要約を表示",
   "user_push.show_author": "著者名を表示",
   "user_push.channels_required": "少なくとも1つの配信チャネルを選択してください",
-  "user_push.channels_hint": "複数チャネルを選択できます。送信先が空欄の場合、メールは登録アドレス、その他はモジュール既定値を使用します",
+  "user_push.channels_hint": "複数の配信チャネルを選択できます。選択後は下のドロップダウンから各チャネル固有の認証情報や宛先を設定してください",
   "frontend_cfg.override_global": "全体設定を上書き",
   "frontend_cfg.override_global_hint": "有効にすると、上の全体表示設定をこのソース固有の設定で上書きします",
   "user_push.override_global": "全体設定を上書き",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "著者",
   "newspaper.filter_all_authors": "すべての著者",
   "module.multiselect.placeholder": "1つ以上選択してください",
-  "module.linked.badge": "連動設定"
+  "module.linked.badge": "連動設定",
+  "user_push.channel_config_title": "チャネル別設定",
+  "user_push.channel_config_switch": "設定対象チャネル",
+  "user_push.channel_config_empty": "このチャネルには個別設定項目が定義されていません。必要に応じて下の宛先を入力してください"
 }

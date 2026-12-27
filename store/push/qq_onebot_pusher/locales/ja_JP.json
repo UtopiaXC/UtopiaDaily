@@ -7,6 +7,6 @@
   "module.qq_onebot_pusher.config.access_token.hint": "OneBot サーバー側で認証が有効な場合に指定する Bearer トークン",
   "module.qq_onebot_pusher.config.target_type.desc": "既定の送信先種別",
   "module.qq_onebot_pusher.config.target_type.hint": "購読ターゲットでは group:ID または private:ID プレフィックスで上書きできます",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "既定の QQ またはグループ ID",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "タスク送信先が空欄のときに使用される数値 ID"
+  "module.qq_onebot_pusher.config.target_id.desc": "既定の QQ またはグループ ID",
+  "module.qq_onebot_pusher.config.target_id.hint": "タスク送信先が空欄のときに使用される数値 ID"
 }

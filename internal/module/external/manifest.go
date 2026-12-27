@@ -23,6 +23,7 @@ type Manifest struct {
 	Author      string                    `json:"author"`
 	Command     []string                  `json:"command,omitempty"`
 	Configs     []module.ConfigFieldSpec  `json:"configs"`
+	UserConfigs []module.ConfigFieldSpec  `json:"user_configs,omitempty"`
 	Tasks       []module.TaskSpec         `json:"tasks"`
 	Actions     []module.ModuleActionSpec `json:"actions,omitempty"`
 	Slots       []module.ModuleActionSpec `json:"slots,omitempty"`

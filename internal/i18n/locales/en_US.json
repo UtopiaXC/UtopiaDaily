@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "Show Article Summary",
   "user_push.show_author": "Show Author Attribution",
   "user_push.channels_required": "Please select at least one push channel",
-  "user_push.channels_hint": "Select one or more channels; leave target empty to use your email for SMTP or each module's default destination",
+  "user_push.channels_hint": "Select one or more channels, then use the dropdown below to configure each channel's own credentials and destination",
   "frontend_cfg.override_global": "Override Global Settings",
   "frontend_cfg.override_global_hint": "When enabled, this source overrides the global display settings above",
   "user_push.override_global": "Override Global Settings",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "Author",
   "newspaper.filter_all_authors": "All Authors",
   "module.multiselect.placeholder": "Select one or more options",
-  "module.linked.badge": "Linked Settings"
+  "module.linked.badge": "Linked Settings",
+  "user_push.channel_config_title": "Channel Settings",
+  "user_push.channel_config_switch": "Configure Channel",
+  "user_push.channel_config_empty": "This channel does not declare per-user fields; you can specify a legacy target below"
 }

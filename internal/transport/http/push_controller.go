@@ -180,7 +180,7 @@ func (ctl *PushController) ListUserSubscriptions(c *gin.Context) {
 		common.RespondFromError(c, err)
 		return
 	}
-	pushMods, _ := ctl.pushSvc.ListModules()
+	pushMods, _ := ctl.pushSvc.ListPushModuleOptions()
 	scraperMods, _ := ctl.scraperSvc.ListModules()
 	scraperMods = ctl.pushSvc.FilterAllowedScraperModules(user.ID, scraperMods)
 	recentLogs, _ := ctl.pushSvc.ListUserDeliveryLogs(user.ID, 20)

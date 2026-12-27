@@ -5,8 +5,8 @@
   "module.qq_onebot_pusher.config.api_url.hint": "Base URL of your OneBot v11 compatible service, such as NapCat or Lagrange",
   "module.qq_onebot_pusher.config.access_token.desc": "Access Token",
   "module.qq_onebot_pusher.config.access_token.hint": "Bearer token if authentication is enabled on the OneBot server",
-  "module.qq_onebot_pusher.config.target_type.desc": "Default Target Type",
-  "module.qq_onebot_pusher.config.target_type.hint": "Subscriptions may override with prefixes group:ID or private:ID",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "Default QQ or Group ID",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "Fallback numeric ID when task target is empty"
+  "module.qq_onebot_pusher.config.target_type.desc": "Target Type",
+  "module.qq_onebot_pusher.config.target_type.hint": "Deliver to a private QQ user or a QQ group",
+  "module.qq_onebot_pusher.config.target_id.desc": "QQ or Group ID",
+  "module.qq_onebot_pusher.config.target_id.hint": "Target QQ user ID or group ID"
 }

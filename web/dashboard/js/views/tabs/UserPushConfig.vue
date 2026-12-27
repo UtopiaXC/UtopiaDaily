@@ -148,27 +148,62 @@
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ t('user_push.channels_hint') }}</p>
                             </div>
 
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ t('user_push.theme') }}</label>
-                                <CustomSelect v-model="form.theme_id" :options="pushThemeOptions" />
-                            </div>
+                            <!-- Dynamic per-channel user settings driven by plugin user_configs schema -->
+                            <div
+                                v-if="selectedChannelIds.length > 0"
+                                class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-slate-50/60 dark:bg-[#18181c]/60 overflow-hidden"
+                            >
+                                <div class="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5 bg-white/70 dark:bg-[#222227]/60">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="material-icons text-[16px] text-[#18a058] dark:text-[#63e2b7]">tune</span>
+                                        <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                            {{ t('user_push.channel_config_title') }}
+                                        </span>
+                                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#28282e] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.1]">
+                                            {{ selectedChannelIds.length }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-2 w-full sm:w-auto sm:min-w-[220px]">
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">{{ t('user_push.channel_config_switch') }}</span>
+                                        <CustomSelect
+                                            v-model="activeConfigChannelId"
+                                            :options="selectedChannelSelectOptions"
+                                            class="flex-1"
+                                        />
+                                    </div>
+                                </div>
 
-                            <div>
-                                <div class="flex items-center gap-1.5 mb-1.5">
-                                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ t('user_push.target') }}</label>
-                                    <div class="relative group flex items-center">
-                                        <span class="material-icons text-slate-400 text-[15px] cursor-help hover:text-emerald-500">help_outline</span>
-                                        <div class="absolute left-0 top-full mt-1.5 sm:left-full sm:ml-2 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 w-60 max-w-[calc(100vw-3rem)] p-2.5 bg-zinc-900 dark:bg-[#222227] text-white text-xs rounded-lg border border-zinc-700 dark:border-white/[0.12] shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                                            {{ t('user_push.target_hint') }}
+                                <div v-if="activeConfigChannelId" class="p-3.5 space-y-3">
+                                    <ModuleConfigFields
+                                        v-if="activeChannelUserSchema.length > 0"
+                                        :key="activeConfigChannelId"
+                                        :fields="activeChannelUserSchema"
+                                        :model-value="ensureChannelConfigMap(activeConfigChannelId)"
+                                        :drafts-map="ensureChannelDraftsMap(activeConfigChannelId)"
+                                        kind="push"
+                                        :module-id="activeConfigChannelId"
+                                        :placeholder-fn="getUserFieldPlaceholder"
+                                        :t="t"
+                                        :has-translation="hasTranslation"
+                                    />
+                                    <div v-else class="space-y-2">
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ t('user_push.channel_config_empty') }}</p>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ t('user_push.target') }}</label>
+                                            <input
+                                                v-model="form.target"
+                                                type="text"
+                                                :placeholder="currentUser?.email || ''"
+                                                class="ui-input"
+                                            >
                                         </div>
                                     </div>
                                 </div>
-                                <input
-                                    v-model="form.target"
-                                    type="text"
-                                    :placeholder="currentUser?.email || ''"
-                                    class="ui-input"
-                                >
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ t('user_push.theme') }}</label>
+                                <CustomSelect v-model="form.theme_id" :options="pushThemeOptions" />
                             </div>
 
                             <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -385,8 +420,10 @@
 
 <script>
 import http, { formatAPIError } from '../../utils/http.js';
+import { hydrateModuleFormValues } from '../../utils/moduleSlots.js';
 import CustomSelect from '../../components/CustomSelect.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
+import ModuleConfigFields from '../../components/ModuleConfigFields.vue';
 import PushScheduleEditor from './userpush/PushScheduleEditor.vue';
 import PushSourceRulesEditor from './userpush/PushSourceRulesEditor.vue';
 
@@ -397,9 +434,10 @@ function defaultForm(moduleId, userEmail) {
         name: '',
         push_module_id: moduleId || '',
         push_module_ids: channelIds,
+        channel_configs: {},
         theme_id: '',
         enabled: true,
-        target: userEmail || '',
+        target: '',
         schedules: [{ time_of_day: '08:00', frequency: 'daily' }],
         digest_title: 'Daily Digest',
         max_items: 25,
@@ -419,7 +457,7 @@ function defaultForm(moduleId, userEmail) {
 }
 
 export default {
-    components: { CustomSelect, ConfirmModal, PushScheduleEditor, PushSourceRulesEditor },
+    components: { CustomSelect, ConfirmModal, ModuleConfigFields, PushScheduleEditor, PushSourceRulesEditor },
     props: ['t', 'currentUser'],
     inject: ['showToast'],
     data() {
@@ -438,6 +476,8 @@ export default {
             sourceClassification: [],
             quotas: { max_tasks: 5, max_schedules: 4, min_interval_minutes: 30 },
             recentLogs: [],
+            activeConfigChannelId: '',
+            channelDrafts: {},
             form: defaultForm('', '')
         };
     },
@@ -450,6 +490,19 @@ export default {
                 value: m.module_id,
                 label: this.t(m.name, m.module_id)
             }));
+        },
+        selectedChannelIds() {
+            return Array.isArray(this.form.push_module_ids) ? this.form.push_module_ids.filter(Boolean) : [];
+        },
+        selectedChannelSelectOptions() {
+            return this.selectedChannelIds.map(id => ({
+                value: id,
+                label: this.channelLabel(id)
+            }));
+        },
+        activeChannelUserSchema() {
+            const mod = this.pushModules.find(m => m.module_id === this.activeConfigChannelId);
+            return Array.isArray(mod?.user_config) ? mod.user_config : [];
         },
         pushThemeOptions() {
             const opts = [{ value: '', label: this.t('user_push.theme_default') }];
@@ -492,10 +545,54 @@ export default {
         this.fetchData();
     },
     methods: {
+        hasTranslation(key) {
+            if (!key) return false;
+            const v = this.t(key, '');
+            return Boolean(v && v !== key);
+        },
+        getUserFieldPlaceholder(field) {
+            if (field?.default_from === 'user_email') {
+                return this.currentUser?.email || '';
+            }
+            if (field?.default_from === 'user_name') {
+                return this.currentUser?.username || '';
+            }
+            return '';
+        },
+        ensureChannelConfigMap(moduleId) {
+            if (!this.form.channel_configs || typeof this.form.channel_configs !== 'object') {
+                this.form.channel_configs = {};
+            }
+            if (!this.form.channel_configs[moduleId] || typeof this.form.channel_configs[moduleId] !== 'object') {
+                const mod = this.pushModules.find(m => m.module_id === moduleId);
+                const schema = Array.isArray(mod?.user_config) ? mod.user_config : [];
+                const { vals, drafts } = hydrateModuleFormValues(schema);
+                this.form.channel_configs[moduleId] = vals;
+                this.channelDrafts[moduleId] = drafts;
+            }
+            return this.form.channel_configs[moduleId];
+        },
+        ensureChannelDraftsMap(moduleId) {
+            if (!this.channelDrafts[moduleId] || typeof this.channelDrafts[moduleId] !== 'object') {
+                const mod = this.pushModules.find(m => m.module_id === moduleId);
+                const schema = Array.isArray(mod?.user_config) ? mod.user_config : [];
+                const { drafts } = hydrateModuleFormValues(schema);
+                this.channelDrafts[moduleId] = drafts;
+            }
+            return this.channelDrafts[moduleId];
+        },
         onChannelsChange(val) {
-            const list = Array.isArray(val) ? val : [];
+            const prev = Array.isArray(this.form.push_module_ids) ? [...this.form.push_module_ids] : [];
+            const list = Array.isArray(val) ? val.filter(Boolean) : [];
+            const added = list.find(id => !prev.includes(id));
             this.form.push_module_ids = list;
             this.form.push_module_id = list[0] || '';
+            list.forEach(id => this.ensureChannelConfigMap(id));
+            if (added) {
+                this.activeConfigChannelId = added;
+            } else if (!list.includes(this.activeConfigChannelId)) {
+                this.activeConfigChannelId = list[0] || '';
+            }
         },
         channelLabel(moduleId) {
             const mod = this.pushModules.find(m => m.module_id === moduleId);
@@ -581,12 +678,38 @@ export default {
             const channelIds = Array.isArray(sub.push_module_ids) && sub.push_module_ids.length > 0
                 ? [...sub.push_module_ids]
                 : (sub.push_module_id ? [sub.push_module_id] : []);
+            const nextChannelConfigs = {};
+            const nextDrafts = {};
+            channelIds.forEach(chId => {
+                const mod = this.pushModules.find(m => m.module_id === chId);
+                const schema = Array.isArray(mod?.user_config) ? mod.user_config : [];
+                const saved = sub.channel_configs && sub.channel_configs[chId] && typeof sub.channel_configs[chId] === 'object'
+                    ? sub.channel_configs[chId]
+                    : null;
+                const { vals, drafts } = hydrateModuleFormValues(schema.map(f => {
+                    if (saved && Object.prototype.hasOwnProperty.call(saved, f.key)) {
+                        return { ...f, value: saved[f.key] };
+                    }
+                    return f;
+                }));
+                if (saved) {
+                    Object.keys(saved).forEach(k => {
+                        if (k.endsWith('__options') && saved[k] && typeof saved[k] === 'object') {
+                            vals[k] = JSON.parse(JSON.stringify(saved[k]));
+                        }
+                    });
+                }
+                nextChannelConfigs[chId] = vals;
+                nextDrafts[chId] = drafts;
+            });
+            this.channelDrafts = nextDrafts;
 
             this.form = {
                 id: sub.id,
                 name: sub.name || '',
                 push_module_id: channelIds[0] || '',
                 push_module_ids: channelIds,
+                channel_configs: nextChannelConfigs,
                 theme_id: sub.theme_id || '',
                 enabled: Boolean(sub.enabled),
                 target: sub.target || '',
@@ -606,6 +729,9 @@ export default {
                 max_image_count: typeof sub.max_image_count === 'number' ? sub.max_image_count : 3,
                 source_rules: rules
             };
+            if (!channelIds.includes(this.activeConfigChannelId)) {
+                this.activeConfigChannelId = channelIds[0] || '';
+            }
         },
         selectTask(sub) {
             this.populateFormFromSubscription(sub);
@@ -614,7 +740,12 @@ export default {
         createNewTask(initialLoad = false) {
             this.isDraftNew = true;
             const firstId = this.enabledPushModules[0]?.module_id || '';
+            this.channelDrafts = {};
             this.form = defaultForm(firstId, this.currentUser?.email || '');
+            this.activeConfigChannelId = firstId;
+            if (firstId) {
+                this.ensureChannelConfigMap(firstId);
+            }
             if (!initialLoad) {
                 this.mobilePanel = 'detail';
             }
@@ -623,11 +754,37 @@ export default {
             const channelIds = Array.isArray(this.form.push_module_ids) && this.form.push_module_ids.length > 0
                 ? this.form.push_module_ids
                 : (this.form.push_module_id ? [this.form.push_module_id] : []);
+            const channelConfigs = {};
+            channelIds.forEach(chId => {
+                const mod = this.pushModules.find(m => m.module_id === chId);
+                const schema = Array.isArray(mod?.user_config) ? mod.user_config : [];
+                if (schema.length === 0) return;
+                const rawMap = this.form.channel_configs?.[chId] || {};
+                const clean = {};
+                schema.forEach(f => {
+                    const val = rawMap[f.key];
+                    if (f.type === 'int') {
+                        clean[f.key] = String(val ?? '0');
+                    } else if (val !== undefined) {
+                        clean[f.key] = val;
+                    }
+                    const hasLinked = (Array.isArray(f.item_configs) && f.item_configs.length > 0) ||
+                        Boolean(f.option_configs && Object.keys(f.option_configs).length > 0);
+                    if (hasLinked) {
+                        const optKey = `${f.key}__options`;
+                        if (rawMap[optKey] && typeof rawMap[optKey] === 'object') {
+                            clean[optKey] = rawMap[optKey];
+                        }
+                    }
+                });
+                channelConfigs[chId] = clean;
+            });
             return {
                 id: this.form.id || 0,
                 name: this.form.name.trim(),
                 push_module_id: channelIds[0] || '',
                 push_module_ids: channelIds,
+                channel_configs: channelConfigs,
                 theme_id: this.form.theme_id || '',
                 enabled: Boolean(this.form.enabled),
                 target: this.form.target.trim(),

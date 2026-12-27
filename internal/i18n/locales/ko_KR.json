@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "기사 요약 표시",
   "user_push.show_author": "작성자 표시",
   "user_push.channels_required": "최소 하나의 푸시 채널을 선택하세요",
-  "user_push.channels_hint": "여러 채널을 선택할 수 있습니다. 대상이 비어 있으면 이메일은 계정 주소를, 다른 채널은 모듈 기본 설정을 사용합니다",
+  "user_push.channels_hint": "여러 발송 채널을 선택할 수 있으며, 아래 드롭다운에서 각 채널의 개별 인증 정보 및 수신 대상을 설정하세요",
   "frontend_cfg.override_global": "전역 설정 덮어쓰기",
   "frontend_cfg.override_global_hint": "활성화하면 상단 전역 표시 설정 대신 이 소스의 설정을 적용합니다",
   "user_push.override_global": "전역 설정 덮어쓰기",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "작성자",
   "newspaper.filter_all_authors": "전체 작성자",
   "module.multiselect.placeholder": "하나 이상 선택하세요",
-  "module.linked.badge": "연동 설정"
+  "module.linked.badge": "연동 설정",
+  "user_push.channel_config_title": "채널별 설정",
+  "user_push.channel_config_switch": "설정할 채널",
+  "user_push.channel_config_empty": "이 채널에는 개별 설정 항목이 없습니다. 필요한 경우 아래에 기존 대상을 입력하세요"
 }

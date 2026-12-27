@@ -16,6 +16,7 @@ def run():
     inp = json.load(sys.stdin)
     task_id = str(inp.get("task_id") or "").strip()
     cfg = inp.get("config") or {}
+    user_cfg = inp.get("user_config") or {}
     if task_id == "test" and cfg.get("install_check"):
         print(json.dumps({"status": "ok", "message": "runtime self-test passed"}))
         return
@@ -28,12 +29,13 @@ def run():
             "SourceName": "UtopiaDaily",
         }])
 
-    server_url = str(cfg.get("server_url") or "https://api.day.app").strip().rstrip("/") or "https://api.day.app"
-    device_key = str(cfg.get("recipient") or "").strip()
-    if not device_key or "@" in device_key:
-        device_key = str(cfg.get("device_key") or "").strip()
+    server_url = str(user_cfg.get("server_url") or cfg.get("server_url") or "https://api.day.app").strip().rstrip("/") or "https://api.day.app"
+    device_key = str(user_cfg.get("device_key") or "").strip()
     if not device_key:
-        print(json.dumps({"status": "error", "message": "bark device_key is empty"}))
+        if task_id == "test":
+            print(json.dumps({"status": "ok", "message": f"Bark server configured ({server_url}); device_key is configured per user"}))
+            return
+        print(json.dumps({"status": "error", "message": "bark device_key is empty (configure in personal push settings)"}))
         return
 
     rendered = cfg.get("rendered") or {}
@@ -50,10 +52,10 @@ def run():
         "device_key": device_key,
         "title": title,
         "body": body[:2000],
-        "group": str(cfg.get("group") or "UtopiaDaily").strip() or "UtopiaDaily",
-        "level": str(cfg.get("level") or "active").strip() or "active",
+        "group": str(user_cfg.get("group") or cfg.get("group") or "UtopiaDaily").strip() or "UtopiaDaily",
+        "level": str(user_cfg.get("level") or cfg.get("level") or "active").strip() or "active",
     }
-    sound = str(cfg.get("sound") or "").strip()
+    sound = str(user_cfg.get("sound") or cfg.get("sound") or "").strip()
     if sound:
         req_body["sound"] = sound
     articles = cfg.get("articles") or []

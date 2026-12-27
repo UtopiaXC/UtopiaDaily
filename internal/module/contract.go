@@ -76,6 +76,7 @@ type ConfigFieldSpec struct {
 	OptionConfigs    map[string][]ConfigFieldSpec `json:"option_configs,omitempty"`
 	Secret           bool                         `json:"secret,omitempty"`
 	OverrideSystem   bool                         `json:"override_system,omitempty"`
+	DefaultFrom      string                       `json:"default_from,omitempty"`
 	DisplaySeparator string                       `json:"display_separator,omitempty"`
 	ResolveAction    string                       `json:"resolve_action,omitempty"`
 	Actions          []FieldActionSpec            `json:"actions,omitempty"`
@@ -131,12 +132,20 @@ type RenderedPush struct {
 	Text     string `json:"text,omitempty"`
 }
 
+type PushUserContext struct {
+	ID       uint   `json:"id,omitempty"`
+	Username string `json:"username,omitempty"`
+	Email    string `json:"email,omitempty"`
+}
+
 type PushPayload struct {
-	Title     string                 `json:"title"`
-	Recipient string                 `json:"recipient"`
-	ThemeID   string                 `json:"theme_id,omitempty"`
-	Articles  []mailer.DigestArticle `json:"articles"`
-	Rendered  *RenderedPush          `json:"rendered,omitempty"`
+	Title      string                 `json:"title"`
+	Recipient  string                 `json:"recipient"`
+	ThemeID    string                 `json:"theme_id,omitempty"`
+	Articles   []mailer.DigestArticle `json:"articles"`
+	Rendered   *RenderedPush          `json:"rendered,omitempty"`
+	UserConfig map[string]any         `json:"user_config,omitempty"`
+	User       *PushUserContext       `json:"user,omitempty"`
 }
 
 type TestResult struct {
@@ -198,6 +207,12 @@ type ActionProvider interface {
 
 type ActionExecutor interface {
 	ExecuteAction(ctx context.Context, actionKey string, cfg ConfigAccessor, payload map[string]any) (*ActionResult, error)
+}
+
+// UserConfigProvider is optionally implemented by modules (especially push channels)
+// that declare per-user / per-subscription configuration fields decoupled from core UI.
+type UserConfigProvider interface {
+	UserConfigSchema() []ConfigFieldSpec
 }
 
 type Module interface {

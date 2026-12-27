@@ -54,6 +54,7 @@ type UserPushChannel struct {
 	SubscriptionID uint                  `gorm:"primaryKey" json:"subscription_id"`
 	Subscription   *UserPushSubscription `gorm:"foreignKey:SubscriptionID;references:ID;constraint:OnDelete:CASCADE;" json:"-"`
 	PushModuleID   string                `gorm:"primaryKey;size:128" json:"push_module_id"`
+	ConfigJSON     string                `gorm:"type:text;default:'';not null" json:"-"`
 }
 
 func (UserPushChannel) TableName() string {

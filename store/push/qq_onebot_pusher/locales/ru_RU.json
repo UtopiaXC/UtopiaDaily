@@ -7,6 +7,6 @@
   "module.qq_onebot_pusher.config.access_token.hint": "Bearer-токен при включённой авторизации на сервере OneBot",
   "module.qq_onebot_pusher.config.target_type.desc": "Тип цели по умолчанию",
   "module.qq_onebot_pusher.config.target_type.hint": "В подписках можно переопределить префиксом group:ID или private:ID",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "QQ или ID группы по умолчанию",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "Числовой идентификатор по умолчанию при пустом получателе задачи"
+  "module.qq_onebot_pusher.config.target_id.desc": "QQ или ID группы по умолчанию",
+  "module.qq_onebot_pusher.config.target_id.hint": "Числовой идентификатор по умолчанию при пустом получателе задачи"
 }

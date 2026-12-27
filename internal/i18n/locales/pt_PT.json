@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "Mostrar Resumo",
   "user_push.show_author": "Mostrar Autor",
   "user_push.channels_required": "Selecione pelo menos um canal de envio",
-  "user_push.channels_hint": "Pode selecionar vários canais; se deixar o destino vazio, o e-mail usa o seu endereço e outros canais a configuração predefinida",
+  "user_push.channels_hint": "Selecione um ou mais canais e utilize a lista pendente abaixo para configurar as credenciais e o destino de cada canal",
   "frontend_cfg.override_global": "Substituir definições globais",
   "frontend_cfg.override_global_hint": "Quando ativado, esta fonte substitui as definições globais acima",
   "user_push.override_global": "Substituir definições globais",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "Autor",
   "newspaper.filter_all_authors": "Todos os autores",
   "module.multiselect.placeholder": "Selecione uma ou mais opções",
-  "module.linked.badge": "Definições associadas"
+  "module.linked.badge": "Definições associadas",
+  "user_push.channel_config_title": "Definições do canal",
+  "user_push.channel_config_switch": "Canal a configurar",
+  "user_push.channel_config_empty": "Este canal não declara campos de utilizador; pode indicar um destino legado abaixo"
 }

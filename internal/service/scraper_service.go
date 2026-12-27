@@ -62,6 +62,7 @@ type ModuleFieldView struct {
 	OptionConfigValues map[string]map[string]any    `json:"option_config_values,omitempty"`
 	Secret             bool                         `json:"secret,omitempty"`
 	OverrideSystem     bool                         `json:"override_system,omitempty"`
+	DefaultFrom        string                       `json:"default_from,omitempty"`
 	DisplaySeparator   string                       `json:"display_separator,omitempty"`
 	ResolveAction      string                       `json:"resolve_action,omitempty"`
 	Actions            []ModuleActionView           `json:"actions,omitempty"`
@@ -787,6 +788,7 @@ func buildModuleFieldView(modID string, i18nPrefix string, spec module.ConfigFie
 		OptionConfigValues: optVals,
 		Secret:             spec.Secret,
 		OverrideSystem:     spec.OverrideSystem,
+		DefaultFrom:        spec.DefaultFrom,
 		DisplaySeparator:   spec.DisplaySeparator,
 		ResolveAction:      spec.ResolveAction,
 		Actions:            fieldActions,

@@ -7,6 +7,6 @@
   "module.qq_onebot_pusher.config.access_token.hint": "Token Bearer caso a autenticação esteja ativada no servidor OneBot",
   "module.qq_onebot_pusher.config.target_type.desc": "Tipo de destino padrão",
   "module.qq_onebot_pusher.config.target_type.hint": "As assinaturas podem sobrescrever com os prefixos group:ID ou private:ID",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "ID QQ ou de grupo padrão",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "ID numérico padrão quando o destino da tarefa está em branco"
+  "module.qq_onebot_pusher.config.target_id.desc": "ID QQ ou de grupo padrão",
+  "module.qq_onebot_pusher.config.target_id.hint": "ID numérico padrão quando o destino da tarefa está em branco"
 }

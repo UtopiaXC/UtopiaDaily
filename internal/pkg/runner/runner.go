@@ -16,17 +16,25 @@ import (
 	"github.com/UtopiaXC/UtopiaDaily/internal/pkg/netutil"
 )
 
+type TaskUserContext struct {
+	ID       uint   `json:"id,omitempty"`
+	Username string `json:"username,omitempty"`
+	Email    string `json:"email,omitempty"`
+}
+
 type TaskContext struct {
-	Timezone         string `json:"timezone,omitempty"`
-	UTCOffsetSeconds int    `json:"utc_offset_seconds"`
-	NowISO           string `json:"now_iso,omitempty"`
+	Timezone         string           `json:"timezone,omitempty"`
+	UTCOffsetSeconds int              `json:"utc_offset_seconds"`
+	NowISO           string           `json:"now_iso,omitempty"`
+	User             *TaskUserContext `json:"user,omitempty"`
 }
 
 type TaskInput struct {
-	TaskID  string                 `json:"task_id"`
-	Config  map[string]interface{} `json:"config"`
-	Payload map[string]interface{} `json:"payload,omitempty"`
-	Context *TaskContext           `json:"context,omitempty"`
+	TaskID     string                 `json:"task_id"`
+	Config     map[string]interface{} `json:"config"`
+	UserConfig map[string]interface{} `json:"user_config,omitempty"`
+	Payload    map[string]interface{} `json:"payload,omitempty"`
+	Context    *TaskContext           `json:"context,omitempty"`
 }
 
 type TaskOutput struct {
@@ -178,6 +186,14 @@ func (r *LocalPluginRunner) ExecutePlugin(
 	proxyExtra["UTOPIA_UTC_OFFSET_SECONDS"] = strconv.Itoa(rtCtx.UTCOffsetSeconds)
 	if input.Context == nil {
 		input.Context = &rtCtx
+	} else {
+		if input.Context.Timezone == "" {
+			input.Context.Timezone = rtCtx.Timezone
+			input.Context.UTCOffsetSeconds = rtCtx.UTCOffsetSeconds
+		}
+		if input.Context.NowISO == "" {
+			input.Context.NowISO = rtCtx.NowISO
+		}
 	}
 
 	cmd := exec.CommandContext(timeoutCtx, command[0], command[1:]...)

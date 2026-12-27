@@ -102,6 +102,7 @@ def run():
     inp = json.load(sys.stdin)
     task_id = str(inp.get("task_id") or "").strip()
     cfg = inp.get("config") or {}
+    user_cfg = inp.get("user_config") or {}
     if task_id == "test" and cfg.get("install_check"):
         print(json.dumps({"status": "ok", "message": "runtime self-test passed"}))
         return
@@ -114,20 +115,24 @@ def run():
             "SourceName": "UtopiaDaily",
         }])
 
-    token = str(cfg.get("bot_token") or "").strip()
+    base_url = str(user_cfg.get("api_base_url") or cfg.get("api_base_url") or "https://api.telegram.org").strip().rstrip("/") or "https://api.telegram.org"
+    token = str(user_cfg.get("bot_token") or "").strip()
+    chat_id = str(user_cfg.get("chat_id") or "").strip()
     if not token:
-        print(json.dumps({"status": "error", "message": "telegram bot_token is empty"}))
+        if task_id == "test":
+            print(json.dumps({"status": "ok", "message": f"Telegram API endpoint configured ({base_url}); bot_token and chat_id are configured per user"}))
+            return
+        print(json.dumps({"status": "error", "message": "telegram bot_token is empty (configure in personal push settings)"}))
         return
-    chat_id = str(cfg.get("recipient") or "").strip() or str(cfg.get("default_chat_id") or "").strip()
-    if not chat_id or "@" in chat_id and not chat_id.startswith("@"):
-        chat_id = str(cfg.get("default_chat_id") or "").strip()
     if not chat_id:
-        print(json.dumps({"status": "error", "message": "telegram chat_id is empty"}))
+        print(json.dumps({"status": "error", "message": "telegram chat_id is empty (configure in personal push settings)"}))
         return
 
-    base_url = str(cfg.get("api_base_url") or "https://api.telegram.org").strip().rstrip("/") or "https://api.telegram.org"
-    mode = str(cfg.get("parse_mode") or "HTML").strip()
-    disable_preview = as_bool(cfg.get("disable_web_page_preview"), True)
+    mode = str(user_cfg.get("parse_mode") or cfg.get("parse_mode") or "HTML").strip()
+    raw_preview = user_cfg.get("disable_web_page_preview")
+    if raw_preview is None:
+        raw_preview = cfg.get("disable_web_page_preview")
+    disable_preview = as_bool(raw_preview, True)
 
     if mode == "Markdown":
         body = build_markdown(cfg)

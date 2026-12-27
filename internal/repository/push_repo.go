@@ -34,6 +34,11 @@ type PushScheduleInput struct {
 	Frequency string
 }
 
+type PushChannelInput struct {
+	PushModuleID string
+	ConfigJSON   string
+}
+
 type PushRepository struct {
 	db *gorm.DB
 }
@@ -122,7 +127,7 @@ func (r *PushRepository) GetByUserAndModule(userID uint, pushModuleID string) (*
 	return &tmp[0], nil
 }
 
-func (r *PushRepository) CreateSubscription(sub *model.UserPushSubscription, channelIDs []string, schedules []PushScheduleInput, sources []PushSourceRuleInput) error {
+func (r *PushRepository) CreateSubscription(sub *model.UserPushSubscription, channels []PushChannelInput, schedules []PushScheduleInput, sources []PushSourceRuleInput) error {
 	now := time.Now().UTC()
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		sub.ID = 0
@@ -132,7 +137,7 @@ func (r *PushRepository) CreateSubscription(sub *model.UserPushSubscription, cha
 		if err := tx.Create(sub).Error; err != nil {
 			return err
 		}
-		if err := replacePushChannels(tx, sub.ID, channelIDs); err != nil {
+		if err := replacePushChannels(tx, sub.ID, channels); err != nil {
 			return err
 		}
 		if err := replacePushSchedules(tx, sub.ID, schedules); err != nil {
@@ -142,7 +147,7 @@ func (r *PushRepository) CreateSubscription(sub *model.UserPushSubscription, cha
 	})
 }
 
-func (r *PushRepository) UpdateSubscription(userID uint, sub *model.UserPushSubscription, channelIDs []string, schedules []PushScheduleInput, sources []PushSourceRuleInput) error {
+func (r *PushRepository) UpdateSubscription(userID uint, sub *model.UserPushSubscription, channels []PushChannelInput, schedules []PushScheduleInput, sources []PushSourceRuleInput) error {
 	now := time.Now().UTC()
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var existing model.UserPushSubscription
@@ -176,7 +181,7 @@ func (r *PushRepository) UpdateSubscription(userID uint, sub *model.UserPushSubs
 		}).Error; err != nil {
 			return err
 		}
-		if err := replacePushChannels(tx, existing.ID, channelIDs); err != nil {
+		if err := replacePushChannels(tx, existing.ID, channels); err != nil {
 			return err
 		}
 		if err := replacePushSchedules(tx, existing.ID, schedules); err != nil {
@@ -186,17 +191,18 @@ func (r *PushRepository) UpdateSubscription(userID uint, sub *model.UserPushSubs
 	})
 }
 
-func replacePushChannels(tx *gorm.DB, subID uint, channelIDs []string) error {
+func replacePushChannels(tx *gorm.DB, subID uint, channels []PushChannelInput) error {
 	if err := tx.Where("subscription_id = ?", subID).Delete(&model.UserPushChannel{}).Error; err != nil {
 		return err
 	}
-	for _, cid := range channelIDs {
-		if cid == "" {
+	for _, ch := range channels {
+		if ch.PushModuleID == "" {
 			continue
 		}
 		rec := model.UserPushChannel{
 			SubscriptionID: subID,
-			PushModuleID:   cid,
+			PushModuleID:   ch.PushModuleID,
+			ConfigJSON:     ch.ConfigJSON,
 		}
 		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&rec).Error; err != nil {
 			return err

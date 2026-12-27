@@ -7,6 +7,6 @@
   "module.qq_onebot_pusher.config.access_token.hint": "Jeton Bearer si l'authentification est activée sur le serveur OneBot",
   "module.qq_onebot_pusher.config.target_type.desc": "Type de cible par défaut",
   "module.qq_onebot_pusher.config.target_type.hint": "Les abonnements peuvent remplacer cette valeur avec group:ID ou private:ID",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "Identifiant QQ ou groupe par défaut",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "Identifiant numérique de repli lorsque la cible de tâche est vide"
+  "module.qq_onebot_pusher.config.target_id.desc": "Identifiant QQ ou groupe par défaut",
+  "module.qq_onebot_pusher.config.target_id.hint": "Identifiant numérique de repli lorsque la cible de tâche est vide"
 }

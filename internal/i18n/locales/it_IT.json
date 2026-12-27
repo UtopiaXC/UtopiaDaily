@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "Mostra riassunto",
   "user_push.show_author": "Mostra autore",
   "user_push.channels_required": "Seleziona almeno un canale di invio",
-  "user_push.channels_hint": "Puoi selezionare più canali; lascia il destinatario vuoto per usare la tua email o la destinazione predefinita del modulo",
+  "user_push.channels_hint": "Seleziona uno o più canali, quindi usa il menu a tendina qui sotto per configurare credenziali e destinazione di ciascun canale",
   "frontend_cfg.override_global": "Sostituisci impostazioni globali",
   "frontend_cfg.override_global_hint": "Se abilitato, questa sorgente sostituisce le impostazioni globali sopra",
   "user_push.override_global": "Sostituisci impostazioni globali",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "Autore",
   "newspaper.filter_all_authors": "Tutti gli autori",
   "module.multiselect.placeholder": "Seleziona una o più opzioni",
-  "module.linked.badge": "Impostazioni collegate"
+  "module.linked.badge": "Impostazioni collegate",
+  "user_push.channel_config_title": "Impostazioni canale",
+  "user_push.channel_config_switch": "Canale da configurare",
+  "user_push.channel_config_empty": "Questo canale non dichiara campi utente; puoi specificare un destinatario legacy qui sotto"
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-16T06:38:00Z",
+  "generated_at": "2026-12-27T03:35:46Z",
   "repository": {
     "name": "UtopiaDaily Official Store",
     "description": "Official UtopiaDaily scrapers, push channels, newspaper themes, and push templates",
@@ -604,13 +604,13 @@
         "zh_CN": "通过 Bark 官方或自托管服务器向 iPhone 与 iPad 发送 APNs 原生系统通知",
         "zh_TW": "透過 Bark 官方或自架伺服器向 iPhone 與 iPad 發送 APNs 原生系統通知"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bark_pusher-0.0.1.zip",
-      "sha256": "e93dcf8391473b3209185df72cbe7147283db47e8e695b52fe03e15af2d09902",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/bark_pusher-0.0.2.zip",
+      "sha256": "e2a9e9f8dd1c53771dfa39e94365a86a8be324684b6bb64159ea704f38c57083",
       "tags": [
         "ios",
         "apns",
@@ -651,13 +651,13 @@
         "zh_CN": "通过钉钉自定义群机器人 Webhook 推送 Markdown 新闻简报",
         "zh_TW": "透過釘釘自訂群組機器人 Webhook 推送 Markdown 新聞簡報"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/dingtalk_pusher-0.0.1.zip",
-      "sha256": "9b3237cddfcd3fd8741a4a83d566243619361e25ff8c27e852a3a67cd46ba8e7",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/dingtalk_pusher-0.0.2.zip",
+      "sha256": "9faf1e6503453a3cf7460f3fb3ffcad592e5ad531e9eebae5677bbd0120b1075",
       "tags": [
         "dingtalk",
         "bot",
@@ -698,13 +698,13 @@
         "zh_CN": "通过 Discord 频道官方 Webhook 推送新闻摘要与嵌入消息",
         "zh_TW": "透過 Discord 頻道官方 Webhook API 推送新聞摘要與內嵌訊息"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/discord_pusher-0.0.1.zip",
-      "sha256": "ba9e92faaa5f65a0bef5bcac123ce1167d0cab96dacb022a394d20abce080e30",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/discord_pusher-0.0.2.zip",
+      "sha256": "274e624f482a359926e4fba0d639ef5c307ecabf2787d82f768d067d64bf0776",
       "tags": [
         "discord",
         "webhook"
@@ -744,13 +744,13 @@
         "zh_CN": "通过飞书自定义机器人 Webhook 推送交互式新闻卡片",
         "zh_TW": "透過飛書自訂機器人 Webhook 推送互動式新聞卡片"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feishu_pusher-0.0.1.zip",
-      "sha256": "92c991be6ff61dc2d7653f832a8abc71b536bc9efae55e9536613a594abb7e70",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/feishu_pusher-0.0.2.zip",
+      "sha256": "6640bcca913e5acc730c5050005099607d8e70acc32ec4a6fbd3d3a65c24193d",
       "tags": [
         "feishu",
         "bot",
@@ -791,13 +791,13 @@
         "zh_CN": "通过自托管 Gotify 消息服务器发送 Markdown 实时通知",
         "zh_TW": "透過自託管 Gotify 訊息伺服器發送 Markdown 即時通知"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/gotify_pusher-0.0.1.zip",
-      "sha256": "f41f1b3d9b0e875699c3f466ea9009c1bd5427bff23db30b1a1b658533981c1e",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/gotify_pusher-0.0.2.zip",
+      "sha256": "d5b167581e98e5f3ef1caebe3fbdd8e10409214a557034b5cd06324d56b71b82",
       "tags": [
         "self-hosted",
         "push"
@@ -837,13 +837,13 @@
         "zh_CN": "通过 NapCat、Lagrange、go-cqhttp 等兼容 OneBot v11 协议的 HTTP 接口向 QQ 好友或群聊推送新闻",
         "zh_TW": "透過相容 OneBot v11 協定的 HTTP 介面如 NapCat 或 Lagrange 向 QQ 好友或群聊推送新聞"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/qq_onebot_pusher-0.0.1.zip",
-      "sha256": "0b2cf61bea4e9ea92fa9fd22da77d61b1aca6732578c874ec52fad2fd4de0a3a",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/qq_onebot_pusher-0.0.2.zip",
+      "sha256": "03c3e501c2edf0798a5a312d4249d27b2c265d79908e488912aa963c69fd536e",
       "tags": [
         "qq",
         "onebot",
@@ -884,13 +884,13 @@
         "zh_CN": "通过 Telegram Bot API 向指定对话、群组或频道发送新闻简报",
         "zh_TW": "透過 Telegram Bot API 向指定對話、群組或頻道發送新聞簡報"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/telegram_pusher-0.0.1.zip",
-      "sha256": "00d3ec0d8cf04c027076d28b8ebd05dfa6d032c9f63375fed0c408792d64dc51",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/telegram_pusher-0.0.2.zip",
+      "sha256": "13611defca020a39b27c2d5e526c03f53bf032e26ef10c54ea69de2a4296a1e0",
       "tags": [
         "telegram",
         "bot"
@@ -930,13 +930,13 @@
         "zh_CN": "将新闻简报通过 HTTP POST 请求发送至任意自定义 Webhook 接口",
         "zh_TW": "將新聞簡報透過 HTTP POST 請求發送至任意自訂 Webhook 介面"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/webhook_pusher-0.0.1.zip",
-      "sha256": "d22c64635134fba2ab0fd68a02d7841233c0a04f2d6cb7ebe7958adce943615f",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/webhook_pusher-0.0.2.zip",
+      "sha256": "271e1b2822c77e0f9433c815b85a92bc8d285b0dd364e674fa79764c408ce9fe",
       "tags": [
         "webhook",
         "http"
@@ -976,13 +976,13 @@
         "zh_CN": "通过企业微信群机器人 Webhook 推送 Markdown 新闻简报",
         "zh_TW": "透過企業微信群組機器人 Webhook 推送 Markdown 新聞簡報"
       },
-      "version": "0.0.1",
-      "min_core_version": "0.2.0",
+      "version": "0.0.2",
+      "min_core_version": "0.2.5",
       "author": "UtopiaXC",
       "runtime": "python",
       "has_taxonomy": false,
-      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/wecom_pusher-0.0.1.zip",
-      "sha256": "64380ed0c84ae6ac72f11c2131b0798e959240da153f06fe93f594743978d8d2",
+      "download_url": "https://raw.githubusercontent.com/UtopiaXC/UtopiaDaily/main/store/packages/wecom_pusher-0.0.2.zip",
+      "sha256": "65a58d3d91ceb5bb2db0b3c9efe2e2db99b07b5e722d73dc38ff3f999e74a409",
       "tags": [
         "wecom",
         "bot",

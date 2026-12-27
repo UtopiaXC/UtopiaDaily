@@ -22,21 +22,37 @@ func (s *SMTPPushModule) Meta() module.Metadata {
 		Kind:    module.KindPush,
 		Source:  module.SourceBuiltIn,
 		Runtime: "builtin",
-		Version: module.DefaultVersion,
+		Version: "0.0.2",
 		Author:  "UtopiaXC",
 	}
 }
 
 func (s *SMTPPushModule) ConfigSchema() []module.ConfigFieldSpec {
+	overrideCond := &module.FieldConditionSpec{Field: "override_smtp", Operator: "equals", Value: "true"}
 	return []module.ConfigFieldSpec{
 		{Key: "override_smtp", Type: "bool", DefaultValue: "false", OverrideSystem: true, SortOrder: 1},
-		{Key: "smtp_host", Type: "string", DefaultValue: "", SortOrder: 2},
-		{Key: "smtp_port", Type: "int", DefaultValue: "587", SortOrder: 3},
-		{Key: "smtp_encryption", Type: "select", DefaultValue: "tls", Options: []string{"tls", "ssl", "none"}, SortOrder: 4},
-		{Key: "smtp_user", Type: "string", DefaultValue: "", SortOrder: 5},
-		{Key: "smtp_password", Type: "password", DefaultValue: "", Secret: true, SortOrder: 6},
-		{Key: "smtp_from", Type: "string", DefaultValue: "", SortOrder: 7},
-		{Key: "smtp_from_name", Type: "string", DefaultValue: "Utopia Daily", SortOrder: 8},
+		{Key: "smtp_host", Type: "string", DefaultValue: "", VisibleWhen: overrideCond, SortOrder: 2},
+		{Key: "smtp_port", Type: "int", DefaultValue: "587", VisibleWhen: overrideCond, SortOrder: 3},
+		{Key: "smtp_encryption", Type: "select", DefaultValue: "tls", Options: []string{"tls", "ssl", "none"}, VisibleWhen: overrideCond, SortOrder: 4},
+		{Key: "smtp_user", Type: "string", DefaultValue: "", VisibleWhen: overrideCond, SortOrder: 5},
+		{Key: "smtp_password", Type: "password", DefaultValue: "", Secret: true, VisibleWhen: overrideCond, SortOrder: 6},
+		{Key: "smtp_from", Type: "string", DefaultValue: "", VisibleWhen: overrideCond, SortOrder: 7},
+		{Key: "smtp_from_name", Type: "string", DefaultValue: "Utopia Daily", VisibleWhen: overrideCond, SortOrder: 8},
+	}
+}
+
+func (s *SMTPPushModule) UserConfigSchema() []module.ConfigFieldSpec {
+	overrideCond := &module.FieldConditionSpec{Field: "override_smtp", Operator: "equals", Value: "true"}
+	return []module.ConfigFieldSpec{
+		{Key: "recipient", Type: "string", DefaultValue: "", DefaultFrom: "user_email", SortOrder: 1},
+		{Key: "override_smtp", Type: "bool", DefaultValue: "false", SortOrder: 2},
+		{Key: "smtp_host", Type: "string", DefaultValue: "", VisibleWhen: overrideCond, SortOrder: 3},
+		{Key: "smtp_port", Type: "int", DefaultValue: "587", VisibleWhen: overrideCond, SortOrder: 4},
+		{Key: "smtp_encryption", Type: "select", DefaultValue: "tls", Options: []string{"tls", "ssl", "none"}, VisibleWhen: overrideCond, SortOrder: 5},
+		{Key: "smtp_user", Type: "string", DefaultValue: "", VisibleWhen: overrideCond, SortOrder: 6},
+		{Key: "smtp_password", Type: "password", DefaultValue: "", Secret: true, VisibleWhen: overrideCond, SortOrder: 7},
+		{Key: "smtp_from", Type: "string", DefaultValue: "", VisibleWhen: overrideCond, SortOrder: 8},
+		{Key: "smtp_from_name", Type: "string", DefaultValue: "Utopia Daily", VisibleWhen: overrideCond, SortOrder: 9},
 	}
 }
 
@@ -49,7 +65,9 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"zh_CN": {
 			"module.smtp_pusher.name":                        "SMTP 邮件推送",
 			"module.smtp_pusher.description":                 "通过 SMTP 协议将新闻摘要投递至个人订阅邮箱",
-			"module.smtp_pusher.config.override_smtp.desc":   "覆盖系统 SMTP 配置",
+			"module.smtp_pusher.config.recipient.desc":       "收件人邮箱",
+			"module.smtp_pusher.config.recipient.hint":       "留空则使用当前账号绑定的邮箱",
+			"module.smtp_pusher.config.override_smtp.desc":   "覆盖默认 SMTP 配置",
 			"module.smtp_pusher.config.override_smtp.hint":   "开启后使用下方独立的 SMTP 服务器参数",
 			"module.smtp_pusher.config.smtp_host.desc":       "SMTP 服务器",
 			"module.smtp_pusher.config.smtp_port.desc":       "SMTP 端口",
@@ -62,8 +80,10 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"en_US": {
 			"module.smtp_pusher.name":                        "SMTP Email Push",
 			"module.smtp_pusher.description":                 "Delivers news digests via SMTP email transport",
-			"module.smtp_pusher.config.override_smtp.desc":   "Override System SMTP",
-			"module.smtp_pusher.config.override_smtp.hint":   "Use the module SMTP settings below instead of system SMTP",
+			"module.smtp_pusher.config.recipient.desc":       "Recipient Email",
+			"module.smtp_pusher.config.recipient.hint":       "Leave blank to use your account's bound email address",
+			"module.smtp_pusher.config.override_smtp.desc":   "Override Default SMTP",
+			"module.smtp_pusher.config.override_smtp.hint":   "Use the custom SMTP settings below instead of default SMTP",
 			"module.smtp_pusher.config.smtp_host.desc":       "SMTP Host",
 			"module.smtp_pusher.config.smtp_port.desc":       "SMTP Port",
 			"module.smtp_pusher.config.smtp_encryption.desc": "Encryption",
@@ -75,7 +95,9 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"zh_TW": {
 			"module.smtp_pusher.name":                        "SMTP 電子郵件推送",
 			"module.smtp_pusher.description":                 "透過 SMTP 協定將新聞摘要投遞至個人訂閱信箱",
-			"module.smtp_pusher.config.override_smtp.desc":   "覆寫系統 SMTP 設定",
+			"module.smtp_pusher.config.recipient.desc":       "收件人信箱",
+			"module.smtp_pusher.config.recipient.hint":       "留空則使用目前帳號綁定的信箱",
+			"module.smtp_pusher.config.override_smtp.desc":   "覆寫預設 SMTP 設定",
 			"module.smtp_pusher.config.override_smtp.hint":   "開啟後使用下方獨立的 SMTP 伺服器參數",
 			"module.smtp_pusher.config.smtp_host.desc":       "SMTP 伺服器",
 			"module.smtp_pusher.config.smtp_port.desc":       "SMTP 連接埠",
@@ -88,6 +110,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"ja_JP": {
 			"module.smtp_pusher.name":                        "SMTP メール配信",
 			"module.smtp_pusher.description":                 "SMTP プロトコル経由でニュースダイジェストを指定メールアドレスへ配信します",
+			"module.smtp_pusher.config.recipient.desc":       "受信先メールアドレス",
+			"module.smtp_pusher.config.recipient.hint":       "空欄の場合はアカウントに紐付くメールアドレスを使用します",
 			"module.smtp_pusher.config.override_smtp.desc":   "システム SMTP 設定を上書き",
 			"module.smtp_pusher.config.override_smtp.hint":   "有効にすると下の個別 SMTP サーバー設定を使用します",
 			"module.smtp_pusher.config.smtp_host.desc":       "SMTP ホスト",
@@ -101,6 +125,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"ko_KR": {
 			"module.smtp_pusher.name":                        "SMTP 이메일 발송",
 			"module.smtp_pusher.description":                 "SMTP 프로토콜을 통해 구독 이메일로 뉴스 요약을 발송합니다",
+			"module.smtp_pusher.config.recipient.desc":       "수신자 이메일",
+			"module.smtp_pusher.config.recipient.hint":       "비워두면 계정에 등록된 이메일을 사용합니다",
 			"module.smtp_pusher.config.override_smtp.desc":   "시스템 SMTP 설정 재정의",
 			"module.smtp_pusher.config.override_smtp.hint":   "활성화하면 아래의 독립적인 SMTP 서버 설정을 사용합니다",
 			"module.smtp_pusher.config.smtp_host.desc":       "SMTP 호스트",
@@ -114,6 +140,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"fr_FR": {
 			"module.smtp_pusher.name":                        "Envoi e-mail SMTP",
 			"module.smtp_pusher.description":                 "Diffuse les synthèses d'actualités par e-mail via le protocole SMTP",
+			"module.smtp_pusher.config.recipient.desc":       "Adresse destinataire",
+			"module.smtp_pusher.config.recipient.hint":       "Laissez vide pour utiliser l'e-mail lié au compte",
 			"module.smtp_pusher.config.override_smtp.desc":   "Remplacer le SMTP système",
 			"module.smtp_pusher.config.override_smtp.hint":   "Utilise les paramètres SMTP ci-dessous à la place de ceux du système",
 			"module.smtp_pusher.config.smtp_host.desc":       "Hôte SMTP",
@@ -127,6 +155,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"de_DE": {
 			"module.smtp_pusher.name":                        "SMTP E-Mail-Versand",
 			"module.smtp_pusher.description":                 "Versendet Nachrichtenzusammenfassungen per SMTP an Abonnenten",
+			"module.smtp_pusher.config.recipient.desc":       "Empfängeradresse",
+			"module.smtp_pusher.config.recipient.hint":       "Leer lassen, um die Kontoadresse zu verwenden",
 			"module.smtp_pusher.config.override_smtp.desc":   "System-SMTP überschreiben",
 			"module.smtp_pusher.config.override_smtp.hint":   "Verwendet die nachstehenden SMTP-Einstellungen statt des System-SMTP",
 			"module.smtp_pusher.config.smtp_host.desc":       "SMTP-Host",
@@ -140,6 +170,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"ru_RU": {
 			"module.smtp_pusher.name":                        "Отправка по SMTP",
 			"module.smtp_pusher.description":                 "Доставляет новостные дайджесты по электронной почте через SMTP",
+			"module.smtp_pusher.config.recipient.desc":       "Адрес получателя",
+			"module.smtp_pusher.config.recipient.hint":       "Оставьте пустым, чтобы использовать привязанный e-mail аккаунта",
 			"module.smtp_pusher.config.override_smtp.desc":   "Переопределить системный SMTP",
 			"module.smtp_pusher.config.override_smtp.hint":   "Использовать параметры SMTP ниже вместо системных настроек",
 			"module.smtp_pusher.config.smtp_host.desc":       "Сервер SMTP",
@@ -153,6 +185,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"it_IT": {
 			"module.smtp_pusher.name":                        "Invio email SMTP",
 			"module.smtp_pusher.description":                 "Invia le rassegne stampa agli iscritti tramite protocollo SMTP",
+			"module.smtp_pusher.config.recipient.desc":       "Email destinatario",
+			"module.smtp_pusher.config.recipient.hint":       "Lascia vuoto per usare l'email collegata all'account",
 			"module.smtp_pusher.config.override_smtp.desc":   "Sostituisci SMTP di sistema",
 			"module.smtp_pusher.config.override_smtp.hint":   "Usa le impostazioni SMTP seguenti invece di quelle di sistema",
 			"module.smtp_pusher.config.smtp_host.desc":       "Host SMTP",
@@ -166,6 +200,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"es_ES": {
 			"module.smtp_pusher.name":                        "Envío por correo SMTP",
 			"module.smtp_pusher.description":                 "Envía resúmenes de noticias mediante el protocolo SMTP",
+			"module.smtp_pusher.config.recipient.desc":       "Correo del destinatario",
+			"module.smtp_pusher.config.recipient.hint":       "Déjalo vacío para usar el correo vinculado a la cuenta",
 			"module.smtp_pusher.config.override_smtp.desc":   "Anular SMTP del sistema",
 			"module.smtp_pusher.config.override_smtp.hint":   "Usa los ajustes SMTP siguientes en lugar del SMTP del sistema",
 			"module.smtp_pusher.config.smtp_host.desc":       "Servidor SMTP",
@@ -179,6 +215,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"pt_PT": {
 			"module.smtp_pusher.name":                        "Envio de e-mail SMTP",
 			"module.smtp_pusher.description":                 "Entrega resumos de notícias por correio eletrónico através de SMTP",
+			"module.smtp_pusher.config.recipient.desc":       "E-mail do destinatário",
+			"module.smtp_pusher.config.recipient.hint":       "Deixe vazio para usar o e-mail associado à conta",
 			"module.smtp_pusher.config.override_smtp.desc":   "Substituir SMTP do sistema",
 			"module.smtp_pusher.config.override_smtp.hint":   "Utiliza os parâmetros SMTP abaixo em vez da configuração do sistema",
 			"module.smtp_pusher.config.smtp_host.desc":       "Servidor SMTP",
@@ -192,6 +230,8 @@ func (s *SMTPPushModule) Locales() map[string]map[string]string {
 		"pt_BR": {
 			"module.smtp_pusher.name":                        "Envio de e-mail SMTP",
 			"module.smtp_pusher.description":                 "Entrega resumos de notícias por e-mail usando transporte SMTP",
+			"module.smtp_pusher.config.recipient.desc":       "E-mail do destinatário",
+			"module.smtp_pusher.config.recipient.hint":       "Deixe em branco para usar o e-mail vinculado à conta",
 			"module.smtp_pusher.config.override_smtp.desc":   "Substituir SMTP do sistema",
 			"module.smtp_pusher.config.override_smtp.hint":   "Usa as configurações SMTP abaixo no lugar do SMTP do sistema",
 			"module.smtp_pusher.config.smtp_host.desc":       "Servidor SMTP",
@@ -235,8 +275,88 @@ func (s *SMTPPushModule) resolveMailer(cfg module.ConfigAccessor) *mailer.Mailer
 	})
 }
 
+func userCfgString(m map[string]any, key string) string {
+	if m == nil {
+		return ""
+	}
+	v, ok := m[key]
+	if !ok || v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		return strings.TrimSpace(s)
+	}
+	return ""
+}
+
+func userCfgBool(m map[string]any, key string) bool {
+	if m == nil {
+		return false
+	}
+	v, ok := m[key]
+	if !ok || v == nil {
+		return false
+	}
+	switch t := v.(type) {
+	case bool:
+		return t
+	case string:
+		s := strings.ToLower(strings.TrimSpace(t))
+		return s == "true" || s == "1"
+	default:
+		return false
+	}
+}
+
+func userCfgInt(m map[string]any, key string, fallback int) int {
+	if m == nil {
+		return fallback
+	}
+	v, ok := m[key]
+	if !ok || v == nil {
+		return fallback
+	}
+	switch t := v.(type) {
+	case int:
+		if t > 0 {
+			return t
+		}
+	case float64:
+		if int(t) > 0 {
+			return int(t)
+		}
+	case string:
+		if n, err := strconv.Atoi(strings.TrimSpace(t)); err == nil && n > 0 {
+			return n
+		}
+	}
+	return fallback
+}
+
+func (s *SMTPPushModule) resolveMailerWithUser(cfg module.ConfigAccessor, userCfg map[string]any) *mailer.Mailer {
+	if userCfgBool(userCfg, "override_smtp") {
+		return mailer.NewMailer(mailer.Config{
+			Enabled:    true,
+			Host:       userCfgString(userCfg, "smtp_host"),
+			Port:       userCfgInt(userCfg, "smtp_port", 587),
+			Encryption: userCfgString(userCfg, "smtp_encryption"),
+			User:       userCfgString(userCfg, "smtp_user"),
+			Password:   userCfgString(userCfg, "smtp_password"),
+			From:       userCfgString(userCfg, "smtp_from"),
+			FromName:   userCfgString(userCfg, "smtp_from_name"),
+		})
+	}
+	return s.resolveMailer(cfg)
+}
+
 func (s *SMTPPushModule) Push(ctx context.Context, taskKey string, cfg module.ConfigAccessor, payload module.PushPayload) error {
-	recipient := strings.TrimSpace(payload.Recipient)
+	recipient := userCfgString(payload.UserConfig, "recipient")
+	if recipient == "" {
+		recipient = strings.TrimSpace(payload.Recipient)
+	}
+	if recipient == "" && payload.User != nil {
+		recipient = strings.TrimSpace(payload.User.Email)
+	}
 	if recipient == "" {
 		return errors.New("recipient address is empty")
 	}
@@ -245,7 +365,7 @@ func (s *SMTPPushModule) Push(ctx context.Context, taskKey string, cfg module.Co
 		title = "Daily Digest"
 	}
 	siteName := cfg.GetSystemConfig("server_name")
-	m := s.resolveMailer(cfg)
+	m := s.resolveMailerWithUser(cfg, payload.UserConfig)
 	if payload.Rendered != nil && strings.TrimSpace(payload.Rendered.HTML) != "" {
 		subj := payload.Rendered.Subject
 		if subj == "" {

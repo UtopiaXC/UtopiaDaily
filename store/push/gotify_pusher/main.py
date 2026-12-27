@@ -16,6 +16,7 @@ def run():
     inp = json.load(sys.stdin)
     task_id = str(inp.get("task_id") or "").strip()
     cfg = inp.get("config") or {}
+    user_cfg = inp.get("user_config") or {}
     if task_id == "test" and cfg.get("install_check"):
         print(json.dumps({"status": "ok", "message": "runtime self-test passed"}))
         return
@@ -28,20 +29,24 @@ def run():
             "SourceName": "UtopiaDaily",
         }])
 
-    server_url = str(cfg.get("server_url") or "").strip().rstrip("/")
+    server_url = str(user_cfg.get("server_url") or cfg.get("server_url") or "").strip().rstrip("/")
+    token = str(user_cfg.get("app_token") or "").strip()
+    if not token:
+        if task_id == "test":
+            msg = f"Gotify server configured ({server_url}); app_token is configured per user" if server_url else "Gotify module ready; configure server_url and app_token in personal push settings"
+            print(json.dumps({"status": "ok", "message": msg}))
+            return
+        print(json.dumps({"status": "error", "message": "gotify app_token is empty (configure in personal push settings)"}))
+        return
     if not server_url:
         print(json.dumps({"status": "error", "message": "gotify server_url is empty"}))
         return
 
-    token = str(cfg.get("recipient") or "").strip()
-    if not token or "@" in token:
-        token = str(cfg.get("app_token") or "").strip()
-    if not token:
-        print(json.dumps({"status": "error", "message": "gotify app_token is empty"}))
-        return
-
     try:
-        priority = int(str(cfg.get("priority") or "5").strip())
+        raw_prio = user_cfg.get("priority")
+        if raw_prio is None or str(raw_prio).strip() == "":
+            raw_prio = cfg.get("priority") or "5"
+        priority = int(str(raw_prio).strip())
     except ValueError:
         priority = 5
     priority = max(0, min(10, priority))

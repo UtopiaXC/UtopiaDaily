@@ -140,12 +140,14 @@
                 :suggest-action="field.suggest_action || ''"
                 :field-key="field.key"
                 :fetch-suggestions="fetchSuggestions"
+                :placeholder="getFieldPlaceholder(field)"
                 :disabled="isFieldDisabled(field)"
             />
             <input
                 v-else
                 v-model="modelValue[field.key]"
                 :type="field.secret || field.type === 'password' ? 'password' : 'text'"
+                :placeholder="getFieldPlaceholder(field)"
                 :disabled="isFieldDisabled(field)"
                 class="ui-input"
             >
@@ -222,6 +224,7 @@ export default {
         moduleId: { type: String, default: '' },
         disabled: { type: Boolean, default: false },
         fieldDisabledFn: { type: Function, default: null },
+        placeholderFn: { type: Function, default: null },
         slotRunning: { type: Object, default: () => ({}) },
         slotFrameHeights: { type: Object, default: () => ({}) },
         registerFrame: { type: Function, default: () => {} },
@@ -253,6 +256,9 @@ export default {
         isFieldDisabled(field) {
             if (this.disabled) return true;
             return this.fieldDisabledFn ? Boolean(this.fieldDisabledFn(field)) : false;
+        },
+        getFieldPlaceholder(field) {
+            return this.placeholderFn ? (this.placeholderFn(field) || '') : '';
         },
         hasSuggestions(field) {
             return Boolean(field.suggest_action || (Array.isArray(field.suggestions) && field.suggestions.length > 0));

@@ -69,6 +69,10 @@ func (a *baseAdapter) ConfigSchema() []module.ConfigFieldSpec {
 	return a.manifest.Configs
 }
 
+func (a *baseAdapter) UserConfigSchema() []module.ConfigFieldSpec {
+	return a.manifest.UserConfigs
+}
+
 func (a *baseAdapter) Tasks() []module.TaskSpec {
 	return a.manifest.Tasks
 }
@@ -128,7 +132,7 @@ func (a *baseAdapter) ExecuteAction(ctx context.Context, actionKey string, cfg m
 	}, nil
 }
 
-func (a *baseAdapter) execute(ctx context.Context, taskID string, cfgMap map[string]any) (*runner.TaskOutput, error) {
+func (a *baseAdapter) executeWithInput(ctx context.Context, input runner.TaskInput) (*runner.TaskOutput, error) {
 	rt := a.manifest.Runtime
 	if rt == "" {
 		rt = runtime.RuntimePython
@@ -137,7 +141,11 @@ func (a *baseAdapter) execute(ctx context.Context, taskID string, cfgMap map[str
 	if err != nil {
 		return nil, err
 	}
-	return a.runner.ExecutePlugin(ctx, a.dir, cmd, runner.TaskInput{
+	return a.runner.ExecutePlugin(ctx, a.dir, cmd, input)
+}
+
+func (a *baseAdapter) execute(ctx context.Context, taskID string, cfgMap map[string]any) (*runner.TaskOutput, error) {
+	return a.executeWithInput(ctx, runner.TaskInput{
 		TaskID: taskID,
 		Config: cfgMap,
 	})
@@ -307,7 +315,23 @@ func (p *PushAdapter) Push(ctx context.Context, taskKey string, cfg module.Confi
 		cfgMap["rendered"] = payload.Rendered
 	}
 
-	out, err := p.execute(ctx, taskKey, cfgMap)
+	var taskCtx *runner.TaskContext
+	if payload.User != nil {
+		taskCtx = &runner.TaskContext{
+			User: &runner.TaskUserContext{
+				ID:       payload.User.ID,
+				Username: payload.User.Username,
+				Email:    payload.User.Email,
+			},
+		}
+	}
+
+	out, err := p.executeWithInput(ctx, runner.TaskInput{
+		TaskID:     taskKey,
+		Config:     cfgMap,
+		UserConfig: payload.UserConfig,
+		Context:    taskCtx,
+	})
 	if err != nil {
 		return err
 	}

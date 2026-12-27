@@ -742,16 +742,6 @@ import ModuleSlotArea from '../../components/ModuleSlotArea.vue';
 import ModuleSlotModal from '../../components/ModuleSlotModal.vue';
 import ModuleConfigFields from '../../components/ModuleConfigFields.vue';
 
-const OVERRIDABLE_SMTP_KEYS = new Set([
-    'smtp_host',
-    'smtp_port',
-    'smtp_encryption',
-    'smtp_user',
-    'smtp_password',
-    'smtp_from',
-    'smtp_from_name'
-]);
-
 export default {
     mixins: [createModuleSlotsMixin('push')],
     components: {
@@ -882,10 +872,7 @@ export default {
             const v = this.t(key, '');
             return Boolean(v && v !== key);
         },
-        isFieldDisabled(field) {
-            if (this.selectedModule?.module_id === 'smtp_pusher' && OVERRIDABLE_SMTP_KEYS.has(field.key)) {
-                return !this.formValues.override_smtp;
-            }
+        isFieldDisabled() {
             return false;
         },
         async onStoreChanged() {

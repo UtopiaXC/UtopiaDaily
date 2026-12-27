@@ -36,6 +36,7 @@ def run():
     inp = json.load(sys.stdin)
     task_id = str(inp.get("task_id") or "").strip()
     cfg = inp.get("config") or {}
+    user_cfg = inp.get("user_config") or {}
     if task_id == "test" and cfg.get("install_check"):
         print(json.dumps({"status": "ok", "message": "runtime self-test passed"}))
         return
@@ -48,10 +49,12 @@ def run():
             "SourceName": "UtopiaDaily",
         }])
 
-    recipient = str(cfg.get("recipient") or "").strip()
-    target_url = recipient if recipient.startswith(("http://", "https://")) else str(cfg.get("webhook_url") or "").strip()
+    target_url = str(user_cfg.get("webhook_url") or "").strip()
     if not target_url:
-        print(json.dumps({"status": "error", "message": "wecom webhook_url is empty"}))
+        if task_id == "test":
+            print(json.dumps({"status": "ok", "message": "WeCom module ready; configure webhook_url in personal push settings"}))
+            return
+        print(json.dumps({"status": "error", "message": "wecom webhook_url is empty (configure in personal push settings)"}))
         return
 
     md = build_markdown(cfg)[:4000]

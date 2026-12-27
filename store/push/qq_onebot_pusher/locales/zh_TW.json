@@ -5,8 +5,8 @@
   "module.qq_onebot_pusher.config.api_url.hint": "OneBot v11 實作服務暴露的 HTTP 根位址，如 NapCat 或 Lagrange",
   "module.qq_onebot_pusher.config.access_token.desc": "存取權杖",
   "module.qq_onebot_pusher.config.access_token.hint": "若 OneBot 伺服器端已啟用 Token 驗證則於此填寫 Bearer 權杖",
-  "module.qq_onebot_pusher.config.target_type.desc": "預設推送對象類型",
+  "module.qq_onebot_pusher.config.target_type.desc": "推送對象類型",
   "module.qq_onebot_pusher.config.target_type.hint": "個人任務目標支援寫 group:群號 或 private:QQ號 覆蓋此設定",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "預設 QQ 號或群號",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "個人推送目標留空時使用此預設數字號碼"
+  "module.qq_onebot_pusher.config.target_id.desc": "QQ 號或群號",
+  "module.qq_onebot_pusher.config.target_id.hint": "個人推送目標留空時使用此預設數字號碼"
 }

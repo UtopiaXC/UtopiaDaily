@@ -7,6 +7,6 @@
   "module.qq_onebot_pusher.config.access_token.hint": "Token Bearer caso a autenticação esteja ativa no servidor OneBot",
   "module.qq_onebot_pusher.config.target_type.desc": "Tipo de destino predefinido",
   "module.qq_onebot_pusher.config.target_type.hint": "As subscrições podem substituir com os prefixos group:ID ou private:ID",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "ID QQ ou de grupo predefinido",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "ID numérico de recurso quando o destino da tarefa está vazio"
+  "module.qq_onebot_pusher.config.target_id.desc": "ID QQ ou de grupo predefinido",
+  "module.qq_onebot_pusher.config.target_id.hint": "ID numérico de recurso quando o destino da tarefa está vazio"
 }

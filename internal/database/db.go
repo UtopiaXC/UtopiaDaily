@@ -1,6 +1,7 @@
 package database
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -77,6 +78,7 @@ func AutoMigrate(db *gorm.DB) error {
 	hadMCPQuotaCols := db.Migrator().HasTable(&model.Role{}) && db.Migrator().HasColumn(&model.Role{}, "mcp_rate_limit_rpm")
 	hadNewspaperOverrideCol := db.Migrator().HasTable(&model.NewspaperModuleConfig{}) && db.Migrator().HasColumn(&model.NewspaperModuleConfig{}, "override_global")
 	hadPushChannelsTable := db.Migrator().HasTable(&model.UserPushChannel{})
+	hadPushChannelConfigCol := hadPushChannelsTable && db.Migrator().HasColumn(&model.UserPushChannel{}, "config_json")
 	hadPushSourceOverrideCol := db.Migrator().HasTable(&model.UserPushSource{}) && db.Migrator().HasColumn(&model.UserPushSource{}, "override_global")
 	if db.Migrator().HasTable(&model.Tag{}) && !db.Migrator().HasColumn(&model.Tag{}, "group_id") {
 		_ = db.Migrator().DropTable(&model.ScraperResultTag{}, &model.TagKeyword{}, &model.Tag{})
@@ -142,6 +144,26 @@ func AutoMigrate(db *gorm.DB) error {
 					SubscriptionID: sub.ID,
 					PushModuleID:   strings.TrimSpace(sub.PushModuleID),
 				}).Error
+			}
+		}
+	}
+	// Backfill legacy subscription target into smtp_pusher channel config_json once when upgrading
+	if !hadPushChannelConfigCol && db.Migrator().HasTable(&model.UserPushSubscription{}) && db.Migrator().HasTable(&model.UserPushChannel{}) {
+		var subs []model.UserPushSubscription
+		if err := db.Preload("Channels").Find(&subs).Error; err == nil {
+			for _, sub := range subs {
+				target := strings.TrimSpace(sub.Target)
+				if target == "" {
+					continue
+				}
+				for _, ch := range sub.Channels {
+					if ch.PushModuleID == "smtp_pusher" && strings.TrimSpace(ch.ConfigJSON) == "" {
+						cfgBytes, _ := json.Marshal(map[string]string{"recipient": target})
+						_ = db.Model(&model.UserPushChannel{}).
+							Where("subscription_id = ? AND push_module_id = ?", sub.ID, ch.PushModuleID).
+							Update("config_json", string(cfgBytes)).Error
+					}
+				}
 			}
 		}
 	}

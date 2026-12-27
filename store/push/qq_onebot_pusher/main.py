@@ -32,19 +32,17 @@ def build_text(cfg):
     return "\n".join(lines).strip()
 
 
-def resolve_target(cfg):
-    t_type = str(cfg.get("target_type") or "private").strip().lower() or "private"
-    raw = str(cfg.get("recipient") or "").strip()
+def resolve_target(user_cfg):
+    t_type = str(user_cfg.get("target_type") or "private").strip().lower() or "private"
+    raw = str(user_cfg.get("target_id") or "").strip()
     if raw.startswith("group:"):
         t_type = "group"
         raw = raw[len("group:"):].strip()
     elif raw.startswith("private:"):
         t_type = "private"
         raw = raw[len("private:"):].strip()
-    if not raw or "@" in raw:
-        raw = str(cfg.get("default_target_id") or "").strip()
     if not raw:
-        raise ValueError("qq target_id is empty")
+        raise ValueError("qq target_id is empty (configure in personal push settings)")
     return t_type, int(raw)
 
 
@@ -52,6 +50,7 @@ def run():
     inp = json.load(sys.stdin)
     task_id = str(inp.get("task_id") or "").strip()
     cfg = inp.get("config") or {}
+    user_cfg = inp.get("user_config") or {}
     if task_id == "test" and cfg.get("install_check"):
         print(json.dumps({"status": "ok", "message": "runtime self-test passed"}))
         return
@@ -64,13 +63,23 @@ def run():
             "SourceName": "UtopiaDaily",
         }])
 
-    base_url = str(cfg.get("api_url") or "").strip().rstrip("/")
+    user_api_url = str(user_cfg.get("api_url") or "").strip().rstrip("/")
+    mod_api_url = str(cfg.get("api_url") or "").strip().rstrip("/")
+    base_url = user_api_url or mod_api_url
+    raw_target = str(user_cfg.get("target_id") or "").strip()
+    if not raw_target:
+        if task_id == "test":
+            msg = f"OneBot endpoint configured ({base_url}); target_id is configured per user" if base_url else "OneBot module ready; configure api_url and target_id in personal push settings"
+            print(json.dumps({"status": "ok", "message": msg}))
+            return
+        print(json.dumps({"status": "error", "message": "qq target_id is empty (configure in personal push settings)"}))
+        return
     if not base_url:
         print(json.dumps({"status": "error", "message": "onebot api_url is empty"}))
         return
 
     try:
-        t_type, target_id = resolve_target(cfg)
+        t_type, target_id = resolve_target(user_cfg)
     except Exception as e:
         print(json.dumps({"status": "error", "message": str(e)}))
         return
@@ -84,7 +93,10 @@ def run():
         payload = {"user_id": target_id, "message": text}
 
     headers = {"Content-Type": "application/json; charset=utf-8"}
-    token = str(cfg.get("access_token") or "").strip()
+    if user_api_url:
+        token = str(user_cfg.get("access_token") or "").strip()
+    else:
+        token = str(user_cfg.get("access_token") or cfg.get("access_token") or "").strip()
     if token:
         headers["Authorization"] = "Bearer " + token
 

@@ -7,6 +7,6 @@
   "module.qq_onebot_pusher.config.access_token.hint": "Token Bearer se l'autenticazione è attiva sul server OneBot",
   "module.qq_onebot_pusher.config.target_type.desc": "Tipo destinazione predefinito",
   "module.qq_onebot_pusher.config.target_type.hint": "Le sottoscrizioni possono sovrascrivere con i prefissi group:ID o private:ID",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "ID QQ o gruppo predefinito",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "ID numerico di riserva quando il destinatario dell'attività è vuoto"
+  "module.qq_onebot_pusher.config.target_id.desc": "ID QQ o gruppo predefinito",
+  "module.qq_onebot_pusher.config.target_id.hint": "ID numerico di riserva quando il destinatario dell'attività è vuoto"
 }

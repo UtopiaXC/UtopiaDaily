@@ -6,6 +6,8 @@ import (
 
 	"github.com/UtopiaXC/UtopiaDaily/internal/config"
 	"github.com/UtopiaXC/UtopiaDaily/internal/model"
+	"github.com/UtopiaXC/UtopiaDaily/internal/module"
+	"github.com/UtopiaXC/UtopiaDaily/internal/repository"
 )
 
 func TestValidateAndBuildSchedules(t *testing.T) {
@@ -159,4 +161,66 @@ func TestMultiChannelAndPerSourceDisplayHelpers(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestScopedUserConfigLifecycleAndDefaults(t *testing.T) {
+	schema := []module.ConfigFieldSpec{
+		{Key: "recipient", Type: "string", DefaultFrom: "user_email", SortOrder: 1},
+		{Key: "bot_token", Type: "password", Secret: true, SortOrder: 2},
+		{Key: "chat_id", Type: "string", SortOrder: 3},
+		{Key: "disable_preview", Type: "bool", DefaultValue: "true", SortOrder: 4},
+		{Key: "priority", Type: "int", DefaultValue: "5", SortOrder: 5},
+	}
+
+	rawJSON, err := repository.NormalizeScopedConfigValues(schema, map[string]any{
+		"recipient":       "",
+		"bot_token":       "secret-token-123",
+		"chat_id":         "12345678",
+		"disable_preview": false,
+		"priority":        "8",
+	}, "")
+	if err != nil {
+		t.Fatalf("normalize failed: %v", err)
+	}
+
+	masked := repository.MaskScopedConfigJSON(schema, rawJSON)
+	if masked["bot_token"] != "********" {
+		t.Fatalf("expected masked bot_token, got %#v", masked["bot_token"])
+	}
+	if masked["chat_id"] != "12345678" || masked["disable_preview"] != false {
+		t.Fatalf("unexpected masked values: %#v", masked)
+	}
+
+	// Updating with masked secret preserves previous secret
+	updatedJSON, err := repository.NormalizeScopedConfigValues(schema, map[string]any{
+		"bot_token": "********",
+		"chat_id":   "99999",
+	}, rawJSON)
+	if err != nil {
+		t.Fatalf("update normalize failed: %v", err)
+	}
+	decoded := repository.DecodeScopedConfigJSON(schema, updatedJSON)
+	if decoded["bot_token"] != "secret-token-123" {
+		t.Fatalf("expected preserved secret, got %#v", decoded["bot_token"])
+	}
+	if decoded["chat_id"] != "99999" || decoded["priority"] != 5 {
+		t.Fatalf("unexpected decoded values: %#v", decoded)
+	}
+
+	applyUserConfigDefaults(schema, decoded, &module.PushUserContext{
+		ID:       1,
+		Username: "alice",
+		Email:    "alice@example.com",
+	}, "")
+	if decoded["recipient"] != "alice@example.com" {
+		t.Fatalf("expected default_from user_email applied, got %#v", decoded["recipient"])
+	}
+
+	logRec := resolveLogRecipient(schema, decoded, "", "alice", "telegram_pusher")
+	if logRec != "99999" {
+		t.Fatalf("expected non-secret chat_id as log recipient, got %q", logRec)
+	}
+	if secretLog := resolveLogRecipient([]module.ConfigFieldSpec{{Key: "recipient", Type: "password", Secret: true}}, map[string]any{"recipient": "super-secret"}, "super-secret", "alice", "custom_pusher"); secretLog == "super-secret" {
+		t.Fatalf("secret recipient leaked into logRecipient: %q", secretLog)
+	}
 }

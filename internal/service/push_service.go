@@ -48,32 +48,38 @@ type PushSourceRuleDTO struct {
 	TagIDs                []uint `json:"tag_ids"`
 }
 
+type UserPushModuleOptionDTO struct {
+	ModuleSummaryView
+	UserConfig []ModuleFieldView `json:"user_config,omitempty"`
+}
+
 type UserPushSubscriptionDTO struct {
-	ID                   uint                `json:"id"`
-	Name                 string              `json:"name"`
-	PushModuleID         string              `json:"push_module_id"`
-	PushModuleIDs        []string            `json:"push_module_ids"`
-	ThemeID              string              `json:"theme_id,omitempty"`
-	Enabled              bool                `json:"enabled"`
-	Target               string              `json:"target"`
-	CronExpr             string              `json:"cron_expr,omitempty"`
-	Schedules            []PushScheduleDTO   `json:"schedules"`
-	DigestTitle          string              `json:"digest_title"`
-	MaxItems             int                 `json:"max_items"`
-	LookbackHours        int                 `json:"lookback_hours"`
-	ShowTags             *bool               `json:"show_tags"`
-	ShowSummary          *bool               `json:"show_summary"`
-	ShowAuthor           *bool               `json:"show_author"`
-	UseAITitle           bool                `json:"use_ai_title"`
-	UseTranslatedTitle   bool                `json:"use_translated_title"`
-	UseAISummary         bool                `json:"use_ai_summary"`
-	UseTranslatedSummary bool                `json:"use_translated_summary"`
-	CollapseLongContent  bool                `json:"collapse_long_content"`
-	MaxContentLength     int                 `json:"max_content_length"`
-	MaxImageCount        int                 `json:"max_image_count"`
-	SourceIDs            []string            `json:"source_ids,omitempty"`
-	SourceRules          []PushSourceRuleDTO `json:"source_rules"`
-	LastPushedAt         *time.Time          `json:"last_pushed_at,omitempty"`
+	ID                   uint                      `json:"id"`
+	Name                 string                    `json:"name"`
+	PushModuleID         string                    `json:"push_module_id"`
+	PushModuleIDs        []string                  `json:"push_module_ids"`
+	ChannelConfigs       map[string]map[string]any `json:"channel_configs,omitempty"`
+	ThemeID              string                    `json:"theme_id,omitempty"`
+	Enabled              bool                      `json:"enabled"`
+	Target               string                    `json:"target"`
+	CronExpr             string                    `json:"cron_expr,omitempty"`
+	Schedules            []PushScheduleDTO         `json:"schedules"`
+	DigestTitle          string                    `json:"digest_title"`
+	MaxItems             int                       `json:"max_items"`
+	LookbackHours        int                       `json:"lookback_hours"`
+	ShowTags             *bool                     `json:"show_tags"`
+	ShowSummary          *bool                     `json:"show_summary"`
+	ShowAuthor           *bool                     `json:"show_author"`
+	UseAITitle           bool                      `json:"use_ai_title"`
+	UseTranslatedTitle   bool                      `json:"use_translated_title"`
+	UseAISummary         bool                      `json:"use_ai_summary"`
+	UseTranslatedSummary bool                      `json:"use_translated_summary"`
+	CollapseLongContent  bool                      `json:"collapse_long_content"`
+	MaxContentLength     int                       `json:"max_content_length"`
+	MaxImageCount        int                       `json:"max_image_count"`
+	SourceIDs            []string                  `json:"source_ids,omitempty"`
+	SourceRules          []PushSourceRuleDTO       `json:"source_rules"`
+	LastPushedAt         *time.Time                `json:"last_pushed_at,omitempty"`
 }
 
 type UserPushQuotasDTO struct {
@@ -209,6 +215,43 @@ func (s *PushService) ListModules() ([]ModuleSummaryView, error) {
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	return buildModuleSummaryList(s.reg, list), nil
+}
+
+func (s *PushService) userConfigSchemaFor(moduleID string) []module.ConfigFieldSpec {
+	if s.reg == nil {
+		return nil
+	}
+	contract, ok := s.reg.GetModule(moduleID)
+	if !ok {
+		return nil
+	}
+	if ucp, ok := contract.(module.UserConfigProvider); ok {
+		return ucp.UserConfigSchema()
+	}
+	return nil
+}
+
+func (s *PushService) ListPushModuleOptions() ([]UserPushModuleOptionDTO, error) {
+	summaries, err := s.ListModules()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]UserPushModuleOptionDTO, 0, len(summaries))
+	for _, sum := range summaries {
+		schema := s.userConfigSchemaFor(sum.ID)
+		var fields []ModuleFieldView
+		if len(schema) > 0 {
+			fields = make([]ModuleFieldView, 0, len(schema))
+			for _, spec := range schema {
+				fields = append(fields, buildModuleFieldView(sum.ID, "", spec, nil))
+			}
+		}
+		out = append(out, UserPushModuleOptionDTO{
+			ModuleSummaryView: sum,
+			UserConfig:        fields,
+		})
+	}
+	return out, nil
 }
 
 func (s *PushService) ReloadAll() error {
@@ -441,6 +484,53 @@ func toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
 	}
 }
 
+func (s *PushService) buildChannelInputs(channelIDs []string, incoming map[string]map[string]any, existing map[string]string) ([]repository.PushChannelInput, error) {
+	out := make([]repository.PushChannelInput, 0, len(channelIDs))
+	for _, chID := range channelIDs {
+		schema := s.userConfigSchemaFor(chID)
+		var rawCfg map[string]any
+		if incoming != nil {
+			rawCfg = incoming[chID]
+		}
+		prevJSON := ""
+		if existing != nil {
+			prevJSON = existing[chID]
+		}
+		cfgJSON, err := repository.NormalizeScopedConfigValues(schema, rawCfg, prevJSON)
+		if err != nil {
+			return nil, common.NewAPIError(http.StatusBadRequest, common.ErrValidationFailed, map[string]any{"detail": err.Error()})
+		}
+		out = append(out, repository.PushChannelInput{
+			PushModuleID: chID,
+			ConfigJSON:   cfgJSON,
+		})
+	}
+	return out, nil
+}
+
+func (s *PushService) toSubscriptionDTO(sub model.UserPushSubscription) UserPushSubscriptionDTO {
+	dto := toSubscriptionDTO(sub)
+	chIDs := subscriptionChannelIDs(sub)
+	rawByID := make(map[string]string, len(sub.Channels))
+	for _, ch := range sub.Channels {
+		rawByID[ch.PushModuleID] = ch.ConfigJSON
+	}
+	if len(chIDs) > 0 {
+		chCfgs := make(map[string]map[string]any, len(chIDs))
+		for _, chID := range chIDs {
+			schema := s.userConfigSchemaFor(chID)
+			if len(schema) == 0 {
+				continue
+			}
+			chCfgs[chID] = repository.MaskScopedConfigJSON(schema, rawByID[chID])
+		}
+		if len(chCfgs) > 0 {
+			dto.ChannelConfigs = chCfgs
+		}
+	}
+	return dto
+}
+
 func (s *PushService) ListUserSubscriptions(userID uint) ([]UserPushSubscriptionDTO, error) {
 	subs, err := s.pushRepo.ListByUser(userID)
 	if err != nil {
@@ -448,7 +538,7 @@ func (s *PushService) ListUserSubscriptions(userID uint) ([]UserPushSubscription
 	}
 	out := make([]UserPushSubscriptionDTO, 0, len(subs))
 	for _, sub := range subs {
-		out = append(out, toSubscriptionDTO(sub))
+		out = append(out, s.toSubscriptionDTO(sub))
 	}
 	return out, nil
 }
@@ -769,7 +859,11 @@ func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscripti
 	if err != nil {
 		return UserPushSubscriptionDTO{}, err
 	}
-	if err := s.pushRepo.CreateSubscription(sub, channelIDs, schedules, sourceRules); err != nil {
+	channels, err := s.buildChannelInputs(channelIDs, dto.ChannelConfigs, nil)
+	if err != nil {
+		return UserPushSubscriptionDTO{}, err
+	}
+	if err := s.pushRepo.CreateSubscription(sub, channels, schedules, sourceRules); err != nil {
 		return UserPushSubscriptionDTO{}, common.SanitizeDBError(err)
 	}
 	if s.onReload != nil {
@@ -780,7 +874,7 @@ func (s *PushService) UpsertUserSubscription(userID uint, dto UserPushSubscripti
 	if err != nil {
 		return dto, nil
 	}
-	return toSubscriptionDTO(*fresh), nil
+	return s.toSubscriptionDTO(*fresh), nil
 }
 
 func (s *PushService) UpdateUserSubscription(userID, subID uint, dto UserPushSubscriptionDTO) (UserPushSubscriptionDTO, error) {
@@ -789,7 +883,17 @@ func (s *PushService) UpdateUserSubscription(userID, subID uint, dto UserPushSub
 	if err != nil {
 		return UserPushSubscriptionDTO{}, err
 	}
-	if err := s.pushRepo.UpdateSubscription(userID, sub, channelIDs, schedules, sourceRules); err != nil {
+	existingCfg := make(map[string]string)
+	if existing, exErr := s.pushRepo.GetByIDAndUser(userID, subID); exErr == nil && existing != nil {
+		for _, ch := range existing.Channels {
+			existingCfg[ch.PushModuleID] = ch.ConfigJSON
+		}
+	}
+	channels, err := s.buildChannelInputs(channelIDs, dto.ChannelConfigs, existingCfg)
+	if err != nil {
+		return UserPushSubscriptionDTO{}, err
+	}
+	if err := s.pushRepo.UpdateSubscription(userID, sub, channels, schedules, sourceRules); err != nil {
 		return UserPushSubscriptionDTO{}, common.SanitizeDBError(err)
 	}
 	if s.onReload != nil {
@@ -799,7 +903,7 @@ func (s *PushService) UpdateUserSubscription(userID, subID uint, dto UserPushSub
 	if err != nil {
 		return dto, nil
 	}
-	return toSubscriptionDTO(*fresh), nil
+	return s.toSubscriptionDTO(*fresh), nil
 }
 
 func (s *PushService) DeleteUserSubscription(userID, subID uint) error {
@@ -851,13 +955,28 @@ func (s *PushService) TestUserSubscription(ctx context.Context, user *model.User
 			DigestTitle:   "Daily Digest",
 		}
 	}
+	existingCfg := make(map[string]string)
+	if sub != nil {
+		for _, ch := range sub.Channels {
+			existingCfg[ch.PushModuleID] = ch.ConfigJSON
+		}
+	}
 	if chIDs := normalizePushModuleIDs(req); len(chIDs) > 0 {
 		sub.PushModuleID = chIDs[0]
 		sub.Channels = make([]model.UserPushChannel, 0, len(chIDs))
 		for _, cid := range chIDs {
+			cfgJSON := existingCfg[cid]
+			if req.ChannelConfigs != nil {
+				if rawCfg, hasCfg := req.ChannelConfigs[cid]; hasCfg {
+					if mergedJSON, mErr := repository.NormalizeScopedConfigValues(s.userConfigSchemaFor(cid), rawCfg, existingCfg[cid]); mErr == nil {
+						cfgJSON = mergedJSON
+					}
+				}
+			}
 			sub.Channels = append(sub.Channels, model.UserPushChannel{
 				SubscriptionID: sub.ID,
 				PushModuleID:   cid,
+				ConfigJSON:     cfgJSON,
 			})
 		}
 	}
@@ -1130,6 +1249,20 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 	var firstErr error
 	var deliveryErrors []string
 
+	channelCfgByID := make(map[string]string, len(sub.Channels))
+	for _, ch := range sub.Channels {
+		channelCfgByID[ch.PushModuleID] = ch.ConfigJSON
+	}
+	userEmail := ""
+	if user.Email != nil {
+		userEmail = strings.TrimSpace(*user.Email)
+	}
+	userCtx := &module.PushUserContext{
+		ID:       user.ID,
+		Username: user.Username,
+		Email:    userEmail,
+	}
+
 	for _, chID := range channelIDs {
 		contract, ok := s.reg.GetPusher(chID)
 		if !ok {
@@ -1159,35 +1292,25 @@ func (s *PushService) deliverSubscription(ctx context.Context, user *model.User,
 			}
 		}
 
-		chTarget := strings.TrimSpace(sub.Target)
-		if chID == "smtp_pusher" {
-			if chTarget == "" && user.Email != nil {
-				chTarget = strings.TrimSpace(*user.Email)
-			}
-			if chTarget == "" {
-				if len(channelIDs) == 1 {
-					return common.NewAPIError(http.StatusBadRequest, common.ErrUserEmailRequired)
-				}
-				deliveryErrors = append(deliveryErrors, fmt.Sprintf("%s: recipient email is required", chID))
-				continue
-			}
-		}
+		userSchema := s.userConfigSchemaFor(chID)
+		userCfgMap := repository.DecodeScopedConfigJSON(userSchema, channelCfgByID[chID])
+		applyUserConfigDefaults(userSchema, userCfgMap, userCtx, sub.Target)
+		chTarget := resolvePushTarget(userSchema, userCfgMap, sub.Target)
+		logRecipient := resolveLogRecipient(userSchema, userCfgMap, chTarget, user.Username, chID)
 
 		rows, _ := s.modRepo.GetConfigRows(chID)
 		acc := repository.NewDBConfigAccessor(contract.ConfigSchema(), rows, sysMap)
 		payload := module.PushPayload{
-			Title:     title,
-			Recipient: chTarget,
-			ThemeID:   themeID,
-			Articles:  articles,
-			Rendered:  rendered,
+			Title:      title,
+			Recipient:  chTarget,
+			ThemeID:    themeID,
+			Articles:   articles,
+			Rendered:   rendered,
+			UserConfig: userCfgMap,
+			User:       userCtx,
 		}
 		pushCtx, cancelPush := applyModuleRuntimeContext(ctx, s.cfgRepo, s.proxySvc, modRec)
 
-		logRecipient := chTarget
-		if logRecipient == "" {
-			logRecipient = chID
-		}
 		err = contract.Push(pushCtx, "user_digest", acc, payload)
 		cancelPush()
 		if err != nil {
@@ -1254,6 +1377,77 @@ func (s *PushService) ListUserDeliveryLogs(userID uint, limit int) ([]model.Push
 		return nil, common.NewAPIError(http.StatusInternalServerError, common.ErrDatabaseError)
 	}
 	return logs, nil
+}
+
+func applyUserConfigDefaults(schema []module.ConfigFieldSpec, userCfg map[string]any, userCtx *module.PushUserContext, legacyTarget string) {
+	if userCfg == nil || userCtx == nil {
+		return
+	}
+	legacyTarget = strings.TrimSpace(legacyTarget)
+	for _, spec := range schema {
+		if spec.DefaultFrom == "" {
+			continue
+		}
+		cur := ""
+		if v, ok := userCfg[spec.Key]; ok && v != nil {
+			cur = strings.TrimSpace(fmt.Sprintf("%v", v))
+		}
+		if cur != "" {
+			continue
+		}
+		switch spec.DefaultFrom {
+		case "user_email":
+			if legacyTarget != "" && strings.Contains(legacyTarget, "@") {
+				userCfg[spec.Key] = legacyTarget
+			} else if userCtx.Email != "" {
+				userCfg[spec.Key] = userCtx.Email
+			}
+		case "user_name":
+			if userCtx.Username != "" {
+				userCfg[spec.Key] = userCtx.Username
+			}
+		}
+	}
+}
+
+func resolvePushTarget(schema []module.ConfigFieldSpec, userCfg map[string]any, legacyTarget string) string {
+	if userCfg != nil {
+		if v, ok := userCfg["recipient"]; ok && v != nil {
+			if s := strings.TrimSpace(fmt.Sprintf("%v", v)); s != "" {
+				return s
+			}
+		}
+	}
+	if len(schema) == 0 {
+		return strings.TrimSpace(legacyTarget)
+	}
+	return ""
+}
+
+func resolveLogRecipient(schema []module.ConfigFieldSpec, userCfg map[string]any, chTarget, username, chID string) string {
+	secretKeys := make(map[string]bool, len(schema))
+	for _, spec := range schema {
+		if spec.Secret || spec.Type == "password" {
+			secretKeys[spec.Key] = true
+		}
+	}
+	if chTarget != "" && !secretKeys["recipient"] {
+		return chTarget
+	}
+	for _, key := range []string{"chat_id", "target_id"} {
+		if secretKeys[key] || userCfg == nil {
+			continue
+		}
+		if v, ok := userCfg[key]; ok && v != nil {
+			if s := strings.TrimSpace(fmt.Sprintf("%v", v)); s != "" {
+				return s
+			}
+		}
+	}
+	if strings.TrimSpace(username) != "" {
+		return strings.TrimSpace(username) + " (" + chID + ")"
+	}
+	return chID
 }
 
 func toDigestArticle(r model.ScraperResult, summaryOnly bool) mailer.DigestArticle {

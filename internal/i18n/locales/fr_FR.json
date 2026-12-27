@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "Afficher le résumé",
   "user_push.show_author": "Afficher l'auteur",
   "user_push.channels_required": "Veuillez sélectionner au moins un canal de diffusion",
-  "user_push.channels_hint": "Sélectionnez un ou plusieurs canaux ; laissez la cible vide pour utiliser votre e-mail (SMTP) ou la destination par défaut du module",
+  "user_push.channels_hint": "Sélectionnez un ou plusieurs canaux, puis utilisez le menu déroulant ci-dessous pour configurer chaque canal individuellement",
   "frontend_cfg.override_global": "Remplacer les paramètres globaux",
   "frontend_cfg.override_global_hint": "Une fois activé, cette source remplace les paramètres globaux d’affichage ci-dessus",
   "user_push.override_global": "Remplacer les paramètres globaux",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "Auteur",
   "newspaper.filter_all_authors": "Tous les auteurs",
   "module.multiselect.placeholder": "Sélectionnez une ou plusieurs options",
-  "module.linked.badge": "Paramètres liés"
+  "module.linked.badge": "Paramètres liés",
+  "user_push.channel_config_title": "Paramètres du canal",
+  "user_push.channel_config_switch": "Canal à configurer",
+  "user_push.channel_config_empty": "Ce canal ne déclare aucun champ utilisateur ; vous pouvez saisir une cible héritée ci-dessous"
 }

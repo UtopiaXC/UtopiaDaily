@@ -7,6 +7,6 @@
   "module.qq_onebot_pusher.config.access_token.hint": "Bearer-Token, falls auf dem OneBot-Server Authentifizierung aktiviert ist",
   "module.qq_onebot_pusher.config.target_type.desc": "Standard-Zieltyp",
   "module.qq_onebot_pusher.config.target_type.hint": "Abonnements können dies mit den Präfixen group:ID oder private:ID überschreiben",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "Standard-QQ- oder Gruppen-ID",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "Numerische Ersatz-ID, wenn das Auftragsziel leer ist"
+  "module.qq_onebot_pusher.config.target_id.desc": "Standard-QQ- oder Gruppen-ID",
+  "module.qq_onebot_pusher.config.target_id.hint": "Numerische Ersatz-ID, wenn das Auftragsziel leer ist"
 }

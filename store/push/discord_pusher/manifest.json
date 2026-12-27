@@ -3,11 +3,15 @@
   "kind": "push",
   "runtime": "python",
   "entry": "main.py",
-  "version": "0.0.1",
+  "version": "0.0.2",
+  "min_core_version": "0.2.5",
   "author": "UtopiaXC",
   "configs": [
+    { "key": "username", "type": "string", "default_value": "Utopia Daily", "sort_order": 1 }
+  ],
+  "user_configs": [
     { "key": "webhook_url", "type": "string", "default_value": "", "sort_order": 1 },
-    { "key": "username", "type": "string", "default_value": "Utopia Daily", "sort_order": 2 }
+    { "key": "username", "type": "string", "default_value": "", "sort_order": 2 }
   ],
   "tasks": []
 }

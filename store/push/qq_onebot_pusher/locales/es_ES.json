@@ -7,6 +7,6 @@
   "module.qq_onebot_pusher.config.access_token.hint": "Token Bearer si la autenticación está habilitada en el servidor OneBot",
   "module.qq_onebot_pusher.config.target_type.desc": "Tipo de destino predeterminado",
   "module.qq_onebot_pusher.config.target_type.hint": "Las suscripciones pueden anularlo con los prefijos group:ID o private:ID",
-  "module.qq_onebot_pusher.config.default_target_id.desc": "ID de QQ o grupo predeterminado",
-  "module.qq_onebot_pusher.config.default_target_id.hint": "ID numérico de respaldo cuando el destino de la tarea está vacío"
+  "module.qq_onebot_pusher.config.target_id.desc": "ID de QQ o grupo predeterminado",
+  "module.qq_onebot_pusher.config.target_id.hint": "ID numérico de respaldo cuando el destino de la tarea está vacío"
 }

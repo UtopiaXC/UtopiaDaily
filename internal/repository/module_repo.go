@@ -842,6 +842,222 @@ func (a *DBConfigAccessor) GetSystemConfig(key string) string {
 	return a.sysConfig[key]
 }
 
+// NormalizeScopedConfigValues validates and normalizes a per-user/per-channel config map
+// against schema, preserving existing secret values when masked ("********") or omitted.
+func NormalizeScopedConfigValues(schema []module.ConfigFieldSpec, raw map[string]any, prevJSON string) (string, error) {
+	if len(schema) == 0 {
+		if len(raw) == 0 {
+			return "", nil
+		}
+		b, err := json.Marshal(raw)
+		return string(b), err
+	}
+	prevMap := make(map[string]any)
+	if strings.TrimSpace(prevJSON) != "" {
+		_ = json.Unmarshal([]byte(prevJSON), &prevMap)
+	}
+	clean := make(map[string]any, len(schema))
+	for _, spec := range schema {
+		isSecret := spec.Secret || spec.Type == "password"
+		if raw != nil {
+			if rawVal, exists := raw[spec.Key]; exists {
+				if module.IsArrayFieldType(spec.Type) {
+					items := coerceStringSlice(rawVal)
+					trimmed := make([]string, 0, len(items))
+					for _, it := range items {
+						if t := strings.TrimSpace(it); t != "" {
+							trimmed = append(trimmed, t)
+						}
+					}
+					clean[spec.Key] = trimmed
+				} else {
+					str := coerceScalarString(rawVal)
+					if isSecret && str == "********" {
+						if oldVal, hadOld := prevMap[spec.Key]; hadOld {
+							clean[spec.Key] = oldVal
+						}
+					} else if spec.Type == "bool" || spec.Type == "boolean" {
+						s := strings.ToLower(strings.TrimSpace(str))
+						clean[spec.Key] = s == "true" || s == "1"
+					} else {
+						clean[spec.Key] = str
+					}
+				}
+			} else if isSecret {
+				if oldVal, hadOld := prevMap[spec.Key]; hadOld {
+					clean[spec.Key] = oldVal
+				}
+			}
+		} else if isSecret {
+			if oldVal, hadOld := prevMap[spec.Key]; hadOld {
+				clean[spec.Key] = oldVal
+			}
+		}
+
+		if hasLinkedSubConfigs(spec) {
+			optKey := module.OptionConfigKey(spec.Key)
+			var prevOptMap map[string]map[string]any
+			if rawPrevOpt, hadPrev := prevMap[optKey]; hadPrev && rawPrevOpt != nil {
+				if b, err := json.Marshal(rawPrevOpt); err == nil {
+					_ = json.Unmarshal(b, &prevOptMap)
+				}
+			}
+			if raw != nil {
+				if rawOpt, hasOpt := raw[optKey]; hasOpt {
+					normalized := normalizeOptionConfigsMap(spec, rawOpt, prevOptMap)
+					if len(normalized) > 0 {
+						clean[optKey] = normalized
+					}
+					continue
+				}
+			}
+			if len(prevOptMap) > 0 {
+				clean[optKey] = prevOptMap
+			}
+		}
+	}
+	if len(clean) == 0 {
+		return "", nil
+	}
+	b, err := json.Marshal(clean)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+// MaskScopedConfigJSON parses a stored per-user/per-channel config JSON blob and masks
+// secret/password fields for safe API responses.
+func MaskScopedConfigJSON(schema []module.ConfigFieldSpec, rawJSON string) map[string]any {
+	stored := make(map[string]any)
+	if strings.TrimSpace(rawJSON) != "" {
+		_ = json.Unmarshal([]byte(rawJSON), &stored)
+	}
+	out := make(map[string]any, len(schema))
+	for _, spec := range schema {
+		isSecret := spec.Secret || spec.Type == "password"
+		rawVal, exists := stored[spec.Key]
+		if !exists {
+			if module.IsArrayFieldType(spec.Type) {
+				if len(spec.DefaultItems) > 0 {
+					cp := make([]string, len(spec.DefaultItems))
+					copy(cp, spec.DefaultItems)
+					out[spec.Key] = cp
+				} else {
+					out[spec.Key] = []string{}
+				}
+			} else if spec.Type == "bool" || spec.Type == "boolean" {
+				out[spec.Key] = spec.DefaultValue == "true" || spec.DefaultValue == "1"
+			} else if isSecret && spec.DefaultValue != "" {
+				out[spec.Key] = "********"
+			} else {
+				out[spec.Key] = spec.DefaultValue
+			}
+		} else if module.IsArrayFieldType(spec.Type) {
+			items := coerceStringSlice(rawVal)
+			if items == nil {
+				items = []string{}
+			}
+			out[spec.Key] = items
+		} else if spec.Type == "bool" || spec.Type == "boolean" {
+			s := strings.ToLower(strings.TrimSpace(coerceScalarString(rawVal)))
+			out[spec.Key] = s == "true" || s == "1"
+		} else if isSecret {
+			if strings.TrimSpace(coerceScalarString(rawVal)) != "" {
+				out[spec.Key] = "********"
+			} else {
+				out[spec.Key] = ""
+			}
+		} else {
+			out[spec.Key] = coerceScalarString(rawVal)
+		}
+
+		if hasLinkedSubConfigs(spec) {
+			optKey := module.OptionConfigKey(spec.Key)
+			if rawOpt, hasOpt := stored[optKey]; hasOpt && rawOpt != nil {
+				if b, err := json.Marshal(rawOpt); err == nil {
+					if masked := MaskOptionConfigsJSON(spec, string(b)); len(masked) > 0 {
+						out[optKey] = masked
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+// DecodeScopedConfigJSON parses a stored per-user/per-channel config JSON blob into typed
+// runtime values (with real decrypted secrets) ready for module Push execution.
+func DecodeScopedConfigJSON(schema []module.ConfigFieldSpec, rawJSON string) map[string]any {
+	stored := make(map[string]any)
+	if strings.TrimSpace(rawJSON) != "" {
+		_ = json.Unmarshal([]byte(rawJSON), &stored)
+	}
+	if len(schema) == 0 {
+		return stored
+	}
+	out := make(map[string]any, len(schema))
+	for _, spec := range schema {
+		rawVal, exists := stored[spec.Key]
+		if !exists {
+			switch spec.Type {
+			case "array", "multiselect":
+				if len(spec.DefaultItems) > 0 {
+					cp := make([]string, len(spec.DefaultItems))
+					copy(cp, spec.DefaultItems)
+					out[spec.Key] = cp
+				} else {
+					out[spec.Key] = []string{}
+				}
+			case "bool", "boolean":
+				out[spec.Key] = spec.DefaultValue == "true" || spec.DefaultValue == "1"
+			case "int":
+				if n, err := strconv.Atoi(strings.TrimSpace(spec.DefaultValue)); err == nil {
+					out[spec.Key] = n
+				} else {
+					out[spec.Key] = 0
+				}
+			default:
+				out[spec.Key] = spec.DefaultValue
+			}
+		} else {
+			switch spec.Type {
+			case "array", "multiselect":
+				items := coerceStringSlice(rawVal)
+				if items == nil {
+					items = []string{}
+				}
+				out[spec.Key] = items
+			case "bool", "boolean":
+				s := strings.ToLower(strings.TrimSpace(coerceScalarString(rawVal)))
+				out[spec.Key] = s == "true" || s == "1"
+			case "int":
+				if n, err := strconv.Atoi(strings.TrimSpace(coerceScalarString(rawVal))); err == nil {
+					out[spec.Key] = n
+				} else {
+					out[spec.Key] = 0
+				}
+			default:
+				out[spec.Key] = coerceScalarString(rawVal)
+			}
+		}
+		if hasLinkedSubConfigs(spec) {
+			optKey := module.OptionConfigKey(spec.Key)
+			if rawOpt, hasOpt := stored[optKey]; hasOpt && rawOpt != nil {
+				var optMap map[string]map[string]any
+				if b, err := json.Marshal(rawOpt); err == nil {
+					if json.Unmarshal(b, &optMap) == nil {
+						if typed := typeOptionConfigsMap(spec, optMap); len(typed) > 0 {
+							out[optKey] = typed
+						}
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
 func coerceScalarString(v any) string {
 	if v == nil {
 		return ""

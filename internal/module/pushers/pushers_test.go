@@ -52,8 +52,11 @@ func (s stubConfig) GetSystemConfig(string) string                     { return 
 func TestSMTPPushModuleMetadataAndValidation(t *testing.T) {
 	mod := NewSMTPPushModule()
 	meta := mod.Meta()
-	if meta.ID != "smtp_pusher" || meta.Version != "0.0.1" {
+	if meta.ID != "smtp_pusher" || meta.Version != "0.0.2" {
 		t.Fatalf("unexpected smtp_pusher metadata: %+v", meta)
+	}
+	if len(mod.UserConfigSchema()) == 0 {
+		t.Fatalf("expected smtp_pusher to declare user config schema")
 	}
 	if err := mod.Push(context.Background(), "", stubConfig{vals: map[string]any{}}, module.PushPayload{
 		Title:    "Daily Brief",

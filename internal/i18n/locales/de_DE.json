@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "Zusammenfassung anzeigen",
   "user_push.show_author": "Autor anzeigen",
   "user_push.channels_required": "Bitte mindestens einen Push-Kanal auswählen",
-  "user_push.channels_hint": "Mehrere Kanäle auswählbar; bei leerem Ziel nutzt E-Mail Ihre Konto-Adresse und andere Kanäle ihre Modul-Standards",
+  "user_push.channels_hint": "Wählen Sie einen oder mehrere Kanäle und nutzen Sie das Dropdown unten, um Zugangsdaten und Ziele je Kanal festzulegen",
   "frontend_cfg.override_global": "Globale Optionen überschreiben",
   "frontend_cfg.override_global_hint": "Wenn aktiviert, überschreiben diese Quell-Einstellungen die globalen Standardwerte oben",
   "user_push.override_global": "Globale Optionen überschreiben",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "Autor",
   "newspaper.filter_all_authors": "Alle Autoren",
   "module.multiselect.placeholder": "Eine oder mehrere Optionen wählen",
-  "module.linked.badge": "Verknüpfte Einstellungen"
+  "module.linked.badge": "Verknüpfte Einstellungen",
+  "user_push.channel_config_title": "Kanaleinstellungen",
+  "user_push.channel_config_switch": "Kanal konfigurieren",
+  "user_push.channel_config_empty": "Dieser Kanal deklariert keine benutzerspezifischen Felder; optional kann unten ein Ziel angegeben werden"
 }

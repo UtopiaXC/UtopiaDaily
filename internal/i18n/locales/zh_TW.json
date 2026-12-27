@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "顯示文章摘要",
   "user_push.show_author": "顯示作者資訊",
   "user_push.channels_required": "請至少選擇一個推送管道",
-  "user_push.channels_hint": "支援多選推送管道；接收目標留空時郵件管道預設使用帳號信箱，其餘管道使用模組預設設定",
+  "user_push.channels_hint": "可多選多個推送管道，選擇後請在下方「管道獨立設定」中透過下拉選單切換並填寫各管道參數",
   "frontend_cfg.override_global": "覆蓋全域選項",
   "frontend_cfg.override_global_hint": "開啟後將使用目前資料來源的設定覆蓋頂部的全域預設設定",
   "user_push.override_global": "覆蓋全域選項",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "作者",
   "newspaper.filter_all_authors": "全部作者",
   "module.multiselect.placeholder": "請選擇一項或多項",
-  "module.linked.badge": "連動設定"
+  "module.linked.badge": "連動設定",
+  "user_push.channel_config_title": "管道獨立設定",
+  "user_push.channel_config_switch": "目前設定管道",
+  "user_push.channel_config_empty": "此推送管道未宣告獨立設定項，可在下方填寫傳統接收目標"
 }

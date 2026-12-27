@@ -1134,7 +1134,7 @@
   "user_push.show_summary": "显示摘要预览",
   "user_push.show_author": "显示作者信息",
   "user_push.channels_required": "请至少选择一个推送渠道",
-  "user_push.channels_hint": "支持多选推送渠道；接收目标留空时邮件渠道默认使用账号邮箱，其余渠道使用模块默认配置",
+  "user_push.channels_hint": "可多选多个推送渠道，选择后请在下方“渠道独立配置”中通过下拉菜单切换并填写各渠道参数",
   "frontend_cfg.override_global": "覆盖全局选项",
   "frontend_cfg.override_global_hint": "开启后将使用当前数据源的设置覆盖顶部的全局默认设置",
   "user_push.override_global": "覆盖全局选项",
@@ -1188,5 +1188,8 @@
   "newspaper.author_filter_label": "作者",
   "newspaper.filter_all_authors": "全部作者",
   "module.multiselect.placeholder": "请选择一项或多项",
-  "module.linked.badge": "联动设置"
+  "module.linked.badge": "联动设置",
+  "user_push.channel_config_title": "渠道独立配置",
+  "user_push.channel_config_switch": "当前配置渠道",
+  "user_push.channel_config_empty": "该推送渠道未声明独立配置项，可在下方填写传统接收目标"
 }

@@ -95,6 +95,16 @@ def localized_meta(pkg_dir: pathlib.Path, manifest: dict, kind: str) -> tuple[di
     return name_i18n, desc_i18n, name_en, desc_en
 
 
+MIN_CORE_FALLBACK = {
+    "bangumi_anime": "0.2.2",
+    "bilibili_ranking_and_update": "0.2.2",
+    "telegram_channel": "0.2.4",
+    "feed": "0.2.3",
+    "modern": "0.2.3",
+    "push_modern": "0.2.3",
+}
+
+
 def main():
     items = []
     for rel_root, expected_kind in SOURCES:
@@ -111,6 +121,7 @@ def main():
             kind = manifest.get("kind") or expected_kind
             rel_zip, sha256_hex = build_zip(pkg_dir, pkg_id, version)
             name_i18n, desc_i18n, name_en, desc_en = localized_meta(pkg_dir, manifest, kind)
+            min_core = manifest.get("min_core_version") or MIN_CORE_FALLBACK.get(pkg_id, "0.2.0")
 
             entry = {
                 "id": pkg_id,
@@ -120,7 +131,7 @@ def main():
                 "description": desc_en,
                 "description_i18n": desc_i18n,
                 "version": version,
-                "min_core_version": "0.2.0",
+                "min_core_version": min_core,
                 "author": manifest.get("author") or "UtopiaXC",
                 "runtime": manifest.get("runtime") or "",
                 "has_taxonomy": bool(manifest.get("taxonomy")),

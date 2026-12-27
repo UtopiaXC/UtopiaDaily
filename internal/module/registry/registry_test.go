@@ -18,7 +18,7 @@ func TestReloadAllCoreMinimalBuiltins(t *testing.T) {
 	if len(pushers) != 1 || pushers[0].Meta().ID != "smtp_pusher" {
 		t.Fatalf("expected only smtp_pusher built-in, got %d", len(pushers))
 	}
-	if pushers[0].Meta().Version != "0.0.1" || module.DefaultVersion != "0.0.1" {
-		t.Fatalf("expected version 0.0.1, got module=%s default=%s", pushers[0].Meta().Version, module.DefaultVersion)
+	if pushers[0].Meta().Version != "0.0.2" || module.DefaultVersion != "0.0.1" {
+		t.Fatalf("expected smtp_pusher version 0.0.2 and default 0.0.1, got module=%s default=%s", pushers[0].Meta().Version, module.DefaultVersion)
 	}
 }
